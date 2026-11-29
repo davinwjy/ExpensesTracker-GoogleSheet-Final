@@ -108,13 +108,13 @@ export const StatsView: React.FC = () => {
   const usdPercent = netWorth > 0 ? ((categoryAllocations['USD']?.idrValue || 0) / netWorth) * 100 : 0;
 
   return (
-    <div className="space-y-3 sm:space-y-3.5 animate-in fade-in pb-12 min-w-0">
+    <div className="space-y-6 animate-in fade-in pb-12 min-w-0">
       {/* Header */}
       <div className="min-w-0">
-        <h2 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-100">
+        <h2 className="sr-only">
           Analytics & Reports
         </h2>
-        <p className="text-xs text-slate-500 dark:text-zinc-400">
+        <p className="sr-only">
           Asset allocation, cashflow timelines, and FX conversion rates
         </p>
       </div>
@@ -123,105 +123,105 @@ export const StatsView: React.FC = () => {
       <IncomeInvestmentTracker />
 
       {/* ASSET ALLOCATION MATRIX */}
-      <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] space-y-2.5 shadow-sm min-w-0">
+      <div className="border-t border-rule pt-6 space-y-2.5 min-w-0">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-            <h3 className="font-semibold text-slate-900 dark:text-zinc-100 text-xs sm:text-sm truncate">
+            <Layers className="w-3.5 h-3.5 text-ink shrink-0" />
+            <h3 className="font-serif text-lg font-semibold text-ink truncate">
               Asset Allocation
             </h3>
           </div>
-          <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200 tabular-nums whitespace-nowrap shrink-0">
+          <span className="text-xs font-semibold text-ink tabular-nums whitespace-nowrap shrink-0">
             Total: <span className={isPrivacyMode ? 'privacy-blur' : ''}>{formatMasked(netWorth, 'IDR', isPrivacyMode)}</span>
           </span>
         </div>
 
         {/* Multi-segment Progress Bar */}
-        <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[#131d35] overflow-hidden flex border border-slate-200 dark:border-[#1e2946]">
-          <div style={{ width: `${cashPercent}%` }} className="bg-sky-500 h-full transition-all" title={`Cash & Banks: ${cashPercent.toFixed(1)}%`} />
-          <div style={{ width: `${sahamPercent}%` }} className="bg-blue-600 h-full transition-all" title={`Saham: ${sahamPercent.toFixed(1)}%`} />
-          <div style={{ width: `${rdpuPercent}%` }} className="bg-teal-500 h-full transition-all" title={`RDPU: ${rdpuPercent.toFixed(1)}%`} />
-          <div style={{ width: `${btcPercent}%` }} className="bg-amber-500 h-full transition-all" title={`Bitcoin: ${btcPercent.toFixed(1)}%`} />
-          <div style={{ width: `${etfPercent}%` }} className="bg-indigo-500 h-full transition-all" title={`ETF USA: ${etfPercent.toFixed(1)}%`} />
-          <div style={{ width: `${usdPercent}%` }} className="bg-emerald-500 h-full transition-all" title={`USD Cash: ${usdPercent.toFixed(1)}%`} />
+        <div className="w-full h-2 rounded-full bg-ink/[0.04] overflow-hidden flex border border-rule">
+          <div style={{ width: `${cashPercent}%` }} className="bg-accent h-full transition-all" title={`Cash & Banks: ${cashPercent.toFixed(1)}%`} />
+          <div style={{ width: `${sahamPercent}%` }} className="bg-accent h-full transition-all" title={`Saham: ${sahamPercent.toFixed(1)}%`} />
+          <div style={{ width: `${rdpuPercent}%` }} className="bg-income h-full transition-all" title={`RDPU: ${rdpuPercent.toFixed(1)}%`} />
+          <div style={{ width: `${btcPercent}%` }} className="bg-warn h-full transition-all" title={`Bitcoin: ${btcPercent.toFixed(1)}%`} />
+          <div style={{ width: `${etfPercent}%` }} className="bg-accent h-full transition-all" title={`ETF USA: ${etfPercent.toFixed(1)}%`} />
+          <div style={{ width: `${usdPercent}%` }} className="bg-income h-full transition-all" title={`USD Cash: ${usdPercent.toFixed(1)}%`} />
         </div>
 
         {/* Legend Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
-          <div className="p-2 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-[10px] text-sky-600 dark:text-sky-400 font-semibold">
+          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+            <div className="flex items-center justify-between gap-1 text-xs text-ink font-semibold">
               <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
                 <span className="truncate">CASH</span>
               </span>
-              <span className="text-slate-900 dark:text-zinc-100 tabular-nums shrink-0">{cashPercent.toFixed(1)}%</span>
+              <span className="text-ink tabular-nums shrink-0">{cashPercent.toFixed(1)}%</span>
             </div>
-            <p className={`text-[11px] font-semibold text-slate-700 dark:text-zinc-300 tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatMasked(liquidCash, 'IDR', isPrivacyMode)}
             </p>
           </div>
 
-          <div className="p-2 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-[10px] text-blue-600 dark:text-blue-400 font-semibold">
+          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+            <div className="flex items-center justify-between gap-1 text-xs text-ink font-semibold">
               <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
-                <span className="truncate">STOCKS</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
+                <span className="truncate">Stocks</span>
               </span>
-              <span className="text-slate-900 dark:text-zinc-100 tabular-nums shrink-0">{sahamPercent.toFixed(1)}%</span>
+              <span className="text-ink tabular-nums shrink-0">{sahamPercent.toFixed(1)}%</span>
             </div>
-            <p className={`text-[11px] font-semibold text-slate-700 dark:text-zinc-300 tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatMasked(categoryAllocations['Saham']?.idrValue || 0, 'IDR', isPrivacyMode)}
             </p>
           </div>
 
-          <div className="p-2 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-[10px] text-teal-600 dark:text-teal-400 font-semibold">
+          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+            <div className="flex items-center justify-between gap-1 text-xs text-income font-semibold">
               <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
                 <span className="truncate">RDPU</span>
               </span>
-              <span className="text-slate-900 dark:text-zinc-100 tabular-nums shrink-0">{rdpuPercent.toFixed(1)}%</span>
+              <span className="text-ink tabular-nums shrink-0">{rdpuPercent.toFixed(1)}%</span>
             </div>
-            <p className={`text-[11px] font-semibold text-slate-700 dark:text-zinc-300 tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatMasked(categoryAllocations['RDPU']?.idrValue || 0, 'IDR', isPrivacyMode)}
             </p>
           </div>
 
-          <div className="p-2 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold">
+          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+            <div className="flex items-center justify-between gap-1 text-xs text-warn font-semibold">
               <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                <span className="truncate">BITCOIN</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-warn shrink-0" />
+                <span className="truncate">Bitcoin</span>
               </span>
-              <span className="text-slate-900 dark:text-zinc-100 tabular-nums shrink-0">{btcPercent.toFixed(1)}%</span>
+              <span className="text-ink tabular-nums shrink-0">{btcPercent.toFixed(1)}%</span>
             </div>
-            <p className={`text-[11px] font-semibold text-slate-700 dark:text-zinc-300 tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatMasked(categoryAllocations['Bitcoin']?.idrValue || 0, 'IDR', isPrivacyMode)}
             </p>
           </div>
 
-          <div className="p-2 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">
+          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+            <div className="flex items-center justify-between gap-1 text-xs text-ink font-semibold">
               <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
                 <span className="truncate">ETF USA</span>
               </span>
-              <span className="text-slate-900 dark:text-zinc-100 tabular-nums shrink-0">{etfPercent.toFixed(1)}%</span>
+              <span className="text-ink tabular-nums shrink-0">{etfPercent.toFixed(1)}%</span>
             </div>
-            <p className={`text-[11px] font-semibold text-slate-700 dark:text-zinc-300 tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatMasked(categoryAllocations['ETF USA']?.idrValue || 0, 'IDR', isPrivacyMode)}
             </p>
           </div>
 
-          <div className="p-2 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+            <div className="flex items-center justify-between gap-1 text-xs text-income font-semibold">
               <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
                 <span className="truncate">USD</span>
               </span>
-              <span className="text-slate-900 dark:text-zinc-100 tabular-nums shrink-0">{usdPercent.toFixed(1)}%</span>
+              <span className="text-ink tabular-nums shrink-0">{usdPercent.toFixed(1)}%</span>
             </div>
-            <p className={`text-[11px] font-semibold text-slate-700 dark:text-zinc-300 tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatMasked(categoryAllocations['USD']?.idrValue || 0, 'IDR', isPrivacyMode)}
             </p>
           </div>
@@ -231,20 +231,20 @@ export const StatsView: React.FC = () => {
       {/* TWO COLUMNS: MONTHLY EXPENSE CATEGORIES & FUNDING SOURCE BREAKDOWN */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">
         {/* Category Breakdown (Toggleable between Expense & Income) */}
-        <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] space-y-2.5 shadow-sm min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#18223a]">
-            <h3 className="font-semibold text-slate-900 dark:text-zinc-100 text-xs sm:text-sm">
+        <div className="border-t border-rule pt-6 space-y-2.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-rule">
+            <h3 className="font-serif text-lg font-semibold text-ink">
               {categoryTab === 'expense' ? 'Expense Distribution' : 'Income Sources'}
             </h3>
             <div className="flex items-center gap-2">
-              <div className="flex p-0.5 bg-slate-100 dark:bg-[#080d1a] rounded-lg border border-slate-200 dark:border-[#1e2946] text-[11px] font-medium">
+              <div className="flex p-0.5 bg-ink/[0.04] rounded-control border border-rule text-xs font-medium">
                 <button
                   type="button"
                   onClick={() => setCategoryTab('expense')}
-                  className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-control transition-all cursor-pointer ${
                     categoryTab === 'expense'
-                      ? 'bg-indigo-600 text-white font-semibold'
-                      : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                      ? 'bg-accent text-on-accent font-semibold'
+                      : 'text-ink-soft hover:text-ink '
                   }`}
                 >
                   Expenses
@@ -252,10 +252,10 @@ export const StatsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCategoryTab('income')}
-                  className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-control transition-all cursor-pointer ${
                     categoryTab === 'income'
-                      ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-500/30'
-                      : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                      ? 'bg-income/20 text-income font-semibold border border-rule'
+                      : 'text-ink-soft hover:text-ink '
                   }`}
                 >
                   Income
@@ -263,8 +263,8 @@ export const StatsView: React.FC = () => {
               </div>
 
               <span
-                className={`text-xs font-bold font-mono tabular-nums ${
-                  categoryTab === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
+                className={`text-xs font-semibold tabular-nums ${
+                  categoryTab === 'expense' ? 'text-expense ' : 'text-income '
                 }`}
               >
                 {formatIdr(
@@ -276,25 +276,25 @@ export const StatsView: React.FC = () => {
 
           {categoryTab === 'expense' ? (
             masterExpenseEntries.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-zinc-500 py-4 text-center">No expenses recorded this month.</p>
+              <p className="text-xs text-ink-soft py-4 text-center">No expenses recorded this month.</p>
             ) : (
               <div className="space-y-2">
                 {masterExpenseEntries.map(([category, amount]) => {
                   const pct = chartExpenseTotal > 0 ? (amount / chartExpenseTotal) * 100 : 0;
-                  const color = CATEGORY_COLORS[category] || '#1d64e8';
+                  const color = CATEGORY_COLORS[category] || '#4f7cac';
 
                   return (
                     <div key={category} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-900 dark:text-zinc-200">{category}</span>
-                        <div className="flex items-center gap-2 font-mono">
-                          <span className="text-slate-500 dark:text-zinc-500 tabular-nums">{pct.toFixed(1)}%</span>
-                          <span className="font-bold text-slate-800 dark:text-zinc-300 tabular-nums">
+                        <span className="font-medium text-ink">{category}</span>
+                        <div className="flex items-center gap-2 ">
+                          <span className="text-ink-soft tabular-nums">{pct.toFixed(1)}%</span>
+                          <span className="font-semibold text-ink tabular-nums">
                             {formatIdr(amount)}
                           </span>
                         </div>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-[#121622] overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-ink/[0.04] overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all"
                           style={{ width: `${pct}%`, backgroundColor: color }}
@@ -307,25 +307,25 @@ export const StatsView: React.FC = () => {
             )
           ) : (
             masterIncomeEntries.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-zinc-500 py-4 text-center">No income recorded this month.</p>
+              <p className="text-xs text-ink-soft py-4 text-center">No income recorded this month.</p>
             ) : (
               <div className="space-y-2">
                 {masterIncomeEntries.map(([category, amount]) => {
                   const pct = chartIncomeTotal > 0 ? (amount / chartIncomeTotal) * 100 : 0;
-                  const color = CATEGORY_COLORS[category] || '#10b981';
+                  const color = CATEGORY_COLORS[category] || '#5e8c61';
 
                   return (
                     <div key={category} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-900 dark:text-zinc-200">{category}</span>
-                        <div className="flex items-center gap-2 font-mono">
-                          <span className="text-slate-500 dark:text-zinc-500 tabular-nums">{pct.toFixed(1)}%</span>
-                          <span className="font-bold text-slate-800 dark:text-zinc-300 tabular-nums">
+                        <span className="font-medium text-ink">{category}</span>
+                        <div className="flex items-center gap-2 ">
+                          <span className="text-ink-soft tabular-nums">{pct.toFixed(1)}%</span>
+                          <span className="font-semibold text-ink tabular-nums">
                             {formatIdr(amount)}
                           </span>
                         </div>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-[#121622] overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-ink/[0.04] overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all"
                           style={{ width: `${pct}%`, backgroundColor: color }}
@@ -340,16 +340,16 @@ export const StatsView: React.FC = () => {
         </div>
 
         {/* Funding Source Breakdown */}
-        <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] space-y-2.5 shadow-sm">
-          <div className="pb-2 border-b border-slate-100 dark:border-[#18223a] flex items-center justify-between">
-            <h3 className="font-semibold text-slate-900 dark:text-zinc-100 text-xs sm:text-sm">
+        <div className="border-t border-rule pt-6 space-y-2.5">
+          <div className="pb-2 border-b border-rule flex items-center justify-between">
+            <h3 className="font-serif text-lg font-semibold text-ink">
               Spending by Account
             </h3>
-            <span className="text-[11px] text-slate-400 dark:text-zinc-500">This month</span>
+            <span className="text-xs text-ink-soft">This month</span>
           </div>
 
           {Object.keys(expenseByAccount).length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-zinc-500 py-4 text-center">No expenses recorded this month.</p>
+            <p className="text-xs text-ink-soft py-4 text-center">No expenses recorded this month.</p>
           ) : (
             <div className="space-y-2">
               {Object.entries(expenseByAccount)
@@ -360,19 +360,19 @@ export const StatsView: React.FC = () => {
                   return (
                     <div key={accId} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-900 dark:text-zinc-200">
-                          {item.name} <span className="text-[10px] text-slate-400 dark:text-zinc-500">· {item.type}</span>
+                        <span className="font-medium text-ink">
+                          {item.name} <span className="text-xs text-ink-soft">· {item.type}</span>
                         </span>
-                        <div className="flex items-center gap-2 font-mono">
-                          <span className="text-slate-500 dark:text-zinc-500 tabular-nums">{pct.toFixed(1)}%</span>
-                          <span className="font-bold text-slate-800 dark:text-zinc-300 tabular-nums">
+                        <div className="flex items-center gap-2 ">
+                          <span className="text-ink-soft tabular-nums">{pct.toFixed(1)}%</span>
+                          <span className="font-semibold text-ink tabular-nums">
                             {formatIdr(item.amount)}
                           </span>
                         </div>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-[#131d35] overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-ink/[0.04] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-indigo-500 transition-all"
+                          className="h-full rounded-full bg-accent transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -387,29 +387,29 @@ export const StatsView: React.FC = () => {
       {/* SYSTEM & EXCHANGE RATE SETTINGS */}
       <div className="max-w-xl">
         {/* USD / IDR Exchange Rate Setting */}
-        <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] space-y-2.5 shadow-sm">
+        <div className="border-t border-rule pt-6 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-slate-900 dark:text-zinc-100 font-semibold text-xs sm:text-sm min-w-0">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <div className="flex items-center gap-1.5 text-ink font-semibold text-xs sm:text-sm min-w-0">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-ink shrink-0" />
               <span className="truncate">USD / IDR Exchange Rate</span>
             </div>
 
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-500/10 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-control bg-accent/10 border border-accent/30 text-accent text-xs font-semibold shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-income animate-pulse" />
               <span>{rateSource || 'Google Finance'}</span>
             </div>
           </div>
 
           {/* Rate Highlight Card */}
-          <div className="p-2.5 sm:p-3 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] space-y-2">
+          <div className="p-2.5 sm:p-3 rounded-control bg-ink/[0.04] border border-rule space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <span className="text-[10px] font-medium text-slate-500 dark:text-zinc-400">Benchmark Rate</span>
+                <span className="text-xs font-medium text-ink-soft">Benchmark Rate</span>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-base sm:text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+                  <span className="text-base sm:text-lg font-semibold tabular-nums text-ink">
                     Rp {Math.round(usdIdrRate).toLocaleString('id-ID')}
                   </span>
-                  <span className="text-[11px] text-slate-500 dark:text-zinc-500 font-mono">/ USD</span>
+                  <span className="text-xs text-ink-soft ">/ USD</span>
                 </div>
               </div>
 
@@ -418,7 +418,7 @@ export const StatsView: React.FC = () => {
                 type="button"
                 onClick={handleFetchNow}
                 disabled={isRateFetching}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#131d35] hover:bg-slate-100 dark:hover:bg-[#1a2645] border border-slate-200 dark:border-[#243252] text-indigo-700 dark:text-indigo-300 font-semibold text-xs transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-control bg-sheet hover:bg-ink/[0.06] border border-rule text-ink font-semibold text-xs transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RefreshCw className={`w-3 h-3 ${isRateFetching ? 'animate-spin' : ''}`} />
                 <span>{isRateFetching ? 'Syncing...' : 'Sync Rate'}</span>
@@ -426,13 +426,13 @@ export const StatsView: React.FC = () => {
             </div>
 
             {/* Status & Timestamp */}
-            <div className="pt-1.5 border-t border-slate-200 dark:border-[#18223a] flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-zinc-500">
+            <div className="pt-1.5 border-t border-rule flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
               <div className="flex items-center gap-1">
-                <Clock className="w-3 h-3 text-slate-400 dark:text-zinc-500" />
-                <span>Updated: <strong className="text-slate-700 dark:text-zinc-400 font-mono">{formatLastUpdated(rateLastUpdated)}</strong></span>
+                <Clock className="w-3 h-3 text-ink-soft" />
+                <span>Updated: <strong className="text-ink ">{formatLastUpdated(rateLastUpdated)}</strong></span>
               </div>
               {fetchToast && (
-                <span className="text-emerald-600 dark:text-emerald-400 font-medium animate-in fade-in">
+                <span className="text-income font-medium animate-in fade-in">
                   ✓ {fetchToast}
                 </span>
               )}
@@ -440,10 +440,10 @@ export const StatsView: React.FC = () => {
           </div>
 
           {/* Auto-Update Every 12 Hours Toggle */}
-          <div className="p-2.5 sm:p-3 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] flex items-center justify-between gap-3">
+          <div className="p-2.5 sm:p-3 rounded-control bg-ink/[0.04] border border-rule flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-zinc-200">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                <Sparkles className="w-3.5 h-3.5 text-warn shrink-0" />
                 <span className="truncate">Auto 12h spot sync</span>
               </div>
             </div>
@@ -454,11 +454,11 @@ export const StatsView: React.FC = () => {
               role="switch"
               aria-checked={isRateAutoUpdate}
               className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border border-transparent transition-colors duration-150 focus:outline-none ${
-                isRateAutoUpdate ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-[#1e2946]'
+                isRateAutoUpdate ? 'bg-accent' : 'bg-ink/10 '
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-150 ${
+                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-sheet transition duration-150 ${
                   isRateAutoUpdate ? 'translate-x-4' : 'translate-x-0'
                 }`}
               />
@@ -467,25 +467,25 @@ export const StatsView: React.FC = () => {
 
           {/* Manual Rate Override Form */}
           <div className="pt-1">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
+            <div className="flex items-center justify-between text-xs font-medium text-ink-soft mb-1.5">
               <span>Manual Rate Override</span>
             </div>
             <form onSubmit={handleUpdateRate} className="flex items-center gap-2">
               <div className="relative flex-1">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 dark:text-zinc-500 font-mono">1 USD = Rp</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-soft ">1 USD = Rp</span>
                 <input
                   type="number"
                   value={rateInput}
                   onChange={(e) => setRateInput(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-[#080d1a] border border-slate-200 dark:border-[#1e2946] rounded-lg pl-24 pr-3 py-2 text-xs text-slate-900 dark:text-zinc-100 font-mono focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-ink/[0.04] border border-rule rounded-control pl-24 pr-3 py-2 text-xs text-ink focus:outline-none focus:border-accent"
                   required
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 bg-slate-100 dark:bg-[#131d35] hover:bg-slate-200 dark:hover:bg-[#1a2645] text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-[#243252] text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer transition-all shrink-0 whitespace-nowrap"
+                className="px-3.5 py-2 bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule text-xs font-semibold rounded-control flex items-center gap-1.5 cursor-pointer transition-all shrink-0 whitespace-nowrap"
               >
-                {rateSaved ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.5]" /> : null}
+                {rateSaved ? <Check className="w-3.5 h-3.5 text-income stroke-[2.5]" /> : null}
                 <span>{rateSaved ? 'Saved' : 'Save Rate'}</span>
               </button>
             </form>

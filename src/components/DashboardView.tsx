@@ -72,7 +72,7 @@ export const DashboardView: React.FC = () => {
   }, [getBudgetProgressForMonth, currentMonthStr]);
 
   const budgetCategorySlices = useMemo(() => {
-    const FALLBACK_PALETTE = ['#3b82f6', '#10b981', '#f97316', '#eab308', '#ec4899', '#06b6d4', '#8b5cf6'];
+    const FALLBACK_PALETTE = ['#4f7cac', '#5e8c61', '#c27c3e', '#c9a227', '#b5607a', '#3e9099', '#7d6ba8'];
     const raw: Array<{ category: string; amount: number; limit: number; hasBudget: boolean }> = [];
 
     budgetSummary.items.forEach((item) => {
@@ -137,22 +137,22 @@ export const DashboardView: React.FC = () => {
   }, [budgetSummary, expenseCategories]);
 
   return (
-    <div className="space-y-4 animate-in fade-in pb-10 min-w-0">
+    <div className="space-y-8 animate-in fade-in pb-10 min-w-0">
       {/* GOOGLE APPS SCRIPT CONNECT BANNER (WITH 3-STEP GUIDE) */}
       <GoogleSheetConnectBanner />
 
       {/* NET WORTH OVERVIEW */}
-      <div className="relative bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/40 dark:from-[#161b26] dark:via-[#12151d] dark:to-[#101218] border border-indigo-200/90 dark:border-[#2a3347] rounded-xl p-4 sm:p-5 shadow-sm overflow-hidden">
+      <div className="relative">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-zinc-400">
+          <div className="flex items-center gap-2 text-[13px] font-medium text-ink-soft">
             <span>Net Worth</span>
             <button
               onClick={togglePrivacyMode}
-              className="p-1 rounded hover:bg-slate-100 dark:hover:bg-[#131d35] text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+              className="p-1 rounded-control hover:bg-ink/5 text-ink-soft hover:text-ink transition-colors cursor-pointer"
               title={isPrivacyMode ? 'Reveal values' : 'Hide values'}
             >
               {isPrivacyMode ? (
-                <EyeOff className="w-3.5 h-3.5 text-amber-500" />
+                <EyeOff className="w-3.5 h-3.5 text-warn" />
               ) : (
                 <Eye className="w-3.5 h-3.5" />
               )}
@@ -161,33 +161,33 @@ export const DashboardView: React.FC = () => {
 
           {/* Big Net Worth Nominal */}
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
-            <h2 className={`text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-zinc-100 tabular-nums break-words ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <h2 className={`font-serif text-4xl sm:text-5xl font-semibold text-ink lining-nums tabular-nums break-words ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatIdr(netWorthIdr)}
             </h2>
-            <span className={`text-xs sm:text-sm font-medium text-slate-500 dark:text-zinc-400 tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <span className={`text-sm font-medium text-ink-soft tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               ≈ {formatUsd(netWorthUsd)}
             </span>
           </div>
 
           {/* Metric Ledger Line */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-zinc-400 pt-0.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-soft pt-1">
             <span>
               Liquid Cash:{' '}
-              <strong className={`text-slate-900 dark:text-zinc-200 tabular-nums font-semibold ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              <strong className={`text-ink tabular-nums font-semibold ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                 {formatIdr(liquidCashIdr)}
               </strong>
             </span>
-            <span className="text-slate-300 dark:text-zinc-700 hidden sm:inline" aria-hidden="true">·</span>
+            <span className="text-ink-soft/50 hidden sm:inline" aria-hidden="true">·</span>
             <span>
               Investments:{' '}
-              <strong className={`text-slate-900 dark:text-zinc-200 tabular-nums font-semibold ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              <strong className={`text-ink tabular-nums font-semibold ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                 {formatIdr(investmentValueIdr)}
               </strong>
             </span>
-            <span className="text-slate-300 dark:text-zinc-700 hidden sm:inline" aria-hidden="true">·</span>
+            <span className="text-ink-soft/50 hidden sm:inline" aria-hidden="true">·</span>
             <span
               className={`font-semibold tabular-nums ${
-                unrealizedPnlIdr >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                unrealizedPnlIdr === 0 ? 'text-ink-soft' : unrealizedPnlIdr > 0 ? 'text-income' : 'text-expense'
               }`}
             >
               {unrealizedPnlIdr >= 0 ? '+' : ''}
@@ -205,18 +205,18 @@ export const DashboardView: React.FC = () => {
                 const investedRatio = 100 - liquidRatio;
                 return (
                   <>
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 gap-2">
+                    <div className="flex items-center justify-between text-xs text-ink-soft gap-2">
                       <span>Cash {liquidRatio}%</span>
                       <span>Investments {investedRatio}%</span>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-[#1c212e] overflow-hidden flex">
+                    <div className="w-full h-1.5 rounded-full bg-ink/10 overflow-hidden flex">
                       <div
                         style={{ width: `${liquidRatio}%` }}
-                        className="h-full bg-sky-500 transition-all duration-300"
+                        className="h-full bg-accent transition-all duration-300"
                       />
                       <div
                         style={{ width: `${investedRatio}%` }}
-                        className="h-full bg-indigo-500 transition-all duration-300"
+                        className="h-full bg-ink/35 transition-all duration-300"
                       />
                     </div>
                   </>
@@ -226,39 +226,39 @@ export const DashboardView: React.FC = () => {
           )}
 
           {/* Compact 3-Column Monthly Summary Strip */}
-          <div className="mt-3 pt-2.5 border-t border-indigo-200/70 dark:border-[#242b3c] grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-[#242b3c]">
+          <div className="mt-6 pt-5 border-t border-rule grid grid-cols-3 divide-x divide-rule">
             {/* Monthly Expenses */}
             <div className="pr-2 sm:pr-4 min-w-0">
-              <div className="flex items-center gap-1 text-[10px] sm:text-xs font-medium text-slate-500 dark:text-zinc-400 mb-0.5 min-w-0">
-                <Receipt className="w-3 h-3 text-rose-500/80 shrink-0 hidden sm:inline" />
+              <div className="flex items-center gap-1 text-xs font-medium text-ink-soft mb-1 min-w-0">
+                <Receipt className="w-3 h-3 text-ink-soft shrink-0 hidden sm:inline" />
                 <span className="sm:hidden truncate">Expenses</span>
                 <span className="hidden sm:inline truncate">Monthly Expenses</span>
               </div>
-              <p className={`text-[11px] sm:text-base font-bold text-rose-600 dark:text-rose-400 tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              <p className={`text-[13px] sm:text-lg font-semibold text-expense tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                 {formatIdr(monthlyExpenses)}
               </p>
             </div>
 
             {/* Monthly Inflow */}
             <div className="px-2 sm:px-4 min-w-0">
-              <div className="flex items-center gap-1 text-[10px] sm:text-xs font-medium text-slate-500 dark:text-zinc-400 mb-0.5 min-w-0">
-                <ArrowDownRight className="w-3 h-3 text-emerald-500 shrink-0 hidden sm:inline" />
+              <div className="flex items-center gap-1 text-xs font-medium text-ink-soft mb-1 min-w-0">
+                <ArrowDownRight className="w-3 h-3 text-ink-soft shrink-0 hidden sm:inline" />
                 <span className="sm:hidden truncate">Inflow</span>
                 <span className="hidden sm:inline truncate">Monthly Inflow</span>
               </div>
-              <p className={`text-[11px] sm:text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              <p className={`text-[13px] sm:text-lg font-semibold text-income tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                 {formatIdr(monthlyIncomes)}
               </p>
             </div>
 
             {/* Invested This Month */}
             <div className="pl-2 sm:pl-4 min-w-0">
-              <div className="flex items-center gap-1 text-[10px] sm:text-xs font-medium text-slate-500 dark:text-zinc-400 mb-0.5 min-w-0">
-                <TrendingUp className="w-3 h-3 text-blue-500 shrink-0 hidden sm:inline" />
+              <div className="flex items-center gap-1 text-xs font-medium text-ink-soft mb-1 min-w-0">
+                <TrendingUp className="w-3 h-3 text-ink-soft shrink-0 hidden sm:inline" />
                 <span className="sm:hidden truncate">Invested</span>
                 <span className="hidden sm:inline truncate">Invested This Month</span>
               </div>
-              <p className={`text-[11px] sm:text-base font-bold text-indigo-600 dark:text-blue-400 tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              <p className={`text-[13px] sm:text-lg font-semibold text-ink tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                 {formatIdr(monthlyTransfersToInv)}
               </p>
             </div>
@@ -274,25 +274,25 @@ export const DashboardView: React.FC = () => {
 
         const statusTextClass =
           budgetSummary.totalBudgeted === 0
-            ? 'text-slate-500 dark:text-zinc-400'
+            ? 'text-ink-soft'
             : budgetSummary.isOverBudget
-            ? 'text-rose-600 dark:text-rose-400'
+            ? 'text-expense'
             : budgetSummary.overallPercent >= 75
-            ? 'text-amber-600 dark:text-amber-400'
-            : 'text-indigo-600 dark:text-indigo-400';
+            ? 'text-warn'
+            : 'text-accent';
 
         return (
-          <div className="p-4 sm:p-5 rounded-xl bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] shadow-sm space-y-3">
+          <div className="pt-6 border-t border-rule space-y-4">
             {/* Top Header Row */}
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-[#1b2540]">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                <h3 className="font-serif text-lg font-semibold text-ink">
                   Budget Used
                 </h3>
-                <span className="text-xs text-slate-400 dark:text-zinc-500">
+                <span className="text-[13px] text-ink-soft">
                   · {currentMonthDisplay}
                 </span>
-                <span className={`text-xs font-medium ${statusTextClass}`}>
+                <span className={`text-[13px] font-medium ${statusTextClass}`}>
                   ·{' '}
                   {budgetSummary.totalBudgeted === 0
                     ? 'No limit set'
@@ -310,14 +310,14 @@ export const DashboardView: React.FC = () => {
                     setEditingBudget(null);
                     setIsBudgetModalOpen(true);
                   }}
-                  className="text-xs font-medium flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#11192e] hover:bg-slate-200 dark:hover:bg-[#17223d] text-indigo-600 dark:text-indigo-400 border border-slate-200 dark:border-[#222f4d] transition-colors cursor-pointer"
+                  className="text-[13px] font-medium flex items-center gap-1 px-2.5 py-1 rounded-control text-ink-soft hover:text-ink hover:bg-ink/5 border border-rule transition-colors cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>Set Limit</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('budgeting')}
-                  className="text-xs font-medium text-slate-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline cursor-pointer"
+                  className="text-[13px] font-medium text-ink-soft hover:text-accent hover:underline cursor-pointer"
                 >
                   Details →
                 </button>
@@ -337,7 +337,7 @@ export const DashboardView: React.FC = () => {
                         r={radius}
                         fill="none"
                         strokeWidth="14"
-                        className="stroke-slate-100 dark:stroke-[#1c212e]"
+                        className="stroke-ink/10"
                       />
                     ) : (
                       budgetCategorySlices.map((slice) => {
@@ -379,7 +379,7 @@ export const DashboardView: React.FC = () => {
 
                   {/* Center Readout */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-                    <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-zinc-100 tabular-nums leading-none">
+                    <span className="font-serif text-lg font-semibold text-ink lining-nums tabular-nums leading-none">
                       {selectedSlice
                         ? `${selectedSlice.percent.toFixed(0)}%`
                         : budgetSummary.totalBudgeted > 0
@@ -388,7 +388,7 @@ export const DashboardView: React.FC = () => {
                         ? '100%'
                         : '0%'}
                     </span>
-                    <span className="text-[10px] font-medium text-slate-500 dark:text-zinc-400 mt-1 leading-tight truncate max-w-[74px]">
+                    <span className="text-xs font-medium text-ink-soft mt-1 leading-tight truncate max-w-[74px]">
                       {selectedSlice
                         ? selectedSlice.category
                         : budgetSummary.totalBudgeted > 0
@@ -401,16 +401,16 @@ export const DashboardView: React.FC = () => {
                 {/* Mobile inline headline next to pie chart */}
                 <div className="sm:hidden min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-baseline gap-x-1.5">
-                    <span className={`text-base font-bold text-rose-600 dark:text-rose-400 tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                    <span className={`font-serif text-xl font-semibold text-ink lining-nums tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                       {formatIdr(budgetSummary.totalSpent)}
                     </span>
                     {budgetSummary.totalBudgeted > 0 && (
-                      <span className={`text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                      <span className={`text-xs text-ink-soft tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                         / {formatIdr(budgetSummary.totalBudgeted)}
                       </span>
                     )}
                   </div>
-                  <p className={`text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                  <p className={`text-xs ${budgetSummary.isOverBudget ? 'text-expense' : 'text-ink-soft'} tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                     {budgetSummary.totalBudgeted === 0
                       ? 'Spending across categories'
                       : budgetSummary.isOverBudget
@@ -424,16 +424,16 @@ export const DashboardView: React.FC = () => {
               <div className="min-w-0 flex-1 space-y-2.5">
                 <div className="hidden sm:flex flex-wrap items-baseline justify-between gap-2">
                   <div className="flex items-baseline gap-2">
-                    <span className={`text-lg font-bold text-rose-600 dark:text-rose-400 tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                    <span className={`font-serif text-2xl font-semibold text-ink lining-nums tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                       {formatIdr(budgetSummary.totalSpent)}
                     </span>
                     {budgetSummary.totalBudgeted > 0 && (
-                      <span className={`text-xs text-slate-500 dark:text-zinc-400 tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                      <span className={`text-[13px] text-ink-soft tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                         / {formatIdr(budgetSummary.totalBudgeted)} limit
                       </span>
                     )}
                   </div>
-                  <span className={`text-xs text-slate-500 dark:text-zinc-400 tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                  <span className={`text-[13px] ${budgetSummary.isOverBudget ? 'text-expense' : 'text-ink-soft'} tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                     {budgetSummary.totalBudgeted === 0
                       ? 'No limit set'
                       : budgetSummary.isOverBudget
@@ -443,11 +443,11 @@ export const DashboardView: React.FC = () => {
                 </div>
 
                 {budgetCategorySlices.length === 0 ? (
-                  <p className="text-xs text-slate-500 dark:text-zinc-500">
+                  <p className="text-[13px] text-ink-soft">
                     No category spending recorded this month.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
+                  <div className="grid grid-cols-1 gap-y-0.5 max-w-md">
                     {budgetCategorySlices.map((slice) => {
                       const isActive = activeBudgetSlice === slice.category;
                       const isDimmed = activeBudgetSlice !== null && !isActive;
@@ -463,10 +463,10 @@ export const DashboardView: React.FC = () => {
                               prev === slice.category ? null : slice.category
                             )
                           }
-                          className={`flex items-center justify-between gap-2 py-1 px-1.5 -mx-1.5 rounded-md text-left transition-all cursor-pointer min-w-0 ${
+                          className={`flex items-center justify-between gap-2 py-1.5 px-1.5 -mx-1.5 rounded-control text-left transition-all cursor-pointer min-w-0 ${
                             isActive
-                              ? 'bg-slate-100 dark:bg-[#171b26]'
-                              : 'hover:bg-slate-50 dark:hover:bg-[#141822]'
+                              ? 'bg-ink/5'
+                              : 'hover:bg-ink/[0.03]'
                           } ${isDimmed ? 'opacity-45' : 'opacity-100'}`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
@@ -474,15 +474,15 @@ export const DashboardView: React.FC = () => {
                               className="w-2.5 h-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: slice.color }}
                             />
-                            <span className="text-xs font-medium text-slate-700 dark:text-zinc-200 truncate">
+                            <span className="text-[13px] font-medium text-ink truncate">
                               {slice.category}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] tabular-nums">
-                            <span className="text-slate-400 dark:text-zinc-500">
+                          <div className="flex items-center gap-2 shrink-0 text-xs tabular-nums">
+                            <span className="text-ink-soft">
                               {slice.percent.toFixed(0)}%
                             </span>
-                            <span className={`font-semibold text-slate-800 dark:text-zinc-200 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                            <span className={`font-semibold text-[13px] text-ink ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                               {formatIdr(slice.amount)}
                             </span>
                           </div>
@@ -498,19 +498,19 @@ export const DashboardView: React.FC = () => {
       })()}
 
       {/* RECENT TRANSACTIONS (FULL-WIDTH ULTRA-COMPACT SUMMARY ROWS) */}
-      <div className="rounded-xl bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] shadow-sm overflow-hidden min-w-0">
-        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-slate-100 dark:border-[#1b2540]">
+      <div className="pt-6 border-t border-rule min-w-0">
+        <div className="flex items-center justify-between gap-2 px-2 pb-3">
           <div className="flex items-baseline gap-2 min-w-0">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 whitespace-nowrap">
+            <h3 className="font-serif text-lg font-semibold text-ink whitespace-nowrap">
               Recent Transactions
             </h3>
-            <span className="hidden sm:inline text-xs text-slate-400 dark:text-zinc-500 truncate">
+            <span className="hidden sm:inline text-[13px] text-ink-soft truncate">
               · Latest entries
             </span>
           </div>
           <button
             onClick={() => setActiveTab('expenses')}
-            className="text-xs font-medium text-slate-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline cursor-pointer whitespace-nowrap shrink-0"
+            className="text-[13px] font-medium text-ink-soft hover:text-accent hover:underline cursor-pointer whitespace-nowrap shrink-0"
           >
             View All →
           </button>
@@ -518,19 +518,19 @@ export const DashboardView: React.FC = () => {
 
         {recentTransactions.length === 0 ? (
           <div className="py-7 px-4 text-center space-y-2.5">
-            <p className="text-xs text-slate-500 dark:text-zinc-400">
+            <p className="text-[13px] text-ink-soft">
               No recent entries recorded yet.
             </p>
             <button
               onClick={() => setIsAddExpenseOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-[13px] font-medium bg-accent hover:opacity-90 text-on-accent transition-opacity cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Entry</span>
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-[#161f38]">
+          <div className="divide-y divide-rule border-t border-rule">
             {recentTransactions.map((tx) => {
               const sourceAcc = accounts.find((a) => a.id === tx.accountId);
               const destAcc = accounts.find((a) => a.id === tx.toAccountId);
@@ -556,55 +556,51 @@ export const DashboardView: React.FC = () => {
                       setIsAddExpenseOpen(true);
                     }
                   }}
-                  className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-2 transition-colors duration-150 min-w-0 ${
+                  className={`flex items-center justify-between gap-3 px-2 py-3 transition-colors duration-150 min-w-0 ${
                     isEditable
-                      ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-[#0f1629]'
+                      ? 'cursor-pointer hover:bg-ink/[0.03]'
                       : 'cursor-default'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div
-                      className={`w-7 h-7 sm:w-6 sm:h-6 rounded-md flex items-center justify-center shrink-0 ${
+                      className={`w-5 h-5 flex items-center justify-center shrink-0 ${
                         lockStatus.isBillPayment
-                          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                          ? 'text-warn'
                           : lockStatus.isAdminFee
-                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
+                          ? 'text-ink-soft'
                           : tx.type === 'cc_debt'
-                          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                          : tx.type === 'expense'
-                          ? 'bg-slate-200/70 dark:bg-[#142646] text-slate-600 dark:text-zinc-300'
+                          ? 'text-warn'
                           : tx.type === 'income'
-                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                          : tx.type === 'bank_to_investment'
-                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
-                          : 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
+                          ? 'text-income'
+                          : 'text-ink-soft'
                       }`}
                     >
                       {lockStatus.isBillPayment ? (
-                        <CreditCard className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                        <CreditCard className="w-4 h-4" />
                       ) : lockStatus.isAdminFee ? (
-                        <Receipt className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                        <Receipt className="w-4 h-4" />
                       ) : tx.type === 'cc_debt' ? (
-                        <CreditCard className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                        <CreditCard className="w-4 h-4" />
                       ) : tx.type === 'expense' ? (
-                        <Receipt className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                        <Receipt className="w-4 h-4" />
                       ) : tx.type === 'income' ? (
-                        <ArrowDownRight className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                        <ArrowDownRight className="w-4 h-4" />
                       ) : tx.type === 'bank_to_investment' ? (
-                        <TrendingUp className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                        <TrendingUp className="w-4 h-4" />
                       ) : (
-                        <ArrowRightLeft className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                        <ArrowRightLeft className="w-4 h-4" />
                       )}
                     </div>
 
-                    <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center sm:gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0 shrink-0 sm:max-w-[240px]">
-                        <span className="text-[13px] sm:text-xs font-medium text-slate-900 dark:text-zinc-200 truncate">
+                    <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-sm font-medium text-ink truncate">
                           {rowTitle}
                         </span>
                         {lockStatus.locked && (
                           <span
-                            className="text-slate-400 dark:text-zinc-500 shrink-0"
+                            className="text-ink-soft shrink-0"
                             title={lockStatus.reason}
                           >
                             <Lock className="w-2.5 h-2.5" />
@@ -612,8 +608,8 @@ export const DashboardView: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-zinc-400 min-w-0 truncate">
-                        <span className="hidden sm:inline text-slate-300 dark:text-zinc-700" aria-hidden="true">
+                      <div className="flex items-center gap-1.5 text-xs text-ink-soft min-w-0 truncate">
+                        <span className="hidden" aria-hidden="true">
                           ·
                         </span>
                         <span className="truncate sm:max-w-[160px]">
@@ -626,7 +622,7 @@ export const DashboardView: React.FC = () => {
                         {tx.notes && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="italic text-slate-500 dark:text-zinc-400 truncate">
+                            <span className="text-ink-soft truncate">
                               {tx.notes}
                             </span>
                           </>
@@ -637,21 +633,21 @@ export const DashboardView: React.FC = () => {
 
                   <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 shrink-0 pl-1 text-right">
                     {tx.type === 'bank_to_investment' && tx.amountUsd && (
-                      <span className={`order-2 sm:order-1 text-[10px] text-slate-500 dark:text-zinc-400 font-mono tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                      <span className={`order-2 sm:order-1 text-xs text-ink-soft tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                         +{formatUsd(tx.amountUsd)}
                       </span>
                     )}
                     <span
-                      className={`order-1 sm:order-2 text-[13px] sm:text-xs font-mono tabular-nums font-semibold whitespace-nowrap ${
+                      className={`order-1 sm:order-2 text-sm tabular-nums font-semibold whitespace-nowrap ${
                         tx.type === 'cc_debt'
-                          ? 'text-amber-600 dark:text-amber-400'
+                          ? 'text-warn'
                           : tx.type === 'expense'
-                          ? 'text-rose-600 dark:text-rose-400'
+                          ? 'text-expense'
                           : tx.type === 'income'
-                          ? 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-income'
                           : tx.type === 'bank_to_investment'
-                          ? 'text-indigo-600 dark:text-indigo-400'
-                          : 'text-blue-600 dark:text-blue-400'
+                          ? 'text-ink'
+                          : 'text-ink'
                       } ${isPrivacyMode ? 'privacy-blur' : ''}`}
                     >
                       {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}

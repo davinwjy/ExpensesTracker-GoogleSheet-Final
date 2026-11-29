@@ -44,25 +44,22 @@ const TAB_ORDER = [
 const tabTransitionVariants = {
   initial: (direction: number) => ({
     opacity: 0,
-    y: 8,
-    x: direction * 10,
-    scale: 0.994,
+    y: 4,
+    x: direction * 6,
   }),
   animate: {
     opacity: 1,
     y: 0,
     x: 0,
-    scale: 1,
     transition: {
-      duration: 0.22,
+      duration: 0.2,
       ease: [0.22, 1, 0.36, 1] as [number, number, number, number],
     },
   },
   exit: (direction: number) => ({
     opacity: 0,
-    y: -4,
-    x: direction * -6,
-    scale: 0.996,
+    y: -2,
+    x: direction * -4,
     transition: {
       duration: 0.13,
       ease: [0.4, 0, 1, 1] as [number, number, number, number],
@@ -155,18 +152,12 @@ const MainAppContent: React.FC = () => {
 
   if (authLoading || (isAuthenticated && isPinChecking)) {
     return (
-      <div className="min-h-screen bg-[#090b10] flex flex-col items-center justify-center gap-3">
-        <div
-          className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg animate-pulse"
-          style={{
-            background: 'linear-gradient(135deg, #154cc2 0%, #2563eb 100%)',
-            boxShadow: '0 10px 26px -4px rgba(37, 99, 235, 0.4)',
-          }}
-        >
-          <Wallet className="w-6 h-6 text-white font-bold" />
+      <div className="min-h-screen bg-paper flex flex-col items-center justify-center gap-3">
+        <div className="w-12 h-12 rounded-panel flex items-center justify-center bg-accent text-on-accent animate-pulse">
+          <Wallet className="w-6 h-6" />
         </div>
-        <div className="flex items-center gap-2 text-zinc-400 text-xs">
-          <Loader2 className="w-4 h-4 animate-spin text-blue-400" />
+        <div className="flex items-center gap-2 text-ink-soft text-xs">
+          <Loader2 className="w-4 h-4 animate-spin text-accent" />
           <span>Synchronizing WealthTrack session...</span>
         </div>
       </div>
@@ -180,7 +171,7 @@ const MainAppContent: React.FC = () => {
   const isPinGateActive = isPinLocked || !hasPin || isChangePinOpen;
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#f4f6fb] dark:bg-[#090b10] text-slate-900 dark:text-zinc-100 flex flex-col transition-colors duration-150">
+    <div className="min-h-screen w-full overflow-x-hidden bg-paper text-ink flex flex-col transition-colors duration-150">
       {/* Modern Desktop Left Sidebar & Contextual Header */}
       <div
         className={`flex flex-row min-h-screen w-full min-w-0 transition-all duration-200 ${

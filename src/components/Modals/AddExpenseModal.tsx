@@ -884,23 +884,23 @@ export const AddExpenseModal: React.FC = () => {
       {/* Backdrop */}
       <div
         onClick={handleClose}
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/60 transition-opacity"
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-md bg-white dark:bg-[#0b1020] border-t sm:border border-slate-200/90 dark:border-[#1b2540] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-slate-900 dark:text-zinc-100">
+      <div className="relative w-full max-w-md bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-1.5 pb-0.5 shrink-0">
-          <div className="w-8 h-1 rounded-full bg-slate-300 dark:bg-zinc-700" />
+          <div className="w-8 h-1 rounded-full bg-ink/10" />
         </div>
 
         {/* Compact Header */}
-        <div className="flex items-center justify-between px-4 pt-2.5 pb-2 border-b border-slate-100 dark:border-[#18223a] shrink-0">
+        <div className="flex items-center justify-between px-4 pt-2.5 pb-2 border-b border-rule shrink-0">
           <div className="min-w-0">
-            <h3 className="font-bold text-slate-900 dark:text-white text-sm tracking-tight truncate">
+            <h3 className="font-serif text-lg font-semibold text-ink truncate">
               {editingTransaction ? 'Edit Transaction' : 'New Transaction'}
             </h3>
-            <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+            <p className="text-xs text-ink-soft truncate">
               {editingTransaction
                 ? 'Update details and account balance'
                 : 'Record an expense or income'}
@@ -913,7 +913,7 @@ export const AddExpenseModal: React.FC = () => {
               onClick={resetForm}
               disabled={isSubmitting}
               title="Reset form"
-              className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-[#151f38] transition-colors cursor-pointer disabled:opacity-40"
+              className="w-7 h-7 flex items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/[0.06] transition-colors cursor-pointer disabled:opacity-40"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -922,7 +922,7 @@ export const AddExpenseModal: React.FC = () => {
               onClick={handleClose}
               disabled={isSubmitting}
               aria-label="Close modal"
-              className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-[#151f38] transition-colors cursor-pointer disabled:opacity-40"
+              className="w-7 h-7 flex items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/[0.06] transition-colors cursor-pointer disabled:opacity-40"
             >
               <X className="w-4 h-4" />
             </button>
@@ -936,27 +936,27 @@ export const AddExpenseModal: React.FC = () => {
           className="flex-1 overflow-y-auto p-3.5 space-y-2.5 overscroll-contain"
         >
           {error && (
-            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-300 text-[11px]">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+            <div className="flex items-center gap-2 p-2.5 rounded-control bg-expense/10 border border-rule text-expense text-xs">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0 text-expense" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Segmented Type Selector */}
-          <div className="grid grid-cols-2 p-0.5 bg-slate-100 dark:bg-[#0f1629] rounded-lg border border-slate-200/70 dark:border-[#1e2946]">
+          <div className="grid grid-cols-2 p-0.5 bg-ink/[0.04] rounded-control border border-rule">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => handleTypeChange('expense')}
-              className={`py-1.5 rounded-md text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+              className={`py-1.5 rounded-control text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
                 type === 'expense'
-                  ? 'bg-white dark:bg-[#18233e] text-slate-900 dark:text-white shadow-xs border border-slate-200/80 dark:border-[#2a3960]'
-                  : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                  ? 'bg-sheet text-ink border border-rule '
+                  : 'text-ink-soft hover:text-ink '
               }`}
             >
               <ArrowUpRight
                 className={`w-3.5 h-3.5 ${
-                  type === 'expense' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'
+                  type === 'expense' ? 'text-ink ' : 'text-ink-soft'
                 }`}
               />
               <span>Expense</span>
@@ -966,15 +966,15 @@ export const AddExpenseModal: React.FC = () => {
               type="button"
               disabled={isSubmitting}
               onClick={() => handleTypeChange('income')}
-              className={`py-1.5 rounded-md text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+              className={`py-1.5 rounded-control text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
                 type === 'income'
-                  ? 'bg-white dark:bg-[#18233e] text-slate-900 dark:text-white shadow-xs border border-slate-200/80 dark:border-[#2a3960]'
-                  : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                  ? 'bg-sheet text-ink border border-rule '
+                  : 'text-ink-soft hover:text-ink '
               }`}
             >
               <ArrowDownRight
                 className={`w-3.5 h-3.5 ${
-                  type === 'income' ? 'text-emerald-500' : 'text-slate-400'
+                  type === 'income' ? 'text-income' : 'text-ink-soft'
                 }`}
               />
               <span>Income</span>
@@ -1000,14 +1000,14 @@ export const AddExpenseModal: React.FC = () => {
                   setScanStatus('error');
                 }
               }}
-              className={`rounded-xl border transition-colors ${
+              className={`rounded-panel border transition-colors ${
                 isDragOver
-                  ? 'bg-indigo-50 dark:bg-indigo-500/15 border-indigo-500'
+                  ? 'bg-accent/10 border-accent/30'
                   : scanStatus === 'error'
-                  ? 'bg-rose-500/5 border-rose-500/30'
+                  ? 'bg-expense/5 border-rule'
                   : scanStatus === 'success'
-                  ? 'bg-emerald-500/5 border-emerald-500/30'
-                  : 'bg-slate-50/80 dark:bg-[#0f1629] border-dashed border-slate-300/90 dark:border-[#243252]'
+                  ? 'bg-income/5 border-rule'
+                  : 'bg-ink/[0.04] border-dashed border-rule '
               } px-2.5 py-2 space-y-2`}
             >
               {scanStatus === 'compressing' || scanStatus === 'scanning' ? (
@@ -1016,23 +1016,23 @@ export const AddExpenseModal: React.FC = () => {
                     <img
                       src={scanPreviewUrl}
                       alt="Scanning receipt"
-                      className="w-9 h-9 rounded-lg object-cover border border-slate-200 dark:border-[#243252] shrink-0"
+                      className="w-9 h-9 rounded-control object-cover border border-rule shrink-0"
                     />
                   ) : (
-                    <div className="w-9 h-9 rounded-lg bg-indigo-500/10 flex items-center justify-center shrink-0">
-                      <ScanLine className="w-4 h-4 text-indigo-500 animate-pulse" />
+                    <div className="w-9 h-9 rounded-control bg-accent/10 flex items-center justify-center shrink-0">
+                      <ScanLine className="w-4 h-4 text-ink animate-pulse" />
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500 shrink-0" />
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-ink shrink-0" />
                       <span className="truncate">
                         {scanStatus === 'compressing'
                           ? 'Preparing image...'
                           : 'AI reading receipt details...'}
                       </span>
                     </div>
-                    <p className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                    <p className="text-xs text-ink-soft truncate">
                       Detecting total amount, category, date & merchant
                     </p>
                   </div>
@@ -1040,7 +1040,7 @@ export const AddExpenseModal: React.FC = () => {
                     type="button"
                     onClick={clearScanState}
                     title="Cancel scan"
-                    className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#1a2645] cursor-pointer shrink-0"
+                    className="w-7 h-7 rounded-control flex items-center justify-center text-ink-soft hover:text-ink hover:bg-ink/10 cursor-pointer shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1052,7 +1052,7 @@ export const AddExpenseModal: React.FC = () => {
                       type="button"
                       onClick={() => setShowReceiptPreviewModal(true)}
                       title="View bill image"
-                      className="relative w-9 h-9 rounded-lg overflow-hidden border border-emerald-500/35 shrink-0 group cursor-pointer"
+                      className="relative w-9 h-9 rounded-control overflow-hidden border border-rule shrink-0 group cursor-pointer"
                     >
                       <img
                         src={scanPreviewUrl}
@@ -1060,12 +1060,12 @@ export const AddExpenseModal: React.FC = () => {
                         className="w-full h-full object-cover"
                       />
                       <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        <ZoomIn className="w-3.5 h-3.5 text-white" />
+                        <ZoomIn className="w-3.5 h-3.5 text-ink" />
                       </span>
                     </button>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-income">
                       <Sparkles className="w-3 h-3 shrink-0" />
                       <span>
                         {scanSource === 'ocr'
@@ -1073,12 +1073,12 @@ export const AddExpenseModal: React.FC = () => {
                           : 'AI Filled — Review & Save'}
                       </span>
                       {(scanConfidence === 'low' || scanSource === 'ocr') && (
-                        <span className="text-[10px] font-normal text-amber-600 dark:text-amber-400">
+                        <span className="text-xs font-normal text-warn">
                           (Verify digits)
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                    <p className="text-xs text-ink-soft truncate">
                       Tap thumbnail to inspect or pick another bill
                     </p>
                   </div>
@@ -1086,7 +1086,7 @@ export const AddExpenseModal: React.FC = () => {
                     <label
                       htmlFor={uploadInputId}
                       title="Scan another bill"
-                      className="h-7 px-2 rounded-md text-[10px] font-medium bg-white dark:bg-[#131d35] border border-slate-200 dark:border-[#243252] text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-[#1a2645] cursor-pointer inline-flex items-center select-none"
+                      className="h-7 px-2 rounded-control text-xs font-medium bg-sheet border border-rule text-ink hover:bg-ink/[0.06] cursor-pointer inline-flex items-center select-none"
                     >
                       Rescan
                     </label>
@@ -1094,7 +1094,7 @@ export const AddExpenseModal: React.FC = () => {
                       type="button"
                       onClick={clearScanState}
                       title="Clear scanned image"
-                      className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#1a2645] cursor-pointer"
+                      className="w-7 h-7 rounded-control flex items-center justify-center text-ink-soft hover:text-ink hover:bg-ink/10 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1104,11 +1104,11 @@ export const AddExpenseModal: React.FC = () => {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-1.5 sm:gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <ScanLine className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                      <span className="text-[11px] font-semibold text-slate-800 dark:text-zinc-200 truncate">
+                      <ScanLine className="w-3.5 h-3.5 text-ink shrink-0" />
+                      <span className="text-xs font-semibold text-ink truncate">
                         AI Scan Bill<span className="hidden sm:inline"> / Payment</span>
                       </span>
-                      <span className="hidden sm:inline text-[10px] text-slate-400 dark:text-zinc-500 truncate">
+                      <span className="hidden sm:inline text-xs text-ink-soft truncate">
                         · Ctrl+V to paste
                       </span>
                     </div>
@@ -1118,7 +1118,7 @@ export const AddExpenseModal: React.FC = () => {
                         <label
                           htmlFor={cameraInputId}
                           title="Take photo with camera"
-                          className={`h-7 px-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium inline-flex items-center justify-center gap-1 transition-colors cursor-pointer select-none ${
+                          className={`h-7 px-2 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors cursor-pointer select-none ${
                             isSubmitting ? 'opacity-50 pointer-events-none' : ''
                           }`}
                         >
@@ -1131,7 +1131,7 @@ export const AddExpenseModal: React.FC = () => {
                           disabled={isSubmitting}
                           onClick={handleCameraButtonClick}
                           title="Take photo with camera"
-                          className="h-7 px-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                          className="h-7 px-2 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <Camera className="w-3 h-3 shrink-0" />
                           <span>Camera</span>
@@ -1140,7 +1140,7 @@ export const AddExpenseModal: React.FC = () => {
                       <label
                         htmlFor={uploadInputId}
                         title="Upload image or payment screenshot"
-                        className={`h-7 px-2 rounded-md bg-white dark:bg-[#131d35] hover:bg-slate-100 dark:hover:bg-[#1a2645] text-slate-700 dark:text-zinc-200 border border-slate-200 dark:border-[#243252] text-[11px] font-medium inline-flex items-center justify-center gap-1 transition-colors cursor-pointer select-none ${
+                        className={`h-7 px-2 rounded-control bg-sheet hover:bg-ink/[0.06] text-ink border border-rule text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors cursor-pointer select-none ${
                           isSubmitting ? 'opacity-50 pointer-events-none' : ''
                         }`}
                       >
@@ -1153,10 +1153,10 @@ export const AddExpenseModal: React.FC = () => {
                         onClick={handleClipboardButtonPaste}
                         title="Paste screenshot from clipboard"
                         aria-label="Paste screenshot from clipboard"
-                        className={`w-7 h-7 rounded-md border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 ${
+                        className={`w-7 h-7 rounded-control border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 ${
                           isPasteBoxOpen
-                            ? 'bg-indigo-500/15 border-indigo-500/50 text-indigo-600 dark:text-indigo-300'
-                            : 'bg-white dark:bg-[#131d35] hover:bg-slate-100 dark:hover:bg-[#1a2645] text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-[#243252]'
+                            ? 'bg-accent/15 border-accent/30 text-accent '
+                            : 'bg-sheet hover:bg-ink/[0.06] text-ink border-rule '
                         }`}
                       >
                         <ClipboardPaste className="w-3.5 h-3.5 shrink-0" />
@@ -1165,7 +1165,7 @@ export const AddExpenseModal: React.FC = () => {
                   </div>
 
                   {isPasteBoxOpen && (
-                    <div className="relative rounded-lg border border-indigo-500/45 bg-indigo-500/8 px-2.5 py-2 flex items-center gap-2">
+                    <div className="relative rounded-control border border-accent/30 bg-accent/8 px-2.5 py-2 flex items-center gap-2">
                       <div
                         ref={pasteBoxRef}
                         contentEditable
@@ -1175,7 +1175,7 @@ export const AddExpenseModal: React.FC = () => {
                         onPaste={handlePasteZonePaste}
                         onBeforeInput={handlePasteZoneBeforeInput}
                         onInput={handlePasteZoneInput}
-                        className="flex-1 min-h-[28px] flex items-center text-[11px] text-indigo-700 dark:text-indigo-200 outline-none select-text cursor-text empty:before:content-[attr(data-placeholder)] empty:before:text-indigo-600/80 dark:empty:before:text-indigo-300/85"
+                        className="flex-1 min-h-[28px] flex items-center text-xs text-ink outline-none select-text cursor-text empty:before:content-[attr(data-placeholder)] empty:before:text-ink"
                         data-placeholder={
                           isTouchMobile
                             ? 'Tap or long-press here to Paste image from keyboard / clipboard'
@@ -1186,7 +1186,7 @@ export const AddExpenseModal: React.FC = () => {
                         type="button"
                         onClick={() => setIsPasteBoxOpen(false)}
                         title="Close paste box"
-                        className="w-6 h-6 rounded-md flex items-center justify-center text-indigo-400 hover:text-indigo-600 dark:hover:text-white shrink-0 cursor-pointer"
+                        className="w-6 h-6 rounded-control flex items-center justify-center text-ink hover:text-ink shrink-0 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -1194,15 +1194,15 @@ export const AddExpenseModal: React.FC = () => {
                   )}
 
                   {isScannerExpanded && scanStatus === 'idle' && !isPasteBoxOpen && (
-                    <p className="text-[10px] text-slate-500 dark:text-zinc-400">
+                    <p className="text-xs text-ink-soft">
                       Snap a paper bill, upload a QRIS/transfer proof, or tap Paste to insert a copied screenshot.
                     </p>
                   )}
 
                   {scanStatus === 'error' && scanError && (
-                    <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-rose-600 dark:text-rose-300">
+                    <div className="flex items-center justify-between gap-2 pt-1 text-xs text-expense">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0 text-expense" />
                         <span className="truncate sm:whitespace-normal">{scanError}</span>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
@@ -1214,7 +1214,7 @@ export const AddExpenseModal: React.FC = () => {
                                 void runReceiptExtraction(lastCompressedImageRef.current);
                               }
                             }}
-                            className="px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-[10px] font-semibold text-rose-700 dark:text-rose-200 cursor-pointer"
+                            className="px-1.5 py-0.5 rounded-control bg-expense/15 hover:bg-expense/25 text-xs font-semibold text-expense cursor-pointer"
                           >
                             Retry
                           </button>
@@ -1223,7 +1223,7 @@ export const AddExpenseModal: React.FC = () => {
                           type="button"
                           onClick={clearScanState}
                           title="Dismiss error"
-                          className="p-0.5 text-rose-400 hover:text-rose-600 cursor-pointer"
+                          className="p-0.5 text-expense hover:text-expense cursor-pointer"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -1236,17 +1236,17 @@ export const AddExpenseModal: React.FC = () => {
           )}
 
           {/* Hero Amount Card */}
-          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f1629] border border-slate-200/80 dark:border-[#1e2946] space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-              <label htmlFor="tx-amount-input" className="font-medium text-slate-700 dark:text-zinc-300">
+          <div className="p-2.5 rounded-panel bg-ink/[0.04] border border-rule space-y-2">
+            <div className="flex items-center justify-between text-xs text-ink-soft">
+              <label htmlFor="tx-amount-input" className="font-medium text-ink">
                 {type === 'expense' ? 'Expense Amount' : 'Income Amount'}
               </label>
               {amount && !isNaN(Number(amount)) && Number(amount) > 0 && (
                 <span
-                  className={`font-mono font-semibold tabular-nums ${
+                  className={` font-semibold tabular-nums ${
                     type === 'expense'
-                      ? 'text-indigo-600 dark:text-indigo-400'
-                      : 'text-emerald-600 dark:text-emerald-400'
+                      ? 'text-ink '
+                      : 'text-income '
                   }`}
                 >
                   {formatIdr(Number(amount))}
@@ -1255,7 +1255,7 @@ export const AddExpenseModal: React.FC = () => {
             </div>
 
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 dark:text-zinc-500 select-none">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-soft select-none">
                 Rp
               </span>
               <input
@@ -1267,10 +1267,10 @@ export const AddExpenseModal: React.FC = () => {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="50,000"
-                className={`w-full bg-white dark:bg-[#080d1a] border rounded-lg pl-8.5 pr-3 py-1.5 text-base font-bold tracking-tight text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none tabular-nums font-mono transition-colors disabled:opacity-60 ${
+                className={`w-full bg-sheet border rounded-control pl-8.5 pr-3 py-1.5 text-base font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums transition-colors disabled:opacity-60 ${
                   isInsufficientBalance || isExceedingRefundableDebt
-                    ? 'border-rose-500/60 focus:border-rose-500'
-                    : 'border-slate-200 dark:border-[#243252] focus:border-indigo-500'
+                    ? 'border-rule focus:border-rule'
+                    : 'border-rule focus:border-accent'
                 }`}
                 required
                 autoFocus={!isTouchMobile && !transactionInitialScanOpen}
@@ -1286,7 +1286,7 @@ export const AddExpenseModal: React.FC = () => {
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => handleQuickAdd(inc)}
-                    className="px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 dark:bg-[#131d35] dark:hover:bg-[#1a2645] text-[10px] font-medium text-slate-600 dark:text-zinc-300 border border-slate-200/80 dark:border-[#243252] transition-colors cursor-pointer tabular-nums font-mono disabled:opacity-40"
+                    className="px-2 py-0.5 rounded-control bg-sheet hover:bg-ink/[0.06] text-xs font-medium text-ink-soft border border-rule transition-colors cursor-pointer tabular-nums disabled:opacity-40"
                   >
                     +{inc >= 1000000 ? `${inc / 1000000}M` : `${inc / 1000}k`}
                   </button>
@@ -1296,11 +1296,11 @@ export const AddExpenseModal: React.FC = () => {
 
             {/* Balance / Limit Warning */}
             {isInsufficientBalance && (
-              <div className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400 text-[11px]">
+              <div className="flex items-center gap-1.5 text-expense text-xs">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   Exceeds available balance by{' '}
-                  <strong className="font-mono tabular-nums">
+                  <strong className=" tabular-nums">
                     {formatIdr(parsedNumAmount - availableBalance)}
                   </strong>
                 </span>
@@ -1308,11 +1308,11 @@ export const AddExpenseModal: React.FC = () => {
             )}
 
             {isExceedingRefundableDebt && (
-              <div className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400 text-[11px]">
+              <div className="flex items-center gap-1.5 text-expense text-xs">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   Refund exceeds used credit limit (max{' '}
-                  <strong className="font-mono tabular-nums">
+                  <strong className=" tabular-nums">
                     {formatIdr(refundableDebt)}
                   </strong>
                   )
@@ -1323,14 +1323,14 @@ export const AddExpenseModal: React.FC = () => {
 
           {/* Account Selector */}
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
-              <label className="font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1">
-                <Wallet className="w-3 h-3 text-slate-400" />
+            <div className="flex items-center justify-between text-xs">
+              <label className="font-medium text-ink flex items-center gap-1">
+                <Wallet className="w-3 h-3 text-ink-soft" />
                 <span>{type === 'expense' ? 'From Account' : 'To Account'}</span>
               </label>
 
               {selectedAccount && (
-                <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                <span className="text-xs text-ink-soft">
                   {selectedAccount.type === 'credit_card' ||
                   selectedAccount.type === 'paylater'
                     ? type === 'income'
@@ -1338,10 +1338,10 @@ export const AddExpenseModal: React.FC = () => {
                       : 'Available: '
                     : 'Balance: '}
                   <strong
-                    className={`font-mono tabular-nums ${
+                    className={` tabular-nums ${
                       isInsufficientBalance || isExceedingRefundableDebt
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-emerald-600 dark:text-emerald-400'
+                        ? 'text-expense '
+                        : 'text-income '
                     }`}
                   >
                     {formatIdr(
@@ -1360,7 +1360,7 @@ export const AddExpenseModal: React.FC = () => {
               value={accountId}
               disabled={isSubmitting}
               onChange={(e) => handleAccountChange(e.target.value)}
-              className="w-full h-9 bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2.5 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none transition-colors disabled:opacity-60"
+              className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
               required
             >
               {selectableAccounts.length === 0 && (
@@ -1388,16 +1388,16 @@ export const AddExpenseModal: React.FC = () => {
 
           {/* Category Selector */}
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
-              <label className="font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1">
-                <Tag className="w-3 h-3 text-slate-400" />
+            <div className="flex items-center justify-between text-xs">
+              <label className="font-medium text-ink flex items-center gap-1">
+                <Tag className="w-3 h-3 text-ink-soft" />
                 <span>Category</span>
               </label>
 
               <button
                 type="button"
                 onClick={() => setIsCategoryModalOpen(true)}
-                className="flex items-center gap-0.5 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                className="flex items-center gap-0.5 text-xs font-medium text-ink hover:underline cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
                 <span>Manage</span>
@@ -1408,7 +1408,7 @@ export const AddExpenseModal: React.FC = () => {
               value={category}
               disabled={isSubmitting}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full h-9 bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2.5 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none transition-colors disabled:opacity-60"
+              className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
             >
               {categoryOptions.map((cat) => (
                 <option key={cat} value={cat}>
@@ -1421,8 +1421,8 @@ export const AddExpenseModal: React.FC = () => {
           {/* Date & Note Row (Side-by-side even on mobile) */}
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1">
-                <Calendar className="w-3 h-3 text-slate-400" />
+              <label className="text-xs font-medium text-ink flex items-center gap-1">
+                <Calendar className="w-3 h-3 text-ink-soft" />
                 <span>Date</span>
               </label>
               <input
@@ -1430,14 +1430,14 @@ export const AddExpenseModal: React.FC = () => {
                 value={date}
                 disabled={isSubmitting}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full h-9 bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none transition-colors disabled:opacity-60"
+                className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2 text-xs font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
                 required
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1">
-                <FileText className="w-3 h-3 text-slate-400" />
+              <label className="text-xs font-medium text-ink flex items-center gap-1">
+                <FileText className="w-3 h-3 text-ink-soft" />
                 <span>Note</span>
               </label>
               <input
@@ -1450,19 +1450,19 @@ export const AddExpenseModal: React.FC = () => {
                     ? 'Salary, bonus...'
                     : 'Lunch, coffee...'
                 }
-                className="w-full h-9 bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2.5 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none transition-colors disabled:opacity-60"
+                className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs text-ink placeholder:text-ink-soft focus:outline-none transition-colors disabled:opacity-60"
               />
             </div>
           </div>
         </form>
 
         {/* Compact Footer */}
-        <div className="shrink-0 px-4 py-2.5 bg-slate-50/70 dark:bg-[#080d1a] border-t border-slate-100 dark:border-[#18223a] flex items-center justify-end gap-2">
+        <div className="shrink-0 px-4 py-2.5 bg-ink/[0.04] border-t border-rule flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            className="h-8 px-3 rounded-lg text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#151f38] transition-colors cursor-pointer disabled:opacity-40"
+            className="h-8 px-3 rounded-control text-xs font-medium text-ink-soft hover:text-ink hover:bg-ink/10 transition-colors cursor-pointer disabled:opacity-40"
           >
             Cancel
           </button>
@@ -1477,12 +1477,12 @@ export const AddExpenseModal: React.FC = () => {
               isInsufficientBalance ||
               isExceedingRefundableDebt
             }
-            className={`h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs select-none ${
+            className={`h-8 px-3.5 rounded-control text-xs font-semibold flex items-center justify-center gap-1.5 transition-all select-none ${
               isSubmitting || scanStatus === 'compressing' || scanStatus === 'scanning'
-                ? 'bg-slate-200 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 cursor-not-allowed opacity-60'
+                ? 'bg-ink/10 text-ink-soft cursor-not-allowed opacity-60'
                 : isInsufficientBalance || isExceedingRefundableDebt
-                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 cursor-not-allowed'
-                : 'bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white cursor-pointer'
+                ? 'bg-expense/15 text-expense border border-rule cursor-not-allowed'
+                : 'bg-accent hover:opacity-90 text-on-accent cursor-pointer'
             }`}
           >
             {isSubmitting ? (
@@ -1513,13 +1513,13 @@ export const AddExpenseModal: React.FC = () => {
         {showReceiptPreviewModal && scanPreviewUrl && (
           <div
             onClick={() => setShowReceiptPreviewModal(false)}
-            className="absolute inset-0 z-30 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4"
+            className="absolute inset-0 z-30 bg-black/85 flex flex-col items-center justify-center p-4"
           >
             <button
               type="button"
               onClick={() => setShowReceiptPreviewModal(false)}
               aria-label="Close receipt preview"
-              className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+              className="absolute top-3 right-3 w-8 h-8 rounded-full bg-sheet hover:bg-sheet text-ink flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1527,24 +1527,24 @@ export const AddExpenseModal: React.FC = () => {
               src={scanPreviewUrl}
               alt="Scanned bill preview"
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[75vh] max-w-full rounded-xl object-contain border border-white/15 shadow-2xl"
+              className="max-h-[75vh] max-w-full rounded-panel object-contain border border-white/15"
             />
           </div>
         )}
 
         {/* Live Camera Capture Overlay (Desktop/WebView Webcam with Native File Fallback) */}
         {isLiveCameraOpen && (
-          <div className="absolute inset-0 z-30 bg-[#090b10] flex flex-col">
+          <div className="absolute inset-0 z-30 bg-sheet flex flex-col">
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10">
-              <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                <Camera className="w-4 h-4 text-indigo-400" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                <Camera className="w-4 h-4 text-ink" />
                 <span>Snap Bill or Receipt</span>
               </div>
               <button
                 type="button"
                 onClick={stopLiveCamera}
                 aria-label="Close camera"
-                className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+                className="w-7 h-7 rounded-control bg-sheet hover:bg-sheet text-ink flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1560,18 +1560,18 @@ export const AddExpenseModal: React.FC = () => {
                 className="w-full h-full object-contain"
               />
               {!isLiveCameraReady && (
-                <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-zinc-400">
-                  <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
+                <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-ink-soft">
+                  <Loader2 className="w-4 h-4 animate-spin text-ink" />
                   <span>Starting camera...</span>
                 </div>
               )}
             </div>
 
-            <div className="px-4 py-3 bg-[#12151d] border-t border-white/10 flex items-center justify-between gap-2">
+            <div className="px-4 py-3 bg-sheet border-t border-white/10 flex items-center justify-between gap-2">
               <label
                 htmlFor={uploadInputId}
                 onClick={() => stopLiveCamera()}
-                className="h-8 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-zinc-200 inline-flex items-center gap-1.5 cursor-pointer select-none"
+                className="h-8 px-3 rounded-control bg-sheet hover:bg-sheet text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer select-none"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Choose File</span>
@@ -1581,7 +1581,7 @@ export const AddExpenseModal: React.FC = () => {
                 type="button"
                 disabled={!isLiveCameraReady}
                 onClick={handleSnapLiveCamera}
-                className="h-8 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-8 px-4 rounded-control bg-accent hover:opacity-90 text-xs font-semibold text-on-accent flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Camera className="w-3.5 h-3.5" />
                 <span>Capture & Scan</span>

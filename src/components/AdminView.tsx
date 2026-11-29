@@ -100,15 +100,15 @@ export const AdminView: React.FC = () => {
   if (!isUserAdmin(user)) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-6">
-        <div className="w-14 h-14 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 mb-4">
+        <div className="w-14 h-14 rounded-panel bg-expense/10 border border-rule flex items-center justify-center text-expense mb-4">
           <Lock className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+        <h2 className="font-serif text-lg font-semibold text-ink mb-2">
           Restricted Access
         </h2>
-        <p className="text-slate-500 dark:text-slate-400 max-w-md text-sm">
+        <p className="text-ink-soft max-w-md text-sm">
           This governance console is restricted to authorized platform administrators (
-          <span className="text-emerald-600 dark:text-emerald-400 font-mono">{PRIMARY_ADMIN_EMAIL}</span>).
+          <span className="text-income ">{PRIMARY_ADMIN_EMAIL}</span>).
         </p>
       </div>
     );
@@ -270,16 +270,16 @@ export const AdminView: React.FC = () => {
             initial={{ opacity: 0, y: -12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.96 }}
-            className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border text-sm font-semibold ${
+            className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-panel border text-sm font-semibold ${
               toast.type === 'success'
-                ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
-                : 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+                ? 'bg-income/95 border-rule text-income'
+                : 'bg-expense/95 border-rule text-expense'
             }`}
           >
             {toast.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-income shrink-0" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-expense shrink-0" />
             )}
             <span>{toast.message}</span>
           </motion.div>
@@ -287,22 +287,22 @@ export const AdminView: React.FC = () => {
       </AnimatePresence>
 
       {/* Top Governance Header Card */}
-      <div className="bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl p-5 sm:p-6 shadow-sm">
+      <div className="border-t border-rule pt-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-accent/10 border border-accent/30 text-accent text-xs font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Platform Governance Console
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-mono">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-ink/[0.04] border border-rule text-ink-soft text-xs ">
                 {user?.email}
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-ink">
               System Administration &amp; Access Control
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
+            <p className="text-xs sm:text-sm text-ink-soft max-w-2xl">
               Manage platform accounts, administrator permissions, and global broadcast announcements.
             </p>
           </div>
@@ -311,14 +311,14 @@ export const AdminView: React.FC = () => {
             <button
               onClick={loadAdminData}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#10172a] dark:hover:bg-[#16203a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#243252] text-xs font-semibold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-control bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule text-xs font-semibold transition-colors whitespace-nowrap"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-indigo-500' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-ink' : ''}`} />
               Refresh Status
             </button>
             <button
               onClick={handleExportConfig}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors shadow-sm whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-colors whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               Export Config JSON
@@ -327,34 +327,34 @@ export const AdminView: React.FC = () => {
         </div>
 
         {/* Zero-Knowledge Financial Privacy Shield Banner */}
-        <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-[#18223a] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="mt-5 pt-4 border-t border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+            <div className="w-8 h-8 rounded-control bg-accent/10 border border-accent/30 flex items-center justify-center text-accent shrink-0">
               <EyeOff className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                <span className="text-xs font-semibold text-ink">
                   Zero-Knowledge Financial Privacy Enforced
                 </span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                  STRICT
+                <span className="px-1.5 py-0.5 rounded-control text-xs font-semibold bg-accent/10 text-accent border border-accent/30">
+                  Strict
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-ink-soft mt-0.5">
                 Administrators cannot view, query, or export any user&apos;s net worth, account balances, investment holdings, or expenses.
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+          <div className="flex items-center gap-2 text-xs text-ink-soft shrink-0">
+            <span className="w-2 h-2 rounded-full bg-income" />
             Wealth &amp; Expense Telemetry Disabled
           </div>
         </div>
       </div>
 
       {/* Animated Sub-Tab Bar */}
-      <div className="flex items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1.5 p-1.5 bg-ink/[0.04] border border-rule rounded-panel overflow-x-auto no-scrollbar">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = subTab === item.id;
@@ -362,28 +362,28 @@ export const AdminView: React.FC = () => {
             <button
               key={item.id}
               onClick={() => setSubTab(item.id)}
-              className={`relative flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`relative flex items-center gap-2 px-4 py-2.5 rounded-control text-xs font-semibold transition-colors whitespace-nowrap ${
                 isActive
-                  ? 'text-slate-900 dark:text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'text-ink '
+                  : 'text-ink-soft hover:text-ink '
               }`}
             >
               {isActive && (
                 <motion.div
                   layoutId="admin-subtab-pill"
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-lg bg-white dark:bg-[#131d35] border border-slate-200/80 dark:border-[#243252] shadow-xs"
+                  className="absolute inset-0 rounded-control bg-sheet border border-rule"
                 />
               )}
               <span className="relative z-10 flex items-center gap-2">
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : ''}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-ink ' : ''}`} />
                 <span>{item.label}</span>
                 {item.badge !== undefined && (
                   <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                    className={`px-1.5 py-0.5 rounded-control text-xs font-semibold ${
                       isActive
-                        ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
-                        : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        ? 'bg-accent/15 text-accent '
+                        : 'bg-ink/10 text-ink-soft '
                     }`}
                   >
                     {item.badge}
@@ -409,53 +409,53 @@ export const AdminView: React.FC = () => {
             <div className="space-y-6">
               {/* 3 Non-Financial Governance KPI Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl p-5">
+                <div className="border-t border-rule pt-6">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-semibold text-ink-soft">
                       Registered Users
                     </span>
-                    <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                    <div className="w-8 h-8 rounded-control bg-accent/10 border border-accent/30 flex items-center justify-center text-accent">
                       <Users className="w-4 h-4" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                  <div className="text-2xl font-semibold tabular-nums text-ink">
                     {overview?.totalUsers ?? users.length}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-ink-soft mt-1">
                     Active platform accounts
                   </p>
                 </div>
 
-                <div className="bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl p-5">
+                <div className="border-t border-rule pt-6">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-semibold text-ink-soft">
                       Administrator Seats
                     </span>
-                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                    <div className="w-8 h-8 rounded-control bg-accent/10 border border-accent/30 flex items-center justify-center text-accent">
                       <ShieldCheck className="w-4 h-4" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                  <div className="text-2xl font-semibold tabular-nums text-ink">
                     {overview?.adminCount || 1}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-ink-soft mt-1">
                     Whitelisted governance emails
                   </p>
                 </div>
 
-                <div className="bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl p-5">
+                <div className="border-t border-rule pt-6">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-semibold text-ink-soft">
                       Broadcast &amp; Access Policy
                     </span>
-                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                    <div className="w-8 h-8 rounded-control bg-accent/10 border border-accent/30 flex items-center justify-center text-accent">
                       <Megaphone className="w-4 h-4" />
                     </div>
                   </div>
-                  <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                  <div className="text-2xl font-semibold tabular-nums text-ink">
                     {annEnabled ? 'Active' : 'Standby'}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-ink-soft mt-1">
                     {allowNewRegistrations ? 'Open user sign-up' : 'Invite-only access'}
                   </p>
                 </div>
@@ -463,53 +463,53 @@ export const AdminView: React.FC = () => {
 
               {/* System Architecture & Quick Governance Actions */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl p-6 space-y-5">
+                <div className="border-t border-rule pt-6 lg:col-span-2 space-y-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <Database className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      <Database className="w-4 h-4 text-ink" />
+                      <h3 className="font-serif text-lg font-semibold text-ink">
                         System &amp; Privacy Architecture
                       </h3>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-income/10 text-income text-xs font-semibold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-income" />
                       Operational
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200/70 dark:border-[#1e2946]">
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+                    <div className="p-3.5 rounded-control bg-ink/[0.04] border border-rule">
+                      <div className="text-xs text-ink-soft mb-1">
                         Storage Engine
                       </div>
-                      <div className="text-sm font-semibold text-slate-900 dark:text-white font-mono">
+                      <div className="text-sm font-semibold text-ink ">
                         {overview?.dbType || 'JSON Persistent Store'}
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200/70 dark:border-[#1e2946]">
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+                    <div className="p-3.5 rounded-control bg-ink/[0.04] border border-rule">
+                      <div className="text-xs text-ink-soft mb-1">
                         Financial Data Isolation
                       </div>
-                      <div className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
+                      <div className="text-sm font-semibold text-ink">
                         Zero-Knowledge (Wealth &amp; Expenses Hidden)
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200/70 dark:border-[#1e2946]">
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+                    <div className="p-3.5 rounded-control bg-ink/[0.04] border border-rule">
+                      <div className="text-xs text-ink-soft mb-1">
                         Public User Registration
                       </div>
-                      <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                      <div className="text-sm font-semibold text-ink">
                         {allowNewRegistrations ? 'Enabled (Open Sign-Up)' : 'Disabled (Invite Only)'}
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200/70 dark:border-[#1e2946]">
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+                    <div className="p-3.5 rounded-control bg-ink/[0.04] border border-rule">
+                      <div className="text-xs text-ink-soft mb-1">
                         Primary Super Administrator
                       </div>
-                      <div className="text-sm font-semibold text-slate-900 dark:text-white font-mono truncate">
+                      <div className="text-sm font-semibold text-ink truncate">
                         {PRIMARY_ADMIN_EMAIL}
                       </div>
                     </div>
@@ -517,12 +517,12 @@ export const AdminView: React.FC = () => {
                 </div>
 
                 {/* Quick Governance Actions */}
-                <div className="bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl p-6 flex flex-col justify-between space-y-4">
+                <div className="border-t border-rule pt-6 flex flex-col justify-between space-y-4">
                   <div className="space-y-2">
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="font-serif text-lg font-semibold text-ink">
                       Quick Governance Actions
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-ink-soft">
                       Jump directly to user role management or site-wide broadcast announcements.
                     </p>
                   </div>
@@ -530,24 +530,24 @@ export const AdminView: React.FC = () => {
                   <div className="space-y-2.5">
                     <button
                       onClick={() => setSubTab('users')}
-                      className="w-full flex items-center justify-between px-4 py-3 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-[#10172a] dark:hover:bg-[#16203a] border border-slate-200 dark:border-[#243252] text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                      className="w-full flex items-center justify-between px-4 py-3 rounded-control bg-ink/[0.04] hover:bg-ink/[0.06] border border-rule text-xs font-semibold text-ink transition-colors"
                     >
                       <span className="flex items-center gap-2.5">
-                        <Users className="w-4 h-4 text-blue-500" />
+                        <Users className="w-4 h-4 text-ink" />
                         Manage Users &amp; Admin Seats
                       </span>
-                      <span className="font-mono text-slate-400">{users.length}</span>
+                      <span className=" text-ink-soft">{users.length}</span>
                     </button>
 
                     <button
                       onClick={() => setSubTab('settings')}
-                      className="w-full flex items-center justify-between px-4 py-3 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-[#10172a] dark:hover:bg-[#16203a] border border-slate-200 dark:border-[#243252] text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                      className="w-full flex items-center justify-between px-4 py-3 rounded-control bg-ink/[0.04] hover:bg-ink/[0.06] border border-rule text-xs font-semibold text-ink transition-colors"
                     >
                       <span className="flex items-center gap-2.5">
-                        <Megaphone className="w-4 h-4 text-amber-500" />
+                        <Megaphone className="w-4 h-4 text-warn" />
                         Broadcast Banner &amp; Policies
                       </span>
-                      <span className="text-[11px] text-indigo-600 dark:text-indigo-400">
+                      <span className="text-xs text-ink">
                         {annEnabled ? 'Live' : 'Off'}
                       </span>
                     </button>
@@ -564,17 +564,17 @@ export const AdminView: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <form
                   onSubmit={handleAddAdminEmail}
-                  className="lg:col-span-5 bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl p-5 space-y-4"
+                  className="border-t border-rule pt-6 lg:col-span-5 space-y-4"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                    <div className="w-8 h-8 rounded-control bg-accent/10 border border-accent/30 flex items-center justify-center text-accent">
                       <UserPlus className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      <h3 className="font-serif text-lg font-semibold text-ink">
                         Authorize Administrator Email
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-ink-soft">
                         Whitelist an email for governance access
                       </p>
                     </div>
@@ -582,30 +582,30 @@ export const AdminView: React.FC = () => {
 
                   <div className="flex gap-2">
                     <div className="relative flex-1">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Mail className="w-4 h-4 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="email"
                         value={newAdminEmail}
                         onChange={(e) => setNewAdminEmail(e.target.value)}
                         placeholder="colleague@company.com"
-                        className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-[#10172a] border border-slate-200 dark:border-[#243252] rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                        className="w-full pl-9 pr-3 py-2 bg-ink/[0.04] border border-rule rounded-control text-xs text-ink focus:outline-none focus:border-accent"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
+                      className="px-4 py-2 bg-accent hover:opacity-90 text-on-accent text-xs font-semibold rounded-control transition-colors whitespace-nowrap"
                     >
                       Grant Admin
                     </button>
                   </div>
                 </form>
 
-                <div className="lg:col-span-7 bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl p-5 space-y-3">
+                <div className="border-t border-rule pt-6 lg:col-span-7 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    <h3 className="font-serif text-lg font-semibold text-ink">
                       Whitelisted Administrators
                     </h3>
-                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                    <span className="text-xs text-ink-soft">
                       {(overview?.registeredAdmins || [PRIMARY_ADMIN_EMAIL]).length} Active
                     </span>
                   </div>
@@ -616,23 +616,23 @@ export const AdminView: React.FC = () => {
                       return (
                         <div
                           key={email}
-                          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-mono ${
+                          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-control border text-xs ${
                             isMaster
-                              ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-semibold'
-                              : 'bg-slate-50 dark:bg-[#10172a] border-slate-200 dark:border-[#243252] text-slate-700 dark:text-slate-300'
+                              ? 'bg-accent/10 border-accent/30 text-accent font-semibold'
+                              : 'bg-ink/[0.04] border-rule text-ink '
                           }`}
                         >
-                          <ShieldCheck className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <ShieldCheck className="w-3.5 h-3.5 text-ink shrink-0" />
                           <span>{email}</span>
                           {isMaster ? (
-                            <span className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-[10px] font-sans font-bold">
+                            <span className="px-1.5 py-0.5 rounded-control bg-accent/20 text-xs font-sans font-semibold">
                               Primary
                             </span>
                           ) : (
                             <button
                               type="button"
                               onClick={() => handleRemoveAdminEmail(email)}
-                              className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-500/10 focus:outline-none transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded-control text-xs font-sans font-semibold text-ink-soft hover:text-expense hover:bg-expense/10 focus:outline-none transition-colors cursor-pointer"
                               title={`Revoke admin privileges from ${email}`}
                             >
                               <X className="w-3 h-3" />
@@ -647,38 +647,38 @@ export const AdminView: React.FC = () => {
               </div>
 
               {/* User Directory Card (Zero Financial Columns) */}
-              <div className="bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl overflow-hidden">
-                <div className="p-5 border-b border-slate-200 dark:border-[#18223a] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="border-t border-rule pt-6 overflow-hidden">
+                <div className="p-5 border-b border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="font-serif text-lg font-semibold text-ink">
                       Registered User Directory
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-xs text-ink-soft mt-0.5">
                       Identity and role governance only — personal balances, holdings, and expenses are private.
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
                     <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-3.5 h-3.5 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={userSearch}
                         onChange={(e) => setUserSearch(e.target.value)}
                         placeholder="Search name or email..."
-                        className="pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[#10172a] border border-slate-200 dark:border-[#243252] rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                        className="pl-8 pr-3 py-1.5 bg-ink/[0.04] border border-rule rounded-control text-xs text-ink focus:outline-none focus:border-accent"
                       />
                     </div>
 
-                    <div className="flex items-center bg-slate-100 dark:bg-[#10172a] p-0.5 rounded-lg border border-slate-200 dark:border-[#243252]">
+                    <div className="flex items-center bg-ink/[0.04] p-0.5 rounded-control border border-rule">
                       {(['all', 'admin', 'user'] as const).map((r) => (
                         <button
                           key={r}
                           onClick={() => setRoleFilter(r)}
-                          className={`px-2.5 py-1 rounded-md text-xs font-semibold capitalize transition-colors ${
+                          className={`px-2.5 py-1 rounded-control text-xs font-semibold capitalize transition-colors ${
                             roleFilter === r
-                              ? 'bg-white dark:bg-[#1b2645] text-slate-900 dark:text-white shadow-2xs'
-                              : 'text-slate-500 dark:text-slate-400'
+                              ? 'bg-sheet text-ink '
+                              : 'text-ink-soft '
                           }`}
                         >
                           {r}
@@ -689,34 +689,34 @@ export const AdminView: React.FC = () => {
                 </div>
 
                 {/* Mobile User Card Stack (< 768px) */}
-                <div className="md:hidden divide-y divide-slate-200 dark:divide-[#1b212e]">
+                <div className="md:hidden divide-y divide-rule">
                   {filteredUsers.map((u) => {
                     const isMaster = u.email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
                     return (
                       <div key={u.id} className="p-4 space-y-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="font-semibold text-sm text-slate-900 dark:text-white truncate">
+                            <div className="font-semibold text-sm text-ink truncate">
                               {u.name}
                             </div>
-                            <div className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                            <div className="text-xs text-ink-soft truncate">
                               {u.email}
                             </div>
                           </div>
                           <span
-                            className={`px-2 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
+                            className={`px-2 py-0.5 rounded-control text-xs font-semibold shrink-0 ${
                               u.role === 'admin'
-                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                ? 'bg-income/10 text-income border border-rule'
+                                : 'bg-ink/[0.04] text-ink-soft '
                             }`}
                           >
                             {u.role === 'admin' ? 'Admin' : 'Member'}
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                          <span className="font-mono">Joined {formatDate(u.createdAt)}</span>
-                          <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                        <div className="flex items-center justify-between text-xs text-ink-soft">
+                          <span className="">Joined {formatDate(u.createdAt)}</span>
+                          <span className="inline-flex items-center gap-1 text-income">
                             <EyeOff className="w-3 h-3" />
                             Financials Private
                           </span>
@@ -726,13 +726,13 @@ export const AdminView: React.FC = () => {
                           <div className="flex items-center justify-end gap-2 pt-1">
                             <button
                               onClick={() => handleToggleUserRole(u)}
-                              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#252d3d] text-xs font-semibold text-slate-700 dark:text-slate-200"
+                              className="px-3 py-1.5 rounded-control border border-rule text-xs font-semibold text-ink"
                             >
                               {u.role === 'admin' ? 'Demote to Member' : 'Make Admin'}
                             </button>
                             <button
                               onClick={() => setConfirmDeleteUserId(u.id)}
-                              className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10"
+                              className="p-1.5 rounded-control text-expense hover:bg-expense/10"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -747,7 +747,7 @@ export const AdminView: React.FC = () => {
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200 dark:border-[#1b212e] text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-[#10141d]">
+                      <tr className="border-b border-rule text-xs font-semibold text-ink-soft bg-ink/[0.04]">
                         <th className="py-3 px-5">User Identity</th>
                         <th className="py-3 px-4">Access Role</th>
                         <th className="py-3 px-4">Cloud Sheet Link</th>
@@ -756,28 +756,28 @@ export const AdminView: React.FC = () => {
                         <th className="py-3 px-5 text-right">Governance Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-[#1b212e] text-xs">
+                    <tbody className="divide-y divide-rule text-xs">
                       {filteredUsers.map((u) => {
                         const isMaster = u.email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
                         return (
                           <tr
                             key={u.id}
-                            className="hover:bg-slate-50/80 dark:hover:bg-[#121722] transition-colors"
+                            className="hover:bg-ink/[0.06] transition-colors"
                           >
                             <td className="py-3.5 px-5">
-                              <div className="font-semibold text-slate-900 dark:text-white">
+                              <div className="font-semibold text-ink">
                                 {u.name}
                               </div>
-                              <div className="font-mono text-slate-500 dark:text-slate-400">
+                              <div className=" text-ink-soft">
                                 {u.email}
                               </div>
                             </td>
                             <td className="py-3.5 px-4">
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control text-xs font-semibold ${
                                   u.role === 'admin'
-                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                                    : 'bg-slate-100 dark:bg-[#161b26] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#232a3b]'
+                                    ? 'bg-income/10 text-income border border-rule'
+                                    : 'bg-ink/[0.04] text-ink-soft border border-rule '
                                 }`}
                               >
                                 {u.role === 'admin' && <ShieldCheck className="w-3.5 h-3.5" />}
@@ -786,41 +786,41 @@ export const AdminView: React.FC = () => {
                             </td>
                             <td className="py-3.5 px-4">
                               {u.hasSheetSync ? (
-                                <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+                                <span className="inline-flex items-center gap-1.5 text-income font-medium">
                                   <FileSpreadsheet className="w-3.5 h-3.5" />
                                   Connected
                                 </span>
                               ) : (
-                                <span className="text-slate-400 dark:text-slate-500">
+                                <span className="text-ink-soft">
                                   Local Only
                                 </span>
                               )}
                             </td>
                             <td className="py-3.5 px-4">
-                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151a24] text-slate-600 dark:text-slate-400 font-mono text-[11px]">
-                                <EyeOff className="w-3 h-3 text-emerald-500" />
+                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-control bg-ink/[0.04] text-ink-soft text-xs">
+                                <EyeOff className="w-3 h-3 text-income" />
                                 Wealth &amp; Expenses Encrypted
                               </span>
                             </td>
-                            <td className="py-3.5 px-4 font-mono text-slate-600 dark:text-slate-400">
+                            <td className="py-3.5 px-4 text-ink-soft">
                               {formatDate(u.createdAt)}
                             </td>
                             <td className="py-3.5 px-5 text-right">
                               {isMaster ? (
-                                <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                                <span className="text-xs text-income">
                                   Protected Master Admin
                                 </span>
                               ) : confirmDeleteUserId === u.id ? (
                                 <div className="inline-flex items-center gap-1.5">
                                   <button
                                     onClick={() => handleDeleteUser(u.id)}
-                                    className="px-2.5 py-1 rounded bg-rose-600 text-white text-xs font-semibold"
+                                    className="px-2.5 py-1 rounded-control bg-expense text-on-accent text-xs font-semibold"
                                   >
                                     Confirm Delete
                                   </button>
                                   <button
                                     onClick={() => setConfirmDeleteUserId(null)}
-                                    className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs"
+                                    className="px-2 py-1 rounded-control bg-ink/10 text-ink text-xs"
                                   >
                                     Cancel
                                   </button>
@@ -829,13 +829,13 @@ export const AdminView: React.FC = () => {
                                 <div className="inline-flex items-center gap-2">
                                   <button
                                     onClick={() => handleToggleUserRole(u)}
-                                    className="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-[#161b26] dark:hover:bg-[#1f2636] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#252d3d] text-xs font-semibold transition-colors whitespace-nowrap"
+                                    className="px-2.5 py-1 rounded-control bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule text-xs font-semibold transition-colors whitespace-nowrap"
                                   >
                                     {u.role === 'admin' ? 'Revoke Admin' : 'Make Admin'}
                                   </button>
                                   <button
                                     onClick={() => setConfirmDeleteUserId(u.id)}
-                                    className="p-1.5 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                                    className="p-1.5 rounded-control text-ink-soft hover:text-expense hover:bg-expense/10 transition-colors"
                                     title="Delete user account"
                                   >
                                     <Trash2 className="w-4 h-4" />
@@ -856,26 +856,26 @@ export const AdminView: React.FC = () => {
           {/* TAB 3: SITE SETTINGS & BROADCAST */}
           {subTab === 'settings' && (
             <form onSubmit={handleSaveSystemSettings} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl p-6 space-y-5">
+              <div className="border-t border-rule pt-6 lg:col-span-7 space-y-5">
                 <div className="flex items-center gap-2.5">
-                  <Megaphone className="w-4 h-4 text-indigo-500" />
+                  <Megaphone className="w-4 h-4 text-ink" />
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="font-serif text-lg font-semibold text-ink">
                       Global Announcement Banner
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-ink-soft">
                       Broadcast a non-intrusive system notice at the top of the workspace for all users.
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-4">
-                  <label className="flex items-center justify-between p-3.5 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] cursor-pointer">
+                  <label className="flex items-center justify-between p-3.5 rounded-control bg-ink/[0.04] border border-rule cursor-pointer">
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                      <div className="text-xs font-semibold text-ink">
                         Enable Broadcast Banner
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-ink-soft">
                         Display announcement across all user sessions
                       </div>
                     </div>
@@ -883,12 +883,12 @@ export const AdminView: React.FC = () => {
                       type="checkbox"
                       checked={annEnabled}
                       onChange={(e) => setAnnEnabled(e.target.checked)}
-                      className="w-4 h-4 accent-indigo-600 rounded"
+                      className="w-4 h-4 accent-accent rounded-control"
                     />
                   </label>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                       Announcement Message
                     </label>
                     <textarea
@@ -896,19 +896,19 @@ export const AdminView: React.FC = () => {
                       value={annMessage}
                       onChange={(e) => setAnnMessage(e.target.value)}
                       placeholder="e.g. Scheduled Google Sheets cloud sync maintenance this Sunday at 02:00 WIB."
-                      className="w-full p-3 bg-slate-50 dark:bg-[#10172a] border border-slate-200 dark:border-[#243252] rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                      className="w-full p-3 bg-ink/[0.04] border border-rule rounded-control text-xs text-ink focus:outline-none focus:border-accent"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                         Banner Severity Style
                       </label>
                       <select
                         value={annType}
                         onChange={(e) => setAnnType(e.target.value as any)}
-                        className="w-full px-3 py-2 bg-slate-50 dark:bg-[#10172a] border border-slate-200 dark:border-[#243252] rounded-lg text-xs text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 bg-ink/[0.04] border border-rule rounded-control text-xs text-ink"
                       >
                         <option value="info">Info (Blue)</option>
                         <option value="success">Success (Emerald)</option>
@@ -918,35 +918,35 @@ export const AdminView: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                         Default Fallback USD/IDR Rate
                       </label>
                       <input
                         type="number"
                         value={defaultUsdRate}
                         onChange={(e) => setDefaultUsdRate(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-50 dark:bg-[#10172a] border border-slate-200 dark:border-[#243252] rounded-lg text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 bg-ink/[0.04] border border-rule rounded-control text-xs text-ink"
                       />
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="lg:col-span-5 bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] rounded-xl p-6 flex flex-col justify-between space-y-5">
+              <div className="border-t border-rule pt-6 lg:col-span-5 flex flex-col justify-between space-y-5">
                 <div className="space-y-4">
                   <div className="flex items-center gap-2.5">
-                    <Globe className="w-4 h-4 text-indigo-500" />
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    <Globe className="w-4 h-4 text-ink" />
+                    <h3 className="font-serif text-lg font-semibold text-ink">
                       Access &amp; Security Policies
                     </h3>
                   </div>
 
-                  <label className="flex items-center justify-between p-3.5 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] cursor-pointer">
+                  <label className="flex items-center justify-between p-3.5 rounded-control bg-ink/[0.04] border border-rule cursor-pointer">
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                      <div className="text-xs font-semibold text-ink">
                         Allow Public User Registrations
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-ink-soft">
                         Permit new users to create accounts
                       </div>
                     </div>
@@ -954,16 +954,16 @@ export const AdminView: React.FC = () => {
                       type="checkbox"
                       checked={allowNewRegistrations}
                       onChange={(e) => setAllowNewRegistrations(e.target.checked)}
-                      className="w-4 h-4 accent-indigo-600 rounded"
+                      className="w-4 h-4 accent-accent rounded-control"
                     />
                   </label>
 
-                  <label className="flex items-center justify-between p-3.5 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] cursor-pointer">
+                  <label className="flex items-center justify-between p-3.5 rounded-control bg-ink/[0.04] border border-rule cursor-pointer">
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                      <div className="text-xs font-semibold text-ink">
                         Maintenance Mode Indicator
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-ink-soft">
                         Show maintenance badge on public header
                       </div>
                     </div>
@@ -971,7 +971,7 @@ export const AdminView: React.FC = () => {
                       type="checkbox"
                       checked={maintenanceMode}
                       onChange={(e) => setMaintenanceMode(e.target.checked)}
-                      className="w-4 h-4 accent-indigo-600 rounded"
+                      className="w-4 h-4 accent-accent rounded-control"
                     />
                   </label>
                 </div>
@@ -979,7 +979,7 @@ export const AdminView: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSavingSettings}
-                  className="w-full py-2.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors shadow-sm"
+                  className="w-full py-2.5 px-4 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-colors"
                 >
                   {isSavingSettings ? 'Saving Policies...' : 'Save Governance Settings'}
                 </button>

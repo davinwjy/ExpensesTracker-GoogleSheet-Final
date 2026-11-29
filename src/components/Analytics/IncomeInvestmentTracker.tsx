@@ -639,95 +639,95 @@ export const IncomeInvestmentTracker: React.FC = () => {
   return (
     <div className="space-y-3 sm:space-y-4">
       {/* SECTION WRAPPER */}
-      <div className="rounded-xl bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] p-3 sm:p-4 space-y-3 font-mono shadow-sm">
+      <div className="border-t border-rule pt-6 space-y-3 ">
         {/* HEADER */}
-        <div className="pb-2 border-b border-slate-200 dark:border-[#1b2540] flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+        <div className="pb-2 border-b border-rule flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-control bg-accent/10 border border-accent/30 text-accent flex items-center justify-center shrink-0">
             <LineChartIcon className="w-3.5 h-3.5" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-zinc-100 uppercase tracking-wide truncate">
+            <h3 className="font-serif text-lg font-semibold text-ink truncate">
               Cashflow & Investments ({selectedYear})
             </h3>
-            <p className="text-[10px] text-slate-500 dark:text-zinc-500 truncate">
+            <p className="text-xs text-ink-soft truncate">
               Monthly income, expenses, investment funding & liquid cash
             </p>
           </div>
         </div>
 
         {/* 4-KPI COMPACT SUMMARY STRIP */}
-        <div className="rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-slate-200 dark:divide-[#1e2946] overflow-hidden min-w-0">
+        <div className="rounded-control bg-ink/[0.04] border border-rule grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-rule overflow-hidden min-w-0">
           {/* Total Income */}
           <div className="p-2.5 sm:p-3 min-w-0">
-            <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between gap-1 text-xs sm:text-xs text-ink-soft">
               <span className="font-medium truncate">Income {selectedYear}</span>
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+              <div className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
             </div>
-            <p className={`text-xs sm:text-base font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs sm:text-base font-semibold tabular-nums text-income truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatMasked(ytdStats.totalIncome, 'IDR', isPrivacyMode)}
             </p>
-            <p className={`text-[10px] text-slate-400 dark:text-slate-500 tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs text-ink-soft tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               Avg {formatMasked(ytdStats.totalIncome / 12, 'IDR', isPrivacyMode)}/mo
             </p>
           </div>
 
           {/* Total Expenses */}
           <div className="p-2.5 sm:p-3 min-w-0">
-            <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between gap-1 text-xs sm:text-xs text-ink-soft">
               <span className="font-medium truncate">Expenses {selectedYear}</span>
-              <div className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+              <div className="w-1.5 h-1.5 rounded-full bg-expense shrink-0" />
             </div>
-            <p className={`text-xs sm:text-base font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100 truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs sm:text-base font-semibold tabular-nums text-ink truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatMasked(ytdStats.totalExpense, 'IDR', isPrivacyMode)}
             </p>
-            <p className={`text-[10px] text-slate-400 dark:text-slate-500 tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs text-ink-soft tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               Avg {formatMasked(ytdStats.totalExpense / 12, 'IDR', isPrivacyMode)}/mo
             </p>
           </div>
 
           {/* Total Invested */}
           <div className="p-2.5 sm:p-3 min-w-0">
-            <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between gap-1 text-xs sm:text-xs text-ink-soft">
               <span className="font-medium truncate">Invested {selectedYear}</span>
-              <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
+              <div className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
             </div>
-            <p className={`text-xs sm:text-base font-bold font-mono tabular-nums text-indigo-600 dark:text-indigo-400 truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs sm:text-base font-semibold tabular-nums text-ink truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatMasked(ytdStats.totalInvestment, 'IDR', isPrivacyMode)}
             </p>
-            <p className={`text-[10px] text-slate-400 dark:text-slate-500 tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs text-ink-soft tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               Avg {formatMasked(ytdStats.totalInvestment / 12, 'IDR', isPrivacyMode)}/mo
             </p>
           </div>
 
           {/* Total Account Amount / Liquid Cash */}
           <div className="p-2.5 sm:p-3 min-w-0">
-            <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between gap-1 text-xs sm:text-xs text-ink-soft">
               <span className="font-medium truncate">Liquid Cash</span>
-              <div className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+              <div className="w-1.5 h-1.5 rounded-full bg-warn shrink-0" />
             </div>
-            <p className={`text-xs sm:text-base font-bold font-mono tabular-nums text-sky-600 dark:text-sky-400 truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs sm:text-base font-semibold tabular-nums text-warn truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
               {formatMasked(currentTotalAccountBalance, 'IDR', isPrivacyMode)}
             </p>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1 truncate">
-              <Wallet className="w-2.5 h-2.5 text-sky-500 inline shrink-0" />
+            <p className="text-xs text-ink-soft flex items-center gap-1 truncate">
+              <Wallet className="w-2.5 h-2.5 text-warn inline shrink-0" />
               <span className="truncate">Banks & Cash</span>
             </p>
           </div>
         </div>
 
         {/* UNIFIED FILTER & DISPLAY BAR (Compact layout) */}
-        <div className="flex flex-col gap-2 p-2 sm:p-2.5 rounded-lg bg-slate-100 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946]">
+        <div className="flex flex-col gap-2 p-2 sm:p-2.5 rounded-control bg-ink/[0.04] border border-rule">
           {/* Top Row: Single Chart Mode Toggle (Monthly vs Yearly) & Year Selector */}
-          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-[#1e2946]">
+          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-rule">
             <div className="flex items-center gap-1.5">
-              <div className="flex p-0.5 bg-white dark:bg-[#0b1020] rounded-lg border border-slate-200 dark:border-[#1e2946] text-[11px] font-semibold">
+              <div className="flex p-0.5 bg-sheet rounded-control border border-rule text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setViewMode('month')}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-control transition-all cursor-pointer flex items-center gap-1 ${
                     viewMode === 'month'
-                      ? 'bg-indigo-600 text-white font-bold shadow-sm'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-accent text-on-accent font-semibold '
+                      : 'text-ink-soft hover:text-ink '
                   }`}
                 >
                   <Calendar className="w-3 h-3" />
@@ -736,10 +736,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setViewMode('year')}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-control transition-all cursor-pointer flex items-center gap-1 ${
                     viewMode === 'year'
-                      ? 'bg-indigo-600 text-white font-bold shadow-sm'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-accent text-on-accent font-semibold '
+                      : 'text-ink-soft hover:text-ink '
                   }`}
                 >
                   <Layers className="w-3 h-3" />
@@ -750,14 +750,14 @@ export const IncomeInvestmentTracker: React.FC = () => {
 
             {viewMode === 'month' ? (
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[11px] font-bold text-slate-600 dark:text-zinc-400 uppercase font-sans hidden xs:inline">
+                <span className="text-xs font-semibold text-ink-soft font-sans hidden xs:inline">
                   Year:
                 </span>
                 <div className="relative">
                   <select
                     value={selectedYear}
                     onChange={(e) => setSelectedYear(Number(e.target.value))}
-                    className="appearance-none bg-white dark:bg-[#0b1020] text-slate-900 dark:text-zinc-200 text-xs font-bold font-mono pl-2.5 pr-6 py-1 rounded-lg border border-slate-200 dark:border-[#1e2946] focus:outline-none focus:border-indigo-500 cursor-pointer shadow-sm"
+                    className="appearance-none bg-sheet text-ink text-xs font-semibold pl-2.5 pr-6 py-1 rounded-control border border-rule focus:outline-none focus:border-accent cursor-pointer"
                   >
                     {availableYears.map((yr) => (
                       <option key={yr} value={yr}>
@@ -765,11 +765,11 @@ export const IncomeInvestmentTracker: React.FC = () => {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-3 h-3 text-ink-soft absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
             ) : (
-              <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 font-sans">
+              <span className="text-xs font-semibold text-ink font-sans">
                 {yearlyData.length} Years Tracked
               </span>
             )}
@@ -778,14 +778,14 @@ export const IncomeInvestmentTracker: React.FC = () => {
           {/* Bottom Row: Metric Filter, Chart Style & Table */}
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             {/* Metric Filter */}
-            <div className="grid grid-cols-5 sm:flex p-0.5 bg-white dark:bg-[#0b1020] rounded-lg border border-slate-200 dark:border-[#1e2946] text-[10px] sm:text-xs font-semibold w-full sm:w-auto">
+            <div className="grid grid-cols-5 sm:flex p-0.5 bg-sheet rounded-control border border-rule text-xs sm:text-xs font-semibold w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setViewMetric('all')}
-                className={`px-1 sm:px-2.5 py-1 rounded-md transition-all cursor-pointer text-center truncate ${
+                className={`px-1 sm:px-2.5 py-1 rounded-control transition-all cursor-pointer text-center truncate ${
                   viewMetric === 'all'
-                    ? 'bg-indigo-600 text-white shadow-sm font-bold'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-accent text-on-accent font-semibold'
+                    : 'text-ink-soft hover:text-ink '
                 }`}
               >
                 All
@@ -793,10 +793,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMetric('income')}
-                className={`px-1 sm:px-2.5 py-1 rounded-md transition-all cursor-pointer text-center truncate ${
+                className={`px-1 sm:px-2.5 py-1 rounded-control transition-all cursor-pointer text-center truncate ${
                   viewMetric === 'income'
-                    ? 'bg-emerald-500 text-slate-950 font-bold shadow-sm'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-income text-ink font-semibold '
+                    : 'text-ink-soft hover:text-ink '
                 }`}
               >
                 Income
@@ -804,10 +804,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMetric('expense')}
-                className={`px-1 sm:px-2.5 py-1 rounded-md transition-all cursor-pointer text-center truncate ${
+                className={`px-1 sm:px-2.5 py-1 rounded-control transition-all cursor-pointer text-center truncate ${
                   viewMetric === 'expense'
-                    ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-expense text-ink font-semibold '
+                    : 'text-ink-soft hover:text-ink '
                 }`}
               >
                 Expense
@@ -815,10 +815,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMetric('investment')}
-                className={`px-1 sm:px-2.5 py-1 rounded-md transition-all cursor-pointer text-center truncate ${
+                className={`px-1 sm:px-2.5 py-1 rounded-control transition-all cursor-pointer text-center truncate ${
                   viewMetric === 'investment'
-                    ? 'bg-indigo-600 text-white font-bold shadow-sm'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-accent text-on-accent font-semibold '
+                    : 'text-ink-soft hover:text-ink '
                 }`}
               >
                 Invest
@@ -826,10 +826,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMetric('account')}
-                className={`px-1 sm:px-2.5 py-1 rounded-md transition-all cursor-pointer text-center truncate ${
+                className={`px-1 sm:px-2.5 py-1 rounded-control transition-all cursor-pointer text-center truncate ${
                   viewMetric === 'account'
-                    ? 'bg-sky-500 text-slate-950 font-bold shadow-sm'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-warn text-ink font-semibold '
+                    : 'text-ink-soft hover:text-ink '
                 }`}
               >
                 Cash
@@ -838,42 +838,42 @@ export const IncomeInvestmentTracker: React.FC = () => {
 
             {/* Right Group: Chart Style & Table */}
             <div className="flex items-center justify-between sm:justify-end gap-1.5 w-full sm:w-auto">
-              <div className="flex p-0.5 bg-white dark:bg-[#0b1020] rounded-lg border border-slate-200 dark:border-[#1e2946] text-xs">
+              <div className="flex p-0.5 bg-sheet rounded-control border border-rule text-xs">
                 <button
                   type="button"
                   onClick={() => setChartType('line')}
-                  className={`px-2 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-2 py-1 rounded-control transition-all cursor-pointer flex items-center gap-1 ${
                     chartType === 'line'
-                      ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                      ? 'bg-accent text-on-accent font-semibold'
+                      : 'text-ink-soft hover:text-ink '
                   }`}
                   title="Line Graph View"
                 >
                   <LineChartIcon className="w-3 h-3" />
-                  <span className="text-[10px] sm:text-[11px]">Line</span>
+                  <span className="text-xs sm:text-xs">Line</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setChartType('bar')}
-                  className={`px-2 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-2 py-1 rounded-control transition-all cursor-pointer flex items-center gap-1 ${
                     chartType === 'bar'
-                      ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                      ? 'bg-accent text-on-accent font-semibold'
+                      : 'text-ink-soft hover:text-ink '
                   }`}
                   title="Bar Chart View"
                 >
                   <BarChart3 className="w-3 h-3" />
-                  <span className="text-[10px] sm:text-[11px]">Bar</span>
+                  <span className="text-xs sm:text-xs">Bar</span>
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={() => setShowTable(!showTable)}
-                className={`py-1 px-2.5 rounded-lg border text-[10px] sm:text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                className={`py-1 px-2.5 rounded-control border text-xs sm:text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
                   showTable
-                    ? 'bg-indigo-600 text-white border-indigo-600'
-                    : 'bg-white dark:bg-[#0b1020] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-[#1e2946] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-accent text-on-accent border-accent/30'
+                    : 'bg-sheet text-ink-soft border-rule hover:text-ink '
                 }`}
               >
                 <TableIcon className="w-3 h-3" />
@@ -890,33 +890,33 @@ export const IncomeInvestmentTracker: React.FC = () => {
           <div className="space-y-2 pt-0.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <div className="flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                <Calendar className="w-3.5 h-3.5 text-ink shrink-0" />
+                <h4 className="text-xs sm:text-sm font-semibold text-ink">
                   Monthly Trajectory ({selectedYear})
                 </h4>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-[11px] font-mono">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs ">
                 {(viewMetric === 'all' || viewMetric === 'income') && (
-                  <span className="text-emerald-500 flex items-center gap-1 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                  <span className="text-income flex items-center gap-1 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-income inline-block" />
                     Income
                   </span>
                 )}
                 {(viewMetric === 'all' || viewMetric === 'expense') && (
-                  <span className="text-amber-500 flex items-center gap-1 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
+                  <span className="text-expense flex items-center gap-1 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-expense inline-block" />
                     Expenses
                   </span>
                 )}
                 {(viewMetric === 'all' || viewMetric === 'investment') && (
-                  <span className="text-indigo-400 flex items-center gap-1 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-indigo-500 inline-block" />
+                  <span className="text-ink flex items-center gap-1 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-accent inline-block" />
                     Invest
                   </span>
                 )}
                 {(viewMetric === 'all' || viewMetric === 'account') && (
-                  <span className="text-sky-400 flex items-center gap-1 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-sky-500 inline-block" />
+                  <span className="text-warn flex items-center gap-1 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-warn inline-block" />
                     Cash
                   </span>
                 )}
@@ -924,7 +924,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
             </div>
 
             {/* PROPORTIONAL 1-SCREEN SVG GRAPH CONTAINER */}
-            <div className="relative w-full rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 p-2 sm:p-4 select-none">
+            <div className="relative w-full rounded-panel bg-ink/[0.04] border border-rule p-2 sm:p-4 select-none">
               <div className="relative w-full overflow-hidden">
                 <svg
                   viewBox={`0 0 ${svgW} ${svgH}`}
@@ -943,20 +943,20 @@ export const IncomeInvestmentTracker: React.FC = () => {
                 >
                   <defs>
                     <linearGradient id="month-income-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
-                      <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="var(--income)" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="var(--income)" stopOpacity="0.0" />
                     </linearGradient>
                     <linearGradient id="month-expense-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="var(--expense)" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="var(--expense)" stopOpacity="0.0" />
                     </linearGradient>
                     <linearGradient id="month-invest-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#1d64e8" stopOpacity="0.25" />
-                      <stop offset="100%" stopColor="#1d64e8" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.0" />
                     </linearGradient>
                     <linearGradient id="month-account-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.20" />
-                      <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="var(--warn)" stopOpacity="0.20" />
+                      <stop offset="100%" stopColor="var(--warn)" stopOpacity="0.0" />
                     </linearGradient>
                   </defs>
 
@@ -969,7 +969,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         x2={svgW - svgPad.right + 4}
                         y2={tick.y}
                         stroke="currentColor"
-                        className="text-slate-200 dark:text-slate-800/80"
+                        className="text-ink"
                         strokeDasharray="3 3"
                         strokeWidth="1"
                       />
@@ -978,7 +978,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         y={tick.y - 4}
                         fill="currentColor"
                         fontSize={isMobile ? 8.5 : 10}
-                        className="font-mono text-slate-400 dark:text-slate-500 fill-current"
+                        className=" text-ink-soft fill-current"
                       >
                         {formatCompactIdr(tick.val)}
                       </text>
@@ -1018,7 +1018,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         <path
                           d={generateLinearPath(monthScale.accountCoords)}
                           fill="none"
-                          stroke="#0ea5e9"
+                          stroke="var(--warn)"
                           strokeWidth={lineStrokeWidth}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1028,7 +1028,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         <path
                           d={generateLinearPath(monthScale.incomeCoords)}
                           fill="none"
-                          stroke="#10b981"
+                          stroke="var(--income)"
                           strokeWidth={lineStrokeWidth}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1038,7 +1038,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         <path
                           d={generateLinearPath(monthScale.expenseCoords)}
                           fill="none"
-                          stroke="#f59e0b"
+                          stroke="var(--expense)"
                           strokeWidth={lineStrokeWidth}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1048,7 +1048,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         <path
                           d={generateLinearPath(monthScale.investCoords)}
                           fill="none"
-                          stroke="#1d64e8"
+                          stroke="var(--accent)"
                           strokeWidth={lineStrokeWidth}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1062,7 +1062,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                           y1={svgPad.top - 6}
                           x2={monthScale.incomeCoords[safeMonthIdx].x}
                           y2={monthScale.bottomY}
-                          stroke="#94a3b8"
+                          stroke="var(--ink-soft)"
                           strokeWidth="1.2"
                           strokeDasharray="3 3"
                           className="transition-all duration-75 pointer-events-none"
@@ -1099,7 +1099,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 cx={accPt.x}
                                 cy={accPt.y}
                                 r={isActive ? activeDotR : idleDotR}
-                                className="fill-sky-500 stroke-white dark:stroke-slate-900 transition-all pointer-events-none"
+                                className="fill-warn stroke-white transition-all pointer-events-none"
                                 strokeWidth={isMobile ? '1.5' : '2'}
                               />
                             )}
@@ -1109,7 +1109,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 cx={incPt.x}
                                 cy={incPt.y}
                                 r={isActive ? activeDotR : idleDotR}
-                                className="fill-emerald-500 stroke-white dark:stroke-slate-900 transition-all pointer-events-none"
+                                className="fill-income stroke-white transition-all pointer-events-none"
                                 strokeWidth={isMobile ? '1.5' : '2'}
                               />
                             )}
@@ -1119,7 +1119,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 cx={expPt.x}
                                 cy={expPt.y}
                                 r={isActive ? activeDotR : idleDotR}
-                                className="fill-amber-500 stroke-white dark:stroke-slate-900 transition-all pointer-events-none"
+                                className="fill-expense stroke-white transition-all pointer-events-none"
                                 strokeWidth={isMobile ? '1.5' : '2'}
                               />
                             )}
@@ -1129,7 +1129,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 cx={invPt.x}
                                 cy={invPt.y}
                                 r={isActive ? activeDotR : idleDotR}
-                                className="fill-indigo-500 stroke-white dark:stroke-slate-900 transition-all pointer-events-none"
+                                className="fill-accent stroke-white transition-all pointer-events-none"
                                 strokeWidth={isMobile ? '1.5' : '2'}
                               />
                             )}
@@ -1165,10 +1165,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
                               y={svgH - 8}
                               textAnchor="middle"
                               fontSize={isMobile ? 9 : 11}
-                              className={`font-mono fill-current pointer-events-none ${
+                              className={` fill-current pointer-events-none ${
                                 isActive
-                                  ? 'text-indigo-600 dark:text-indigo-400 font-bold'
-                                  : 'text-slate-400 dark:text-slate-500'
+                                  ? 'text-ink font-semibold'
+                                  : 'text-ink-soft '
                               }`}
                             >
                               {pt.monthName}
@@ -1233,7 +1233,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 width={barW}
                                 height={incH}
                                 rx="2"
-                                fill="#10b981"
+                                fill="var(--income)"
                                 opacity={isActive ? 1 : 0.85}
                                 className="pointer-events-none"
                               />
@@ -1245,7 +1245,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 width={barW}
                                 height={expH}
                                 rx="2"
-                                fill="#f59e0b"
+                                fill="var(--expense)"
                                 opacity={isActive ? 1 : 0.85}
                                 className="pointer-events-none"
                               />
@@ -1257,7 +1257,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 width={barW}
                                 height={invH}
                                 rx="2"
-                                fill="#1d64e8"
+                                fill="var(--accent)"
                                 opacity={isActive ? 1 : 0.85}
                                 className="pointer-events-none"
                               />
@@ -1269,7 +1269,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 width={barW}
                                 height={accH}
                                 rx="2"
-                                fill="#0ea5e9"
+                                fill="var(--warn)"
                                 opacity={isActive ? 1 : 0.85}
                                 className="pointer-events-none"
                               />
@@ -1279,10 +1279,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
                               y={svgH - 8}
                               textAnchor="middle"
                               fontSize={isMobile ? 9 : 11}
-                              className={`font-mono fill-current pointer-events-none ${
+                              className={` fill-current pointer-events-none ${
                                 isActive
-                                  ? 'text-indigo-600 dark:text-indigo-400 font-bold'
-                                  : 'text-slate-400 dark:text-slate-500'
+                                  ? 'text-ink font-semibold'
+                                  : 'text-ink-soft '
                               }`}
                             >
                               {pt.monthName}
@@ -1297,50 +1297,50 @@ export const IncomeInvestmentTracker: React.FC = () => {
             </div>
 
             {/* HOVER / TAP INSPECTION CARD */}
-            <div className="p-3 sm:p-4 rounded-xl bg-slate-50 dark:bg-[#10141e] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-[#1d2332] shadow-sm space-y-2 text-xs font-mono">
-              <div className="flex items-center justify-between font-bold border-b border-slate-200 dark:border-[#1d2332] pb-1.5 font-sans">
-                <span className="text-xs text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <div className="p-3 sm:p-4 rounded-panel bg-ink/[0.04] text-ink border border-rule space-y-2 text-xs ">
+              <div className="flex items-center justify-between font-semibold border-b border-rule pb-1.5 font-sans">
+                <span className="text-xs text-ink flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-ink" />
                   <span>{activeMonthPoint.fullMonthName} {selectedYear}</span>
                 </span>
-                <span className="text-[10px] font-medium text-slate-400 dark:text-zinc-500">
+                <span className="text-xs font-medium text-ink-soft">
                   Tap chart or month below
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-[11px]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-xs">
                 <div className="flex flex-col min-w-0">
-                  <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 text-[10px] font-sans font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="text-income flex items-center gap-1 text-xs font-sans font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
                     Income
                   </span>
-                  <strong className="text-emerald-700 dark:text-emerald-300 font-bold text-xs sm:text-sm tabular-nums break-words">
+                  <strong className="text-income font-semibold text-xs sm:text-sm tabular-nums break-words">
                     {formatMasked(activeMonthPoint.income, 'IDR', isPrivacyMode)}
                   </strong>
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-amber-600 dark:text-amber-400 flex items-center gap-1 text-[10px] font-sans font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                  <span className="text-expense flex items-center gap-1 text-xs font-sans font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-expense shrink-0" />
                     Expenses
                   </span>
-                  <strong className="text-slate-900 dark:text-zinc-100 font-bold text-xs sm:text-sm tabular-nums break-words">
+                  <strong className="text-ink font-semibold text-xs sm:text-sm tabular-nums break-words">
                     {formatMasked(activeMonthPoint.expense, 'IDR', isPrivacyMode)}
                   </strong>
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-indigo-600 dark:text-indigo-400 flex items-center gap-1 text-[10px] font-sans font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
+                  <span className="text-ink flex items-center gap-1 text-xs font-sans font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
                     Invested
                   </span>
-                  <strong className="text-indigo-700 dark:text-indigo-300 font-bold text-xs sm:text-sm tabular-nums break-words">
+                  <strong className="text-ink font-semibold text-xs sm:text-sm tabular-nums break-words">
                     {formatMasked(activeMonthPoint.investment, 'IDR', isPrivacyMode)}
                   </strong>
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-sky-600 dark:text-sky-400 flex items-center gap-1 text-[10px] font-sans font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+                  <span className="text-warn flex items-center gap-1 text-xs font-sans font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-warn shrink-0" />
                     Account Balance
                   </span>
-                  <strong className="text-sky-700 dark:text-sky-300 font-bold text-xs sm:text-sm tabular-nums break-words">
+                  <strong className="text-warn font-semibold text-xs sm:text-sm tabular-nums break-words">
                     {formatMasked(activeMonthPoint.accountBalance, 'IDR', isPrivacyMode)}
                   </strong>
                 </div>
@@ -1349,7 +1349,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
 
             {/* Quick Month Selector Grid (2x6 on mobile so zero horizontal scroll is needed, 1 row on desktop) */}
             <div className="grid grid-cols-6 sm:flex sm:items-center sm:flex-wrap gap-1.5 pt-0.5">
-              <span className="text-[10px] uppercase font-bold text-slate-400 shrink-0 mr-1 hidden sm:inline">
+              <span className="text-xs font-semibold text-ink-soft shrink-0 mr-1 hidden sm:inline">
                 Jump to Month:
               </span>
               {MONTH_NAMES.map((name, idx) => (
@@ -1357,10 +1357,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
                   key={idx}
                   type="button"
                   onClick={() => setActiveMonthIdx(idx)}
-                  className={`py-1.5 px-2 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer text-center ${
+                  className={`py-1.5 px-2 rounded-control text-xs font-semibold transition-all cursor-pointer text-center ${
                     safeMonthIdx === idx
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+                      ? 'bg-accent text-on-accent '
+                      : 'bg-ink/[0.04] text-ink-soft hover:text-ink border border-rule '
                   }`}
                 >
                   {name}
@@ -1377,33 +1377,33 @@ export const IncomeInvestmentTracker: React.FC = () => {
           <div className="space-y-3 pt-1">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
               <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-indigo-500 shrink-0" />
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                <Layers className="w-4 h-4 text-ink shrink-0" />
+                <h4 className="text-xs sm:text-sm font-semibold text-ink">
                   Multi-Year Historical Trend ({yearlyData.length} Years Tracked)
                 </h4>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-[11px] font-mono">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs ">
                 {(viewMetric === 'all' || viewMetric === 'income') && (
-                  <span className="text-emerald-500 flex items-center gap-1 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                  <span className="text-income flex items-center gap-1 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-income inline-block" />
                     Income
                   </span>
                 )}
                 {(viewMetric === 'all' || viewMetric === 'expense') && (
-                  <span className="text-amber-500 flex items-center gap-1 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
+                  <span className="text-expense flex items-center gap-1 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-expense inline-block" />
                     Expenses
                   </span>
                 )}
                 {(viewMetric === 'all' || viewMetric === 'investment') && (
-                  <span className="text-indigo-400 flex items-center gap-1 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-indigo-500 inline-block" />
+                  <span className="text-ink flex items-center gap-1 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-accent inline-block" />
                     Invest
                   </span>
                 )}
                 {(viewMetric === 'all' || viewMetric === 'account') && (
-                  <span className="text-sky-400 flex items-center gap-1 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-sky-500 inline-block" />
+                  <span className="text-warn flex items-center gap-1 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-warn inline-block" />
                     Cash
                   </span>
                 )}
@@ -1411,7 +1411,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
             </div>
 
             {/* PROPORTIONAL 1-SCREEN SVG GRAPH CONTAINER */}
-            <div className="relative w-full rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 p-2 sm:p-4 select-none">
+            <div className="relative w-full rounded-panel bg-ink/[0.04] border border-rule p-2 sm:p-4 select-none">
               <div className="relative w-full overflow-hidden">
                 <svg
                   viewBox={`0 0 ${svgW} ${svgH}`}
@@ -1430,20 +1430,20 @@ export const IncomeInvestmentTracker: React.FC = () => {
                 >
                   <defs>
                     <linearGradient id="year-income-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
-                      <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="var(--income)" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="var(--income)" stopOpacity="0.0" />
                     </linearGradient>
                     <linearGradient id="year-expense-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="var(--expense)" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="var(--expense)" stopOpacity="0.0" />
                     </linearGradient>
                     <linearGradient id="year-invest-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#1d64e8" stopOpacity="0.25" />
-                      <stop offset="100%" stopColor="#1d64e8" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.0" />
                     </linearGradient>
                     <linearGradient id="year-account-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.20" />
-                      <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="var(--warn)" stopOpacity="0.20" />
+                      <stop offset="100%" stopColor="var(--warn)" stopOpacity="0.0" />
                     </linearGradient>
                   </defs>
 
@@ -1456,7 +1456,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         x2={svgW - svgPad.right + 4}
                         y2={tick.y}
                         stroke="currentColor"
-                        className="text-slate-200 dark:text-slate-800/80"
+                        className="text-ink"
                         strokeDasharray="3 3"
                         strokeWidth="1"
                       />
@@ -1465,7 +1465,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         y={tick.y - 4}
                         fill="currentColor"
                         fontSize={isMobile ? 8.5 : 10}
-                        className="font-mono text-slate-400 dark:text-slate-500 fill-current"
+                        className=" text-ink-soft fill-current"
                       >
                         {formatCompactIdr(tick.val)}
                       </text>
@@ -1505,7 +1505,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         <path
                           d={generateLinearPath(yearScale.accountCoords)}
                           fill="none"
-                          stroke="#0ea5e9"
+                          stroke="var(--warn)"
                           strokeWidth={lineStrokeWidth}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1515,7 +1515,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         <path
                           d={generateLinearPath(yearScale.incomeCoords)}
                           fill="none"
-                          stroke="#10b981"
+                          stroke="var(--income)"
                           strokeWidth={lineStrokeWidth}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1525,7 +1525,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         <path
                           d={generateLinearPath(yearScale.expenseCoords)}
                           fill="none"
-                          stroke="#f59e0b"
+                          stroke="var(--expense)"
                           strokeWidth={lineStrokeWidth}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1535,7 +1535,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         <path
                           d={generateLinearPath(yearScale.investCoords)}
                           fill="none"
-                          stroke="#1d64e8"
+                          stroke="var(--accent)"
                           strokeWidth={lineStrokeWidth}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1549,7 +1549,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                           y1={svgPad.top - 6}
                           x2={yearScale.incomeCoords[safeYearIdx].x}
                           y2={yearScale.bottomY}
-                          stroke="#94a3b8"
+                          stroke="var(--ink-soft)"
                           strokeWidth="1.2"
                           strokeDasharray="3 3"
                           className="transition-all duration-75 pointer-events-none"
@@ -1586,7 +1586,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 cx={accPt.x}
                                 cy={accPt.y}
                                 r={isActive ? activeDotR : idleDotR}
-                                className="fill-sky-500 stroke-white dark:stroke-slate-900 transition-all pointer-events-none"
+                                className="fill-warn stroke-white transition-all pointer-events-none"
                                 strokeWidth={isMobile ? '1.5' : '2'}
                               />
                             )}
@@ -1596,7 +1596,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 cx={incPt.x}
                                 cy={incPt.y}
                                 r={isActive ? activeDotR : idleDotR}
-                                className="fill-emerald-500 stroke-white dark:stroke-slate-900 transition-all pointer-events-none"
+                                className="fill-income stroke-white transition-all pointer-events-none"
                                 strokeWidth={isMobile ? '1.5' : '2'}
                               />
                             )}
@@ -1606,7 +1606,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 cx={expPt.x}
                                 cy={expPt.y}
                                 r={isActive ? activeDotR : idleDotR}
-                                className="fill-amber-500 stroke-white dark:stroke-slate-900 transition-all pointer-events-none"
+                                className="fill-expense stroke-white transition-all pointer-events-none"
                                 strokeWidth={isMobile ? '1.5' : '2'}
                               />
                             )}
@@ -1616,7 +1616,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 cx={invPt.x}
                                 cy={invPt.y}
                                 r={isActive ? activeDotR : idleDotR}
-                                className="fill-indigo-500 stroke-white dark:stroke-slate-900 transition-all pointer-events-none"
+                                className="fill-accent stroke-white transition-all pointer-events-none"
                                 strokeWidth={isMobile ? '1.5' : '2'}
                               />
                             )}
@@ -1652,10 +1652,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
                               y={svgH - 8}
                               textAnchor="middle"
                               fontSize={isMobile ? 9.5 : 11}
-                              className={`font-mono fill-current pointer-events-none ${
+                              className={` fill-current pointer-events-none ${
                                 isActive
-                                  ? 'text-indigo-600 dark:text-indigo-400 font-bold'
-                                  : 'text-slate-400 dark:text-slate-500'
+                                  ? 'text-ink font-semibold'
+                                  : 'text-ink-soft '
                               }`}
                             >
                               {pt.year}
@@ -1720,7 +1720,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 width={barW}
                                 height={incH}
                                 rx="2.5"
-                                fill="#10b981"
+                                fill="var(--income)"
                                 opacity={isActive ? 1 : 0.85}
                                 className="pointer-events-none"
                               />
@@ -1732,7 +1732,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 width={barW}
                                 height={expH}
                                 rx="2.5"
-                                fill="#f59e0b"
+                                fill="var(--expense)"
                                 opacity={isActive ? 1 : 0.85}
                                 className="pointer-events-none"
                               />
@@ -1744,7 +1744,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 width={barW}
                                 height={invH}
                                 rx="2.5"
-                                fill="#1d64e8"
+                                fill="var(--accent)"
                                 opacity={isActive ? 1 : 0.85}
                                 className="pointer-events-none"
                               />
@@ -1756,7 +1756,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                                 width={barW}
                                 height={accH}
                                 rx="2.5"
-                                fill="#0ea5e9"
+                                fill="var(--warn)"
                                 opacity={isActive ? 1 : 0.85}
                                 className="pointer-events-none"
                               />
@@ -1766,10 +1766,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
                               y={svgH - 8}
                               textAnchor="middle"
                               fontSize={isMobile ? 9.5 : 11}
-                              className={`font-mono fill-current pointer-events-none ${
+                              className={` fill-current pointer-events-none ${
                                 isActive
-                                  ? 'text-indigo-600 dark:text-indigo-400 font-bold'
-                                  : 'text-slate-400 dark:text-slate-500'
+                                  ? 'text-ink font-semibold'
+                                  : 'text-ink-soft '
                               }`}
                             >
                               {pt.year}
@@ -1784,50 +1784,50 @@ export const IncomeInvestmentTracker: React.FC = () => {
             </div>
 
             {/* HOVER / TAP INSPECTION CARD */}
-            <div className="p-3 sm:p-4 rounded-xl bg-slate-50 dark:bg-[#10141e] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-[#1d2332] shadow-sm space-y-2 text-xs font-mono">
-              <div className="flex items-center justify-between font-bold border-b border-slate-200 dark:border-[#1d2332] pb-1.5 font-sans">
-                <span className="text-xs text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <div className="p-3 sm:p-4 rounded-panel bg-ink/[0.04] text-ink border border-rule space-y-2 text-xs ">
+              <div className="flex items-center justify-between font-semibold border-b border-rule pb-1.5 font-sans">
+                <span className="text-xs text-ink flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-ink" />
                   <span>Full Year {activeYearPoint.year}</span>
                 </span>
-                <span className="text-[10px] font-medium text-slate-400 dark:text-zinc-500">
+                <span className="text-xs font-medium text-ink-soft">
                   Tap chart or year below
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-[11px]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-xs">
                 <div className="flex flex-col min-w-0">
-                  <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 text-[10px] font-sans font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="text-income flex items-center gap-1 text-xs font-sans font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
                     Income
                   </span>
-                  <strong className="text-emerald-700 dark:text-emerald-300 font-bold text-xs sm:text-sm tabular-nums break-words">
+                  <strong className="text-income font-semibold text-xs sm:text-sm tabular-nums break-words">
                     {formatMasked(activeYearPoint.income, 'IDR', isPrivacyMode)}
                   </strong>
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-amber-600 dark:text-amber-400 flex items-center gap-1 text-[10px] font-sans font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                  <span className="text-expense flex items-center gap-1 text-xs font-sans font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-expense shrink-0" />
                     Expenses
                   </span>
-                  <strong className="text-slate-900 dark:text-zinc-100 font-bold text-xs sm:text-sm tabular-nums break-words">
+                  <strong className="text-ink font-semibold text-xs sm:text-sm tabular-nums break-words">
                     {formatMasked(activeYearPoint.expense, 'IDR', isPrivacyMode)}
                   </strong>
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-indigo-600 dark:text-indigo-400 flex items-center gap-1 text-[10px] font-sans font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
+                  <span className="text-ink flex items-center gap-1 text-xs font-sans font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
                     Invested
                   </span>
-                  <strong className="text-indigo-700 dark:text-indigo-300 font-bold text-xs sm:text-sm tabular-nums break-words">
+                  <strong className="text-ink font-semibold text-xs sm:text-sm tabular-nums break-words">
                     {formatMasked(activeYearPoint.investment, 'IDR', isPrivacyMode)}
                   </strong>
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-sky-600 dark:text-sky-400 flex items-center gap-1 text-[10px] font-sans font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+                  <span className="text-warn flex items-center gap-1 text-xs font-sans font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-warn shrink-0" />
                     Account Balance
                   </span>
-                  <strong className="text-sky-700 dark:text-sky-300 font-bold text-xs sm:text-sm tabular-nums break-words">
+                  <strong className="text-warn font-semibold text-xs sm:text-sm tabular-nums break-words">
                     {formatMasked(activeYearPoint.accountBalance, 'IDR', isPrivacyMode)}
                   </strong>
                 </div>
@@ -1836,7 +1836,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
 
             {/* Quick Year Selector Buttons */}
             <div className="flex items-center flex-wrap gap-1.5 pt-0.5">
-              <span className="text-[10px] uppercase font-bold text-slate-400 shrink-0 mr-1 hidden sm:inline">
+              <span className="text-xs font-semibold text-ink-soft shrink-0 mr-1 hidden sm:inline">
                 Jump to Year:
               </span>
               {yearlyData.map((pt, idx) => (
@@ -1844,10 +1844,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
                   key={idx}
                   type="button"
                   onClick={() => setActiveYearIdx(idx)}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-mono font-bold shrink-0 transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-control text-xs font-semibold shrink-0 transition-all cursor-pointer ${
                     safeYearIdx === idx
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+                      ? 'bg-accent text-on-accent '
+                      : 'bg-ink/[0.04] text-ink-soft hover:text-ink border border-rule '
                   }`}
                 >
                   {pt.year}
@@ -1859,9 +1859,9 @@ export const IncomeInvestmentTracker: React.FC = () => {
 
         {/* DETAILED DATA TABLE */}
         {showTable && (
-          <div className="animate-in fade-in duration-200 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden pt-2">
-            <div className="px-4 py-3 bg-slate-50 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+          <div className="animate-in fade-in duration-200 border border-rule rounded-panel overflow-hidden pt-2">
+            <div className="px-4 py-3 bg-ink/[0.04] border-b border-rule flex items-center justify-between">
+              <span className="text-xs font-semibold text-ink">
                 {viewMode === 'month'
                   ? `Monthly Trajectory Table (${selectedYear})`
                   : 'Multi-Year Trajectory Table'}
@@ -1870,7 +1870,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-100 dark:bg-slate-950/40 text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-800 font-semibold">
+                <thead className="bg-ink/[0.04] text-ink-soft text-xs border-b border-rule font-semibold">
                   <tr>
                     <th className="py-2.5 px-4">Period</th>
                     <th className="py-2.5 px-4 text-right">Income (IDR)</th>
@@ -1881,35 +1881,35 @@ export const IncomeInvestmentTracker: React.FC = () => {
                     <th className="py-2.5 px-4 text-center">Visual Proportion</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
+                <tbody className="divide-y divide-rule ">
                   {viewMode === 'month'
                     ? monthlyData.map((row, idx) => {
                         const rate = row.income > 0 ? (row.investment / row.income) * 100 : 0;
 
                         return (
-                          <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                            <td className="py-2 px-4 font-bold text-slate-900 dark:text-white font-sans whitespace-nowrap">
+                          <tr key={idx} className="hover:bg-ink/[0.06] transition-colors">
+                            <td className="py-2 px-4 font-semibold text-ink font-sans whitespace-nowrap">
                               {row.fullMonthName} {selectedYear}
                             </td>
-                            <td className="py-2 px-4 text-right text-emerald-600 dark:text-emerald-400 font-semibold whitespace-nowrap">
+                            <td className="py-2 px-4 text-right text-income font-semibold whitespace-nowrap">
                               {formatMasked(row.income, 'IDR', isPrivacyMode)}
                             </td>
-                            <td className="py-2 px-4 text-right text-slate-800 dark:text-zinc-200 font-semibold whitespace-nowrap">
+                            <td className="py-2 px-4 text-right text-ink font-semibold whitespace-nowrap">
                               {formatMasked(row.expense, 'IDR', isPrivacyMode)}
                             </td>
-                            <td className="py-2 px-4 text-right text-indigo-600 dark:text-indigo-400 font-semibold whitespace-nowrap">
+                            <td className="py-2 px-4 text-right text-ink font-semibold whitespace-nowrap">
                               {formatMasked(row.investment, 'IDR', isPrivacyMode)}
                             </td>
-                            <td className="py-2 px-4 text-right text-sky-600 dark:text-sky-400 font-semibold whitespace-nowrap">
+                            <td className="py-2 px-4 text-right text-warn font-semibold whitespace-nowrap">
                               {formatMasked(row.accountBalance, 'IDR', isPrivacyMode)}
                             </td>
                             <td className="py-2 px-4 text-right whitespace-nowrap">
                               {row.income > 0 ? (
                                 <span
-                                  className={`px-1.5 py-0.5 rounded text-[11px] font-bold ${
+                                  className={`px-1.5 py-0.5 rounded-control text-xs font-semibold ${
                                     rate >= 30
-                                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                                      : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                                      ? 'bg-income/15 text-income '
+                                      : 'bg-ink/[0.04] text-ink-soft'
                                   }`}
                                 >
                                   {rate.toFixed(1)}%
@@ -1919,8 +1919,8 @@ export const IncomeInvestmentTracker: React.FC = () => {
                               )}
                             </td>
                             <td className="py-2 px-4">
-                              <div className="w-24 mx-auto h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
-                                <div style={{ width: `${Math.min(100, rate)}%` }} className="bg-indigo-500 h-full rounded-full" />
+                              <div className="w-24 mx-auto h-2 rounded-full bg-ink/[0.04] overflow-hidden flex">
+                                <div style={{ width: `${Math.min(100, rate)}%` }} className="bg-accent h-full rounded-full" />
                               </div>
                             </td>
                           </tr>
@@ -1930,29 +1930,29 @@ export const IncomeInvestmentTracker: React.FC = () => {
                         const rate = row.income > 0 ? (row.investment / row.income) * 100 : 0;
 
                         return (
-                          <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                            <td className="py-2 px-4 font-bold text-slate-900 dark:text-white font-sans whitespace-nowrap">
+                          <tr key={idx} className="hover:bg-ink/[0.06] transition-colors">
+                            <td className="py-2 px-4 font-semibold text-ink font-sans whitespace-nowrap">
                               Year {row.year}
                             </td>
-                            <td className="py-2 px-4 text-right text-emerald-600 dark:text-emerald-400 font-semibold whitespace-nowrap">
+                            <td className="py-2 px-4 text-right text-income font-semibold whitespace-nowrap">
                               {formatMasked(row.income, 'IDR', isPrivacyMode)}
                             </td>
-                            <td className="py-2 px-4 text-right text-slate-800 dark:text-zinc-200 font-semibold whitespace-nowrap">
+                            <td className="py-2 px-4 text-right text-ink font-semibold whitespace-nowrap">
                               {formatMasked(row.expense, 'IDR', isPrivacyMode)}
                             </td>
-                            <td className="py-2 px-4 text-right text-indigo-600 dark:text-indigo-400 font-semibold whitespace-nowrap">
+                            <td className="py-2 px-4 text-right text-ink font-semibold whitespace-nowrap">
                               {formatMasked(row.investment, 'IDR', isPrivacyMode)}
                             </td>
-                            <td className="py-2 px-4 text-right text-sky-600 dark:text-sky-400 font-semibold whitespace-nowrap">
+                            <td className="py-2 px-4 text-right text-warn font-semibold whitespace-nowrap">
                               {formatMasked(row.accountBalance, 'IDR', isPrivacyMode)}
                             </td>
                             <td className="py-2 px-4 text-right whitespace-nowrap">
                               {row.income > 0 ? (
                                 <span
-                                  className={`px-1.5 py-0.5 rounded text-[11px] font-bold ${
+                                  className={`px-1.5 py-0.5 rounded-control text-xs font-semibold ${
                                     rate >= 30
-                                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                                      : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                                      ? 'bg-income/15 text-income '
+                                      : 'bg-ink/[0.04] text-ink-soft'
                                   }`}
                                 >
                                   {rate.toFixed(1)}%
@@ -1962,8 +1962,8 @@ export const IncomeInvestmentTracker: React.FC = () => {
                               )}
                             </td>
                             <td className="py-2 px-4">
-                              <div className="w-24 mx-auto h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
-                                <div style={{ width: `${Math.min(100, rate)}%` }} className="bg-indigo-500 h-full rounded-full" />
+                              <div className="w-24 mx-auto h-2 rounded-full bg-ink/[0.04] overflow-hidden flex">
+                                <div style={{ width: `${Math.min(100, rate)}%` }} className="bg-accent h-full rounded-full" />
                               </div>
                             </td>
                           </tr>

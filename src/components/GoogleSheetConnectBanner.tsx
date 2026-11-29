@@ -75,28 +75,28 @@ export const GoogleSheetConnectBanner: React.FC = () => {
   };
 
   return (
-    <div className="relative mb-5 overflow-hidden rounded-xl border border-indigo-300 dark:border-indigo-500/30 bg-gradient-to-r from-indigo-50/90 via-white to-indigo-50/30 dark:from-indigo-950/30 dark:via-[#0b1020] dark:to-[#0b1020] p-4 sm:p-5 shadow-xs transition-all duration-300">
+    <div className="relative mb-5 overflow-hidden rounded-panel border border-accent/30 p-4 sm:p-5 transition-all duration-300 bg-accent/10">
       {/* Background Subtle Glow */}
-      <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-indigo-500/10 blur-2xl" />
+      <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-accent/10 blur-2xl" />
 
       {/* Main Banner Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 shadow-inner">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-panel bg-accent/15 border border-accent/30 text-accent">
             <FileSpreadsheet className="h-5 w-5" />
           </div>
 
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
+              <h3 className="font-serif text-lg font-semibold text-ink flex items-center gap-1.5">
                 <span>Google Sheet Belum Terhubung ke Akun Anda</span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-control text-xs font-semibold bg-accent/10 text-ink border border-accent/30">
                   Cloud Binding
                 </span>
               </h3>
             </div>
-            <p className="text-xs text-slate-600 dark:text-zinc-400 max-w-2xl leading-relaxed">
-              Hubungkan Google Apps Script untuk mencadangkan seluruh data transaksi & investasi secara otomatis. Link akan langsung terikat ke akun <strong className="text-slate-900 dark:text-zinc-200">{user?.email}</strong> di semua perangkat.
+            <p className="text-xs text-ink-soft max-w-2xl leading-relaxed">
+              Hubungkan Google Apps Script untuk mencadangkan seluruh data transaksi & investasi secara otomatis. Link akan langsung terikat ke akun <strong className="text-ink">{user?.email}</strong> di semua perangkat.
             </p>
           </div>
         </div>
@@ -105,7 +105,7 @@ export const GoogleSheetConnectBanner: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 dark:bg-[#11192e] dark:hover:bg-[#17223d] dark:text-slate-300 dark:border-[#222f4d] text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-sheet hover:bg-ink/[0.06] text-ink border border-rule text-xs font-semibold transition-colors cursor-pointer"
           >
             <span>{isExpanded ? 'Tutup Panduan' : 'Lihat Langkah Cepat'}</span>
             {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -113,7 +113,7 @@ export const GoogleSheetConnectBanner: React.FC = () => {
 
           <button
             onClick={handleOpenSetupModal}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-all cursor-pointer"
           >
             <span>Hubungkan</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -122,7 +122,7 @@ export const GoogleSheetConnectBanner: React.FC = () => {
           <button
             onClick={handleDismiss}
             title="Sembunyikan banner"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#11192e] transition-colors cursor-pointer"
+            className="p-1.5 rounded-control text-ink-soft hover:text-ink hover:bg-ink/[0.06] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -131,80 +131,80 @@ export const GoogleSheetConnectBanner: React.FC = () => {
 
       {/* Expandable Step-by-Step Walkthrough */}
       {isExpanded && (
-        <div className="mt-4 pt-4 border-t border-slate-200 dark:border-[#1b2540] space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-zinc-200 pb-1">
-            <span className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-400">
+        <div className="mt-4 pt-4 border-t border-rule space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center justify-between text-xs font-semibold text-ink pb-1">
+            <span className="flex items-center gap-1.5 text-ink">
               <Sparkles className="h-3.5 w-3.5" />
               <span>3 Langkah Mudah Menghubungkan Google Sheet:</span>
             </span>
-            <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-normal">Hanya perlu 1x setup</span>
+            <span className="text-xs text-ink-soft font-normal">Hanya perlu 1x setup</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {/* Step 1 */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] space-y-2 flex flex-col justify-between shadow-xs">
+            <div className="p-3.5 rounded-panel bg-sheet border border-rule space-y-2 flex flex-col justify-between">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs font-bold">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/20 text-accent text-xs font-semibold">
                     1
                   </span>
-                  <span className="text-xs font-bold text-slate-900 dark:text-zinc-100">Salin Script</span>
+                  <span className="text-xs font-semibold text-ink">Salin Script</span>
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-normal">
+                <p className="text-xs text-ink-soft leading-normal">
                   Buka Google Sheet Anda &rarr; Klik menu <b>Extensions</b> &rarr; <b>Apps Script</b> &rarr; Tempel kode ini.
                 </p>
               </div>
 
               <button
                 onClick={handleCopyCode}
-                className="mt-2 w-full py-1.5 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:border-indigo-500/30 dark:text-indigo-300 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                className="mt-2 w-full py-1.5 px-2.5 rounded-control bg-accent/10 hover:bg-accent/10 border border-accent/30 text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                {isCopied ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                {isCopied ? <Check className="h-3.5 w-3.5 text-income" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{isCopied ? 'Kode Script Tersalin!' : 'Salin Kode Apps Script'}</span>
               </button>
             </div>
 
             {/* Step 2 */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] space-y-2 shadow-xs">
+            <div className="p-3.5 rounded-panel bg-sheet border border-rule space-y-2">
               <div className="flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs font-bold">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/20 text-accent text-xs font-semibold">
                   2
                 </span>
-                <span className="text-xs font-bold text-slate-900 dark:text-zinc-100">Deploy Web App</span>
+                <span className="text-xs font-semibold text-ink">Deploy Web App</span>
               </div>
-              <ul className="text-[11px] text-slate-600 dark:text-zinc-400 space-y-1 leading-normal list-disc list-inside">
+              <ul className="text-xs text-ink-soft space-y-1 leading-normal list-disc list-inside">
                 <li>Klik <b>Deploy &rarr; New deployment</b></li>
                 <li>Pilih tipe: <b>Web app</b></li>
                 <li>Execute as: <b>Me</b></li>
-                <li>Who has access: <b className="text-indigo-700 dark:text-indigo-400">Anyone</b></li>
+                <li>Who has access: <b className="text-ink">Anyone</b></li>
               </ul>
             </div>
 
             {/* Step 3 */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] space-y-2 flex flex-col justify-between shadow-xs">
+            <div className="p-3.5 rounded-panel bg-sheet border border-rule space-y-2 flex flex-col justify-between">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs font-bold">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/20 text-accent text-xs font-semibold">
                     3
                   </span>
-                  <span className="text-xs font-bold text-slate-900 dark:text-zinc-100">Bind ke Akun</span>
+                  <span className="text-xs font-semibold text-ink">Bind ke Akun</span>
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-normal">
+                <p className="text-xs text-ink-soft leading-normal">
                   Salin Web App URL dan tempel ke dialog koneksi. URL otomatis terikat ke akun cloud Anda selamanya.
                 </p>
               </div>
 
               <button
                 onClick={handleOpenSetupModal}
-                className="mt-2 w-full py-1.5 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                className="mt-2 w-full py-1.5 px-2.5 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <span>Masukkan URL &rarr;</span>
               </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-600 dark:text-zinc-400">
-            <ShieldCheck className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <div className="flex items-center gap-2 pt-1 text-xs text-ink-soft">
+            <ShieldCheck className="h-3.5 w-3.5 text-ink shrink-0" />
             <span>Koneksi aman langsung antar browser/APK dan Google Sheet pribadi Anda tanpa server pihak ketiga.</span>
           </div>
         </div>

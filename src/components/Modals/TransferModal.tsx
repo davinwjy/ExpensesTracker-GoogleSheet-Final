@@ -401,23 +401,23 @@ export const TransferModal: React.FC = () => {
       {/* Backdrop */}
       <div
         onClick={handleClose}
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/60 transition-opacity"
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-md bg-white dark:bg-[#0b1020] border-t sm:border border-slate-200/90 dark:border-[#1b2540] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-slate-900 dark:text-zinc-100">
+      <div className="relative w-full max-w-md bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-1.5 pb-0.5 shrink-0">
-          <div className="w-8 h-1 rounded-full bg-slate-300 dark:bg-zinc-700" />
+          <div className="w-8 h-1 rounded-full bg-ink/10" />
         </div>
 
         {/* Compact Header */}
-        <div className="flex items-center justify-between px-4 pt-2.5 pb-2 border-b border-slate-100 dark:border-[#18223a] shrink-0">
+        <div className="flex items-center justify-between px-4 pt-2.5 pb-2 border-b border-rule shrink-0">
           <div className="min-w-0">
-            <h3 className="font-bold text-slate-900 dark:text-white text-sm tracking-tight truncate">
+            <h3 className="font-serif text-lg font-semibold text-ink truncate">
               {mode === 'bank_to_investment' ? 'Fund Investment' : 'Account Transfer'}
             </h3>
-            <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+            <p className="text-xs text-ink-soft truncate">
               {mode === 'bank_to_investment'
                 ? 'Top up an asset from bank or cash'
                 : 'Transfer balances between accounts'}
@@ -430,7 +430,7 @@ export const TransferModal: React.FC = () => {
               onClick={resetFields}
               disabled={isSubmitting}
               title="Reset form"
-              className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-[#151f38] transition-colors cursor-pointer disabled:opacity-40"
+              className="w-7 h-7 flex items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/[0.06] transition-colors cursor-pointer disabled:opacity-40"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -439,7 +439,7 @@ export const TransferModal: React.FC = () => {
               onClick={handleClose}
               disabled={isSubmitting}
               aria-label="Close modal"
-              className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-[#151f38] transition-colors cursor-pointer disabled:opacity-40"
+              className="w-7 h-7 flex items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/[0.06] transition-colors cursor-pointer disabled:opacity-40"
             >
               <X className="w-4 h-4" />
             </button>
@@ -453,14 +453,14 @@ export const TransferModal: React.FC = () => {
           className="flex-1 overflow-y-auto p-3.5 space-y-2.5 overscroll-contain"
         >
           {error && (
-            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-300 text-[11px]">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+            <div className="flex items-center gap-2 p-2.5 rounded-control bg-expense/10 border border-rule text-expense text-xs">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0 text-expense" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Segmented Mode Switcher */}
-          <div className="grid grid-cols-2 p-0.5 bg-slate-100 dark:bg-[#0f1629] rounded-lg border border-slate-200/70 dark:border-[#1e2946]">
+          <div className="grid grid-cols-2 p-0.5 bg-ink/[0.04] rounded-control border border-rule">
             <button
               type="button"
               disabled={isSubmitting}
@@ -468,15 +468,15 @@ export const TransferModal: React.FC = () => {
                 setMode('bank_to_investment');
                 if (error) setError('');
               }}
-              className={`py-1.5 rounded-md text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+              className={`py-1.5 rounded-control text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
                 mode === 'bank_to_investment'
-                  ? 'bg-white dark:bg-[#18233e] text-slate-900 dark:text-white shadow-xs border border-slate-200/80 dark:border-[#2a3960]'
-                  : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                  ? 'bg-sheet text-ink border border-rule '
+                  : 'text-ink-soft hover:text-ink '
               }`}
             >
               <TrendingUp
                 className={`w-3.5 h-3.5 ${
-                  mode === 'bank_to_investment' ? 'text-indigo-500' : 'text-slate-400'
+                  mode === 'bank_to_investment' ? 'text-ink' : 'text-ink-soft'
                 }`}
               />
               <span>To Investment</span>
@@ -489,15 +489,15 @@ export const TransferModal: React.FC = () => {
                 setMode('account_to_account');
                 if (error) setError('');
               }}
-              className={`py-1.5 rounded-md text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+              className={`py-1.5 rounded-control text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
                 mode === 'account_to_account'
-                  ? 'bg-white dark:bg-[#18233e] text-slate-900 dark:text-white shadow-xs border border-slate-200/80 dark:border-[#2a3960]'
-                  : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                  ? 'bg-sheet text-ink border border-rule '
+                  : 'text-ink-soft hover:text-ink '
               }`}
             >
               <ArrowRightLeft
                 className={`w-3.5 h-3.5 ${
-                  mode === 'account_to_account' ? 'text-indigo-500' : 'text-slate-400'
+                  mode === 'account_to_account' ? 'text-ink' : 'text-ink-soft'
                 }`}
               />
               <span>Between Accounts</span>
@@ -505,20 +505,20 @@ export const TransferModal: React.FC = () => {
           </div>
 
           {/* Hero Transfer Amount Card */}
-          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f1629] border border-slate-200/80 dark:border-[#1e2946] space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-              <label htmlFor="transfer-amount-input" className="font-medium text-slate-700 dark:text-zinc-300">
+          <div className="p-2.5 rounded-panel bg-ink/[0.04] border border-rule space-y-2">
+            <div className="flex items-center justify-between text-xs text-ink-soft">
+              <label htmlFor="transfer-amount-input" className="font-medium text-ink">
                 Transfer Amount (IDR)
               </label>
               {numericAmount > 0 && (
-                <span className="font-mono font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">
+                <span className=" font-semibold tabular-nums text-ink">
                   {formatIdr(numericAmount)}
                 </span>
               )}
             </div>
 
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 dark:text-zinc-500 select-none">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-soft select-none">
                 Rp
               </span>
               <input
@@ -530,10 +530,10 @@ export const TransferModal: React.FC = () => {
                 value={amountIdr}
                 onChange={(e) => handleAmountIdrChange(e.target.value)}
                 placeholder="1,000,000"
-                className={`w-full bg-white dark:bg-[#080d1a] border rounded-lg pl-8.5 pr-3 py-1.5 text-base font-bold tracking-tight text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none tabular-nums font-mono transition-colors disabled:opacity-60 ${
+                className={`w-full bg-sheet border rounded-control pl-8.5 pr-3 py-1.5 text-base font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums transition-colors disabled:opacity-60 ${
                   isInsufficientSource
-                    ? 'border-amber-500/60 focus:border-amber-500'
-                    : 'border-slate-200 dark:border-[#243252] focus:border-indigo-500'
+                    ? 'border-rule focus:border-rule'
+                    : 'border-rule focus:border-accent'
                 }`}
                 required
                 autoFocus
@@ -549,7 +549,7 @@ export const TransferModal: React.FC = () => {
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => handleQuickAdd(inc)}
-                    className="px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 dark:bg-[#131d35] dark:hover:bg-[#1a2645] text-[10px] font-medium text-slate-600 dark:text-zinc-300 border border-slate-200/80 dark:border-[#243252] transition-colors cursor-pointer tabular-nums font-mono disabled:opacity-40"
+                    className="px-2 py-0.5 rounded-control bg-sheet hover:bg-ink/[0.06] text-xs font-medium text-ink-soft border border-rule transition-colors cursor-pointer tabular-nums disabled:opacity-40"
                   >
                     +{inc >= 1000000 ? `${inc / 1000000}M` : `${inc / 1000}k`}
                   </button>
@@ -558,11 +558,11 @@ export const TransferModal: React.FC = () => {
             </div>
 
             {isInsufficientSource && selectedSourceAccount && (
-              <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-[11px]">
+              <div className="flex items-center gap-1.5 text-warn text-xs">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   Exceeds {selectedSourceAccount.name} balance by{' '}
-                  <strong className="font-mono tabular-nums">
+                  <strong className=" tabular-nums">
                     {formatIdr(numericAmount - selectedSourceAccount.balance)}
                   </strong>
                 </span>
@@ -572,15 +572,15 @@ export const TransferModal: React.FC = () => {
 
           {/* Source Account */}
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
-              <label className="font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1">
-                <Wallet className="w-3 h-3 text-slate-400" />
+            <div className="flex items-center justify-between text-xs">
+              <label className="font-medium text-ink flex items-center gap-1">
+                <Wallet className="w-3 h-3 text-ink-soft" />
                 <span>From Account</span>
               </label>
               {selectedSourceAccount && (
-                <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                <span className="text-xs text-ink-soft">
                   Available:{' '}
-                  <strong className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <strong className=" tabular-nums text-income">
                     {formatIdr(selectedSourceAccount.balance)}
                   </strong>
                 </span>
@@ -590,7 +590,7 @@ export const TransferModal: React.FC = () => {
               value={fromAccountId}
               disabled={isSubmitting}
               onChange={(e) => handleFromAccountChange(e.target.value)}
-              className="w-full h-9 bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2.5 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none transition-colors disabled:opacity-60"
+              className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
               required
             >
               {transferableAccounts.map((acc) => (
@@ -605,21 +605,21 @@ export const TransferModal: React.FC = () => {
           {mode === 'bank_to_investment' ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1">
-                  <TrendingUp className="w-3 h-3 text-slate-400" />
+                <label className="text-xs font-medium text-ink flex items-center gap-1">
+                  <TrendingUp className="w-3 h-3 text-ink-soft" />
                   <span>Target Investment</span>
                 </label>
 
                 {/* Sub-toggle: Existing vs New Holding */}
-                <div className="flex p-0.5 bg-slate-100 dark:bg-[#0f1629] rounded-md border border-slate-200/70 dark:border-[#1e2946] text-[10px]">
+                <div className="flex p-0.5 bg-ink/[0.04] rounded-control border border-rule text-xs">
                   <button
                     type="button"
                     onClick={() => setTargetType('existing')}
                     disabled={investments.length === 0}
-                    className={`px-2 py-0.5 rounded transition-all flex items-center gap-1 cursor-pointer font-medium disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`px-2 py-0.5 rounded-control transition-all flex items-center gap-1 cursor-pointer font-medium disabled:opacity-40 disabled:cursor-not-allowed ${
                       targetType === 'existing'
-                        ? 'bg-white dark:bg-[#18233e] text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-sheet text-ink '
+                        : 'text-ink-soft hover:text-ink '
                     }`}
                   >
                     <Layers className="w-2.5 h-2.5" />
@@ -628,10 +628,10 @@ export const TransferModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setTargetType('new')}
-                    className={`px-2 py-0.5 rounded transition-all flex items-center gap-1 cursor-pointer font-medium ${
+                    className={`px-2 py-0.5 rounded-control transition-all flex items-center gap-1 cursor-pointer font-medium ${
                       targetType === 'new'
-                        ? 'bg-white dark:bg-[#18233e] text-indigo-600 dark:text-indigo-400 shadow-xs'
-                        : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-sheet text-ink '
+                        : 'text-ink-soft hover:text-ink '
                     }`}
                   >
                     <Plus className="w-2.5 h-2.5" />
@@ -644,8 +644,8 @@ export const TransferModal: React.FC = () => {
               {targetType === 'existing' && (
                 <div className="space-y-1.5">
                   {investments.length === 0 ? (
-                    <div className="p-2.5 bg-amber-500/10 border border-amber-500/25 rounded-lg text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-2">
-                      <Info className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                    <div className="p-2.5 bg-warn/10 border border-rule rounded-control text-xs text-warn flex items-center gap-2">
+                      <Info className="w-3.5 h-3.5 shrink-0 text-warn" />
                       <span>No assets yet. Select "New Asset" to create one.</span>
                     </div>
                   ) : (
@@ -653,7 +653,7 @@ export const TransferModal: React.FC = () => {
                       <select
                         value={toInvestmentId}
                         onChange={(e) => handleSelectInvestment(e.target.value)}
-                        className="w-full h-9 bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2.5 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none transition-colors"
+                        className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink focus:outline-none transition-colors"
                         required
                       >
                         {investments.map((inv) => (
@@ -663,11 +663,11 @@ export const TransferModal: React.FC = () => {
                         ))}
                       </select>
                       {selectedInvestment && (
-                        <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0f1629] border border-slate-200/80 dark:border-[#1e2946] text-[10px] text-slate-600 dark:text-zinc-400 flex items-center justify-between">
+                        <div className="px-2.5 py-1.5 rounded-control bg-ink/[0.04] border border-rule text-xs text-ink-soft flex items-center justify-between">
                           <span>
-                            Class: <strong className="text-slate-900 dark:text-zinc-200">{selectedInvestment.category}</strong>
+                            Class: <strong className="text-ink">{selectedInvestment.category}</strong>
                           </span>
-                          <strong className={isUsdTarget ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400'}>
+                          <strong className={isUsdTarget ? 'text-ink' : 'text-income'}>
                             {isUsdTarget ? 'USD ($) · Live FX' : 'IDR (Rupiah)'}
                           </strong>
                         </div>
@@ -679,16 +679,16 @@ export const TransferModal: React.FC = () => {
 
               {/* OPTION B: Brand-New Investment */}
               {targetType === 'new' && (
-                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0f1629] border border-slate-200/80 dark:border-[#1e2946] space-y-2 animate-in fade-in">
-                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/70 dark:border-[#1e2946]">
-                    <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                <div className="p-2.5 rounded-panel bg-ink/[0.04] border border-rule space-y-2 animate-in fade-in">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-rule">
+                    <span className="text-xs font-semibold text-ink flex items-center gap-1">
                       <Sparkles className="w-3 h-3" />
                       <span>New Investment Asset</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setIsHoldingTypesModalOpen(true)}
-                      className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-medium text-ink hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Layers className="w-3 h-3" />
                       <span>Classes</span>
@@ -697,7 +697,7 @@ export const TransferModal: React.FC = () => {
 
                   {/* Asset Name */}
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300">
+                    <label className="text-xs font-medium text-ink">
                       Asset Name / Ticker
                     </label>
                     <input
@@ -705,14 +705,14 @@ export const TransferModal: React.FC = () => {
                       value={newInvName}
                       onChange={(e) => setNewInvName(e.target.value)}
                       placeholder="e.g. S&P 500 (VOO), BBCA, Bitcoin..."
-                      className="w-full h-8.5 bg-white dark:bg-[#080d1a] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2.5 text-xs font-medium text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none"
+                      className="w-full h-8.5 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink placeholder:text-ink-soft focus:outline-none"
                       required
                     />
                   </div>
 
                   {/* Category Selection */}
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300">
+                    <label className="text-xs font-medium text-ink">
                       Asset Class
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1">
@@ -723,14 +723,14 @@ export const TransferModal: React.FC = () => {
                             key={cat.id}
                             type="button"
                             onClick={() => handleSelectCategory(cat.id)}
-                            className={`p-1.5 rounded-lg text-left border transition-all cursor-pointer ${
+                            className={`p-1.5 rounded-control text-left border transition-all cursor-pointer ${
                               isSelected
-                                ? 'bg-white dark:bg-[#18233e] border-indigo-500/60 text-indigo-600 dark:text-indigo-400 shadow-xs'
-                                : 'bg-white/70 dark:bg-[#080d1a] border-slate-200/80 dark:border-[#1e2946] text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
+                                ? 'bg-sheet border-accent/30 text-ink '
+                                : 'bg-sheet border-rule text-ink-soft hover:text-ink '
                             }`}
                           >
-                            <div className="font-semibold text-[11px] truncate">{cat.label}</div>
-                            <div className="text-[9px] text-slate-400 dark:text-zinc-500 font-mono">{cat.badge}</div>
+                            <div className="font-semibold text-xs truncate">{cat.label}</div>
+                            <div className="text-xs text-ink-soft ">{cat.badge}</div>
                           </button>
                         );
                       })}
@@ -740,7 +740,7 @@ export const TransferModal: React.FC = () => {
                   {/* Platform / Broker & Units */}
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300">
+                      <label className="text-xs font-medium text-ink">
                         Broker / Platform
                       </label>
                       <input
@@ -748,12 +748,12 @@ export const TransferModal: React.FC = () => {
                         value={newInvPlatform}
                         onChange={(e) => setNewInvPlatform(e.target.value)}
                         placeholder="Gotrade, Bibit..."
-                        className="w-full h-8 bg-white dark:bg-[#080d1a] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none"
+                        className="w-full h-8 bg-sheet border border-rule focus:border-accent rounded-control px-2 text-xs text-ink placeholder:text-ink-soft focus:outline-none"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300">
+                      <label className="text-xs font-medium text-ink">
                         Units (Optional)
                       </label>
                       <input
@@ -762,7 +762,7 @@ export const TransferModal: React.FC = () => {
                         value={newInvUnits}
                         onChange={(e) => setNewInvUnits(e.target.value)}
                         placeholder="e.g. 1.25"
-                        className="w-full h-8 bg-white dark:bg-[#080d1a] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none font-mono tabular-nums"
+                        className="w-full h-8 bg-sheet border border-rule focus:border-accent rounded-control px-2 text-xs text-ink placeholder:text-ink-soft focus:outline-none tabular-nums"
                       />
                     </div>
                   </div>
@@ -772,7 +772,7 @@ export const TransferModal: React.FC = () => {
                         key={p}
                         type="button"
                         onClick={() => setNewInvPlatform(p)}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-white hover:bg-slate-100 dark:bg-[#141d33] dark:hover:bg-[#1b2744] text-slate-600 dark:text-zinc-400 border border-slate-200/80 dark:border-[#243252] transition-colors cursor-pointer"
+                        className="text-xs px-1.5 py-0.5 rounded-control bg-sheet hover:bg-ink/[0.06] text-ink-soft border border-rule transition-colors cursor-pointer"
                       >
                         {p}
                       </button>
@@ -785,7 +785,7 @@ export const TransferModal: React.FC = () => {
             <div className="space-y-2">
               {/* Quick Swap Divider Row */}
               <div className="relative flex items-center justify-center py-0.5">
-                <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-slate-200/80 dark:border-[#1e2946]" />
+                <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-rule" />
                 <button
                   type="button"
                   onClick={handleSwapAccounts}
@@ -797,7 +797,7 @@ export const TransferModal: React.FC = () => {
                   }
                   title="Swap source and destination accounts"
                   aria-label="Swap From and To accounts"
-                  className="relative z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] hover:border-indigo-500 dark:hover:border-indigo-400 text-[11px] font-medium text-slate-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 shadow-xs transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="relative z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-sheet border border-rule hover:border-accent/30 text-xs font-medium text-ink-soft hover:text-ink transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <ArrowUpDown
                     className={`w-3 h-3 transition-transform duration-200 ${
@@ -809,15 +809,15 @@ export const TransferModal: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px]">
-                  <label className="font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1">
-                    <Wallet className="w-3 h-3 text-slate-400" />
+                <div className="flex items-center justify-between text-xs">
+                  <label className="font-medium text-ink flex items-center gap-1">
+                    <Wallet className="w-3 h-3 text-ink-soft" />
                     <span>To Account</span>
                   </label>
                   {selectedDestAccount && (
-                    <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                    <span className="text-xs text-ink-soft">
                       Balance:{' '}
-                      <strong className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                      <strong className=" tabular-nums text-income">
                         {formatIdr(selectedDestAccount.balance)}
                       </strong>
                     </span>
@@ -825,8 +825,8 @@ export const TransferModal: React.FC = () => {
                 </div>
 
                 {transferableAccounts.length < 2 ? (
-                  <div className="p-2.5 bg-amber-500/10 border border-amber-500/25 rounded-lg text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-2">
-                    <Info className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                  <div className="p-2.5 bg-warn/10 border border-rule rounded-control text-xs text-warn flex items-center gap-2">
+                    <Info className="w-3.5 h-3.5 shrink-0 text-warn" />
                     <span>Add another bank or cash account to transfer funds.</span>
                   </div>
                 ) : (
@@ -837,7 +837,7 @@ export const TransferModal: React.FC = () => {
                       setToAccountId(e.target.value);
                       if (error) setError('');
                     }}
-                    className="w-full h-9 bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2.5 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none transition-colors disabled:opacity-60"
+                    className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
                     required
                   >
                     {destinationAccounts.map((acc) => (
@@ -853,16 +853,16 @@ export const TransferModal: React.FC = () => {
 
           {/* USD Conversion Box */}
           {mode === 'bank_to_investment' && isUsdTarget && (
-            <div className="p-2.5 rounded-xl bg-indigo-50/50 dark:bg-[#101622] border border-indigo-200/80 dark:border-indigo-500/30 space-y-2 animate-in fade-in">
+            <div className="p-2.5 rounded-panel bg-accent/50 border border-accent/30 space-y-2 animate-in fade-in">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-400 flex items-center gap-1">
+                <span className="text-xs font-semibold text-ink flex items-center gap-1">
                   <Sparkles className="w-3 h-3" />
                   <span>USD Conversion</span>
                 </span>
                 <button
                   type="button"
                   onClick={handleResetToGoogleRate}
-                  className="text-[10px] text-slate-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors cursor-pointer"
+                  className="text-xs text-ink-soft hover:text-ink flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />
                   <span>Spot ({formatIdr(usdIdrRate)})</span>
@@ -871,11 +871,11 @@ export const TransferModal: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300">
+                  <label className="text-xs font-medium text-ink">
                     USD Received ($)
                   </label>
                   <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink">
                       $
                     </span>
                     <input
@@ -885,17 +885,17 @@ export const TransferModal: React.FC = () => {
                       value={amountUsd}
                       onChange={(e) => handleAmountUsdChange(e.target.value)}
                       placeholder="0.00"
-                      className="w-full h-8.5 bg-white dark:bg-[#0b0f17] border border-indigo-200 dark:border-indigo-500/40 focus:border-indigo-500 rounded-lg pl-6 pr-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none font-mono tabular-nums"
+                      className="w-full h-8.5 bg-sheet border border-accent/30 focus:border-accent rounded-control pl-6 pr-2 text-xs font-semibold text-income placeholder:text-ink-soft focus:outline-none tabular-nums"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300">
+                  <label className="text-xs font-medium text-ink">
                     FX Rate (IDR)
                   </label>
                   <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 dark:text-zinc-500">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-soft">
                       Rp
                     </span>
                     <input
@@ -903,15 +903,15 @@ export const TransferModal: React.FC = () => {
                       step="any"
                       value={exchangeRate}
                       onChange={(e) => handleExchangeRateChange(e.target.value)}
-                      className="w-full h-8.5 bg-white dark:bg-[#0b0f17] border border-slate-200 dark:border-[#222d42] focus:border-indigo-500 rounded-lg pl-7.5 pr-2 text-xs font-semibold text-slate-900 dark:text-zinc-100 focus:outline-none font-mono tabular-nums"
+                      className="w-full h-8.5 bg-sheet border border-rule focus:border-accent rounded-control pl-7.5 pr-2 text-xs font-semibold text-ink focus:outline-none tabular-nums"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-[#0b0f17] border border-indigo-100 dark:border-[#1d273a] text-[10px] text-slate-600 dark:text-zinc-400 flex items-center justify-between">
+              <div className="px-2.5 py-1.5 rounded-control bg-sheet border border-accent/30 text-xs text-ink-soft flex items-center justify-between">
                 <span className="truncate">Credited to {targetType === 'existing' ? (selectedInvestment?.name || 'Asset') : (newInvName || 'New Asset')}:</span>
-                <strong className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0 ml-2">
+                <strong className=" tabular-nums text-income shrink-0 ml-2">
                   {amountUsd && Number(amountUsd) > 0 ? `+${formatUsd(Number(amountUsd))}` : '$0.00'}
                 </strong>
               </div>
@@ -921,21 +921,21 @@ export const TransferModal: React.FC = () => {
           {/* Date & Notes */}
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1">
-                <Calendar className="w-3 h-3 text-slate-400" />
+              <label className="text-xs font-medium text-ink flex items-center gap-1">
+                <Calendar className="w-3 h-3 text-ink-soft" />
                 <span>Date</span>
               </label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full h-9 bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2 text-xs font-medium text-slate-900 dark:text-zinc-100 focus:outline-none transition-colors"
+                className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2 text-xs font-medium text-ink focus:outline-none transition-colors"
                 required
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1">
-                <FileText className="w-3 h-3 text-slate-400" />
+              <label className="text-xs font-medium text-ink flex items-center gap-1">
+                <FileText className="w-3 h-3 text-ink-soft" />
                 <span>Note</span>
               </label>
               <input
@@ -943,19 +943,19 @@ export const TransferModal: React.FC = () => {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="DCA, transfer..."
-                className="w-full h-9 bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2.5 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none transition-colors"
+                className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs text-ink placeholder:text-ink-soft focus:outline-none transition-colors"
               />
             </div>
           </div>
         </form>
 
         {/* Compact Footer */}
-        <div className="shrink-0 px-4 py-2.5 bg-slate-50/70 dark:bg-[#080d1a] border-t border-slate-100 dark:border-[#18223a] flex items-center justify-end gap-2">
+        <div className="shrink-0 px-4 py-2.5 bg-ink/[0.04] border-t border-rule flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            className="h-8 px-3 rounded-lg text-xs font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#151f38] transition-colors cursor-pointer disabled:opacity-40"
+            className="h-8 px-3 rounded-control text-xs font-medium text-ink-soft hover:text-ink hover:bg-ink/10 transition-colors cursor-pointer disabled:opacity-40"
           >
             Cancel
           </button>
@@ -963,10 +963,10 @@ export const TransferModal: React.FC = () => {
             type="submit"
             form="transfer-modal-form"
             disabled={isSubmitting}
-            className={`h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs select-none ${
+            className={`h-8 px-3.5 rounded-control text-xs font-semibold flex items-center justify-center gap-1.5 transition-all select-none ${
               isSubmitting
-                ? 'bg-slate-200 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 cursor-not-allowed opacity-60'
-                : 'bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white cursor-pointer'
+                ? 'bg-ink/10 text-ink-soft cursor-not-allowed opacity-60'
+                : 'bg-accent hover:opacity-90 text-on-accent cursor-pointer'
             }`}
           >
             {isSubmitting ? (

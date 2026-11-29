@@ -83,54 +83,54 @@ export const GlobalNotificationPopup: React.FC = () => {
       className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] transition-all duration-200 pointer-events-auto max-w-[92vw] sm:max-w-md"
     >
       <div
-        className={`flex items-center gap-2.5 px-3.5 py-2 rounded-full shadow-xl backdrop-blur-md border text-xs font-medium tracking-tight transition-all ${
+        className={`flex items-center gap-2.5 px-3.5 py-2 rounded-full border text-xs font-medium transition-all ${
           isExpense
-            ? 'bg-white/95 dark:bg-[#0d1017]/95 text-slate-800 dark:text-zinc-100 border-rose-500/40 shadow-rose-500/10'
+            ? 'bg-sheet text-ink border-rule '
             : isIncome
-            ? 'bg-white/95 dark:bg-[#0d1017]/95 text-slate-800 dark:text-zinc-100 border-emerald-500/40 shadow-emerald-500/10'
+            ? 'bg-sheet text-ink border-rule '
             : notification.type === 'error'
-            ? 'bg-white/95 dark:bg-[#0d1017]/95 text-slate-800 dark:text-zinc-100 border-rose-500/50 shadow-rose-500/10'
-            : 'bg-white/95 dark:bg-[#0d1017]/95 text-slate-800 dark:text-zinc-100 border-emerald-500/30 shadow-emerald-500/10'
+            ? 'bg-sheet text-ink border-rule '
+            : 'bg-sheet text-ink border-rule '
         }`}
       >
         {/* Status Icon */}
         <div className="flex-shrink-0">
           {isExpense ? (
-            <Receipt className="w-4 h-4 text-rose-500" />
+            <Receipt className="w-4 h-4 text-expense" />
           ) : isIncome ? (
-            <ArrowDownRight className="w-4 h-4 text-emerald-500" />
+            <ArrowDownRight className="w-4 h-4 text-income" />
           ) : notification.type === 'error' ? (
-            <AlertCircle className="w-4 h-4 text-rose-500" />
+            <AlertCircle className="w-4 h-4 text-expense" />
           ) : notification.type === 'info' ? (
-            <Info className="w-4 h-4 text-cyan-400" />
+            <Info className="w-4 h-4 text-ink" />
           ) : (
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+            <CheckCircle2 className="w-4 h-4 text-income" />
           )}
         </div>
 
         {/* Title + Amount inline text */}
         <div className="truncate flex items-center gap-1.5 max-w-[260px] sm:max-w-[340px]">
-          <span className="font-semibold text-slate-900 dark:text-zinc-100 truncate">
+          <span className="font-semibold text-ink truncate">
             {notification.title}
           </span>
           {notification.accountName && (
-            <span className="text-slate-500 dark:text-zinc-400 truncate text-[11px]">
+            <span className="text-ink-soft truncate text-xs">
               ({notification.accountName})
             </span>
           )}
           {notification.category && !notification.accountName && (
-            <span className="text-slate-500 dark:text-zinc-400 truncate text-[11px]">
+            <span className="text-ink-soft truncate text-xs">
               ({notification.category})
             </span>
           )}
           {notification.amount !== undefined && (
             <span
-              className={`font-mono font-bold tabular-nums shrink-0 text-[11px] px-1.5 py-0.2 rounded ${
+              className={` font-semibold tabular-nums shrink-0 text-xs px-1.5 py-0.2 rounded-control ${
                 isExpense
-                  ? 'text-rose-600 dark:text-rose-400 bg-rose-500/10'
+                  ? 'text-expense bg-expense/10'
                   : isIncome
-                  ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10'
-                  : 'text-slate-700 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800'
+                  ? 'text-income bg-income/10'
+                  : 'text-ink bg-ink/[0.04] '
               }`}
             >
               {isExpense ? '-' : isIncome ? '+' : ''}
@@ -143,7 +143,7 @@ export const GlobalNotificationPopup: React.FC = () => {
         <button
           type="button"
           onClick={closeNotification}
-          className="p-0.5 rounded-full text-slate-400 dark:text-zinc-500 hover:text-slate-800 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer shrink-0 ml-0.5"
+          className="p-0.5 rounded-full text-ink-soft hover:text-ink hover:bg-ink/[0.06] transition-colors cursor-pointer shrink-0 ml-0.5"
           title="Dismiss"
         >
           <X className="w-3.5 h-3.5" />

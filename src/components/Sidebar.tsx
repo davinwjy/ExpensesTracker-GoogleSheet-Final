@@ -129,11 +129,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     onCloseMobile();
   };
 
-  const renderSidebarContent = (layoutScope: 'desktop' | 'mobile') => (
-    <div className="flex flex-col h-full bg-[#f4f6fb] dark:bg-[#070b16] border-r border-slate-200/80 dark:border-[#182238] text-slate-800 dark:text-zinc-200 select-none">
+  // Drawer mobile tidak pernah ciut: state ciut hanya berlaku untuk sidebar desktop.
+  const renderSidebarContent = (layoutScope: 'desktop' | 'mobile') =>
+    renderSidebarBody(layoutScope, layoutScope === 'desktop' ? isCollapsed : false);
+
+  const renderSidebarBody = (layoutScope: 'desktop' | 'mobile', isCollapsed: boolean) => (
+    <div className="flex flex-col h-full bg-paper border-r border-rule text-ink select-none">
       {/* 1. CLEAN BRAND HEADER (Aligned with h-16 TopHeader) */}
       <div
-        className={`h-16 border-b border-slate-200/70 dark:border-[#182238] flex items-center justify-between shrink-0 ${
+        className={`h-16 border-b border-rule flex items-center justify-between shrink-0 ${
           isCollapsed ? 'px-2.5 justify-center' : 'px-4'
         }`}
       >
@@ -143,11 +147,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="flex items-center gap-2.5 text-left focus:outline-none cursor-pointer group min-w-0"
           title="WealthTrack Pro"
         >
-          <div className="w-8 h-8 rounded-xl bg-indigo-600 dark:bg-indigo-500 text-white flex items-center justify-center shadow-xs shadow-indigo-500/20 group-hover:opacity-90 transition-opacity shrink-0">
-            <Wallet className="w-4 h-4 stroke-[2.2]" />
+          <div className="w-7 h-7 flex items-center justify-center text-accent group-hover:opacity-80 transition-opacity shrink-0">
+            <Wallet className="w-5 h-5 stroke-[1.8]" />
           </div>
           {!isCollapsed && (
-            <span className="font-bold text-[15px] tracking-tight text-slate-900 dark:text-white truncate whitespace-nowrap">
+            <span className="font-serif font-semibold text-lg text-ink truncate whitespace-nowrap">
               WealthTrack
             </span>
           )}
@@ -157,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={onCloseMobile}
-          className="lg:hidden w-7 h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white rounded-lg hover:bg-slate-200/60 dark:hover:bg-[#11192e] transition-colors cursor-pointer shrink-0"
+          className="lg:hidden w-7 h-7 flex items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/5 transition-colors cursor-pointer shrink-0"
           aria-label="Close sidebar"
         >
           <X className="w-4 h-4" />
@@ -168,7 +172,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden lg:flex w-7 h-7 items-center justify-center text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-200 rounded-lg hover:bg-slate-200/60 dark:hover:bg-[#11192e] transition-colors cursor-pointer shrink-0"
+            className="hidden lg:flex w-7 h-7 items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/5 transition-colors cursor-pointer shrink-0"
             title="Collapse sidebar"
           >
             <PanelLeftClose className="w-4 h-4" />
@@ -182,7 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-200 rounded-lg hover:bg-slate-200/60 dark:hover:bg-[#11192e] transition-colors cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/5 transition-colors cursor-pointer"
             title="Expand sidebar"
           >
             <PanelLeftOpen className="w-4 h-4" />
@@ -191,7 +195,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       {/* 2. UNIFIED NAVIGATION MENU */}
-      <div className="flex-1 overflow-y-auto px-3 py-3.5 space-y-1">
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
           const Icon = item.icon;
@@ -201,10 +205,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={item.id}
               type="button"
               onClick={() => handleSelectNav(item.id)}
-              className={`relative w-full flex items-center gap-3 px-3 py-2.5 text-xs rounded-xl transition-colors cursor-pointer group ${
+              className={`relative w-full flex items-center gap-3 px-3 py-2 text-[13px] rounded-control transition-colors cursor-pointer group ${
                 isActive
-                  ? 'text-slate-900 dark:text-white font-semibold'
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 hover:bg-slate-200/50 dark:hover:bg-[#0e1526]'
+                  ? 'text-ink font-semibold'
+                  : 'text-ink-soft hover:text-ink hover:bg-ink/5'
               } ${isCollapsed ? 'justify-center px-0 h-10 w-10 mx-auto' : ''}`}
               title={isCollapsed ? item.label : undefined}
             >
@@ -212,15 +216,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <motion.div
                   layoutId={`sidebar-solid-pill-${layoutScope}`}
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                  className="absolute inset-0 rounded-xl bg-white dark:bg-[#11192e] border border-slate-200/80 dark:border-[#243252] shadow-2xs pointer-events-none"
+                  className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent pointer-events-none"
                 />
               )}
 
               <Icon
                 className={`relative z-10 w-4 h-4 shrink-0 transition-colors ${
                   isActive
-                    ? 'text-indigo-600 dark:text-indigo-400 stroke-[2.2]'
-                    : 'text-slate-400 dark:text-zinc-500 group-hover:text-slate-700 dark:group-hover:text-zinc-300'
+                    ? 'text-accent stroke-[2]'
+                    : 'text-ink-soft group-hover:text-ink'
                 }`}
               />
 
@@ -231,10 +235,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </span>
                   {item.count !== null && (
                     <span
-                      className={`relative z-10 text-[11px] font-mono tabular-nums whitespace-nowrap shrink-0 ${
+                      className={`relative z-10 text-xs tabular-nums whitespace-nowrap shrink-0 ${
                         isActive
-                          ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
-                          : 'text-slate-400 dark:text-zinc-500 group-hover:text-slate-600 dark:group-hover:text-zinc-400'
+                          ? 'text-accent font-semibold'
+                          : 'text-ink-soft'
                       }`}
                     >
                       {item.count}
@@ -249,17 +253,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* 3. QUIET BOTTOM NET WORTH FOOTNOTE (Only when expanded) */}
       {!isCollapsed && (
-        <div className="px-4 py-3 border-t border-slate-200/70 dark:border-[#182238] shrink-0">
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 mb-1">
+        <div className="px-4 py-3 border-t border-rule shrink-0">
+          <div className="flex items-center justify-between text-xs text-ink-soft mb-1">
             <span className="font-medium">Total Net Worth</span>
             <button
               type="button"
               onClick={togglePrivacyMode}
-              className="text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 p-0.5 rounded transition-colors cursor-pointer"
+              className="text-ink-soft hover:text-ink p-0.5 rounded-control transition-colors cursor-pointer"
               title={isPrivacyMode ? 'Show values' : 'Hide values'}
             >
               {isPrivacyMode ? (
-                <EyeOff className="w-3.5 h-3.5 text-amber-500" />
+                <EyeOff className="w-3.5 h-3.5 text-warn" />
               ) : (
                 <Eye className="w-3.5 h-3.5" />
               )}
@@ -267,7 +271,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
 
           <div
-            className={`font-bold text-sm tracking-tight text-slate-900 dark:text-zinc-100 truncate tabular-nums font-mono ${
+            className={`font-serif font-semibold text-lg text-ink truncate lining-nums tabular-nums ${
               isPrivacyMode ? 'privacy-blur' : ''
             }`}
           >
@@ -275,7 +279,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
 
           <div
-            className={`text-[11px] text-slate-400 dark:text-zinc-500 truncate mt-0.5 tabular-nums font-mono ${
+            className={`text-xs text-ink-soft truncate mt-0.5 tabular-nums ${
               isPrivacyMode ? 'privacy-blur' : ''
             }`}
           >
@@ -286,13 +290,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* 4. USER PROFILE FOOTER */}
       <div
-        className={`border-t border-slate-200/70 dark:border-[#182238] shrink-0 ${
+        className={`border-t border-rule shrink-0 ${
           isCollapsed ? 'p-2.5 flex justify-center' : 'px-3.5 py-3'
         }`}
       >
         {isCollapsed ? (
           <div
-            className="w-8 h-8 rounded-xl bg-indigo-500/15 dark:bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center font-mono"
+            className="w-8 h-8 rounded-control bg-ink/10 text-ink font-semibold text-xs flex items-center justify-center"
             title={`${displayName}${user?.email ? ` (${user.email})` : ''}`}
           >
             {userInitials}
@@ -300,15 +304,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ) : (
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="w-8 h-8 rounded-xl bg-indigo-500/15 dark:bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0 font-mono">
+              <div className="w-8 h-8 rounded-control bg-ink/10 text-ink font-semibold text-xs flex items-center justify-center shrink-0">
                 {userInitials}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold text-slate-900 dark:text-white truncate leading-tight">
+                <div className="text-[13px] font-semibold text-ink truncate leading-tight">
                   {displayName}
                 </div>
                 {user?.email && (
-                  <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate leading-tight mt-0.5 font-mono">
+                  <div className="text-xs text-ink-soft truncate leading-tight mt-0.5">
                     {user.email}
                   </div>
                 )}
@@ -323,7 +327,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   lockApp();
                 }}
                 title="Lock App"
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue-600 dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-500/10 transition-colors cursor-pointer shrink-0"
+                className="w-7 h-7 rounded-control flex items-center justify-center text-ink-soft hover:text-ink hover:bg-ink/5 transition-colors cursor-pointer shrink-0"
               >
                 <Lock className="w-3.5 h-3.5" />
               </button>
@@ -331,7 +335,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={logout}
                 title="Sign Out"
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 dark:text-zinc-500 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
+                className="w-7 h-7 rounded-control flex items-center justify-center text-ink-soft hover:text-expense hover:bg-expense/10 transition-colors cursor-pointer shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
@@ -347,12 +351,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Desktop Fixed Left Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 transition-all duration-300 ease-in-out ${
-          isCollapsed ? 'w-18' : 'w-60'
+          isCollapsed ? 'w-18' : 'w-56'
         }`}
       >
         <div
           className="fixed inset-y-0 left-0 z-30 transition-all duration-300 ease-in-out"
-          style={{ width: isCollapsed ? '4.5rem' : '15rem' }}
+          style={{ width: isCollapsed ? '4.5rem' : '14rem' }}
         >
           {renderSidebarContent('desktop')}
         </div>

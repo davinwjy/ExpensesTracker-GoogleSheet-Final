@@ -179,23 +179,23 @@ export const GoogleSheetSetupModal: React.FC<GoogleSheetSetupModalProps> = ({ is
   return (
     <div 
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 animate-in fade-in duration-150"
     >
-      <div className="relative w-full max-w-xl bg-white dark:bg-[#12151d] border border-slate-200 dark:border-[#262c3a] rounded-2xl shadow-2xl overflow-hidden text-slate-900 dark:text-zinc-100">
+      <div className="relative w-full max-w-xl bg-sheet border border-rule rounded-panel overflow-hidden text-ink shadow-lg">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 dark:border-[#202532] bg-slate-50/80 dark:bg-[#0e1118]">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-rule bg-ink/[0.04]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+            <div className="w-10 h-10 rounded-panel bg-accent/15 border border-accent/30 flex items-center justify-center text-accent">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-zinc-100">Google Sheet Connection via Apps Script</h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">Save all inputs, updates & deletions directly to Google Sheets without complex OAuth</p>
+              <h3 className="font-serif text-lg font-semibold text-ink">Google Sheet Connection via Apps Script</h3>
+              <p className="text-xs text-ink-soft">Save all inputs, updates & deletions directly to Google Sheets without complex OAuth</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-zinc-100 hover:bg-slate-100 dark:hover:bg-[#1c212e] transition-colors cursor-pointer"
+            className="p-2 rounded-control text-ink-soft hover:text-ink hover:bg-ink/[0.06] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -204,30 +204,30 @@ export const GoogleSheetSetupModal: React.FC<GoogleSheetSetupModalProps> = ({ is
         {/* Content Body */}
         <div className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
           {/* Connection Status Banner */}
-          <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs ${
+          <div className={`p-4 rounded-panel border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
             isAppsScriptConnected 
-              ? 'bg-slate-50 border-slate-200 dark:bg-[#171b26] dark:border-[#2b3242]'
-              : 'bg-amber-50/80 border-amber-200 dark:bg-[#171b26] dark:border-amber-500/30'
+              ? 'bg-ink/[0.04] border-rule '
+              : 'bg-warn/80 border-rule '
           }`}>
             <div className="flex items-start gap-3">
               {isAppsScriptConnected ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 text-income shrink-0 mt-0.5" />
               ) : (
-                <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 text-warn shrink-0 mt-0.5" />
               )}
               <div className="text-xs space-y-1">
-                <p className="font-bold text-sm text-slate-900 dark:text-zinc-100">
+                <p className="font-semibold text-sm text-ink">
                   {isAppsScriptConnected ? 'Google Apps Script Connected & Active' : 'Apps Script Not Connected'}
                 </p>
-                <p className="text-slate-600 dark:text-zinc-400 font-mono break-all text-[11px] sm:text-xs">
+                <p className="text-ink-soft break-all text-xs sm:text-xs">
                   {isAppsScriptConnected
                     ? `Web App URL: ${appsScriptUrl.slice(0, 42)}...`
                     : 'Follow the 3 simple steps below to connect your Google Sheet via Apps Script.'}
                 </p>
                 {isAppsScriptConnected && user?.email && (
-                  <p className="text-[11px] text-slate-600 dark:text-zinc-300 font-medium pt-0.5 flex items-center gap-1">
-                    <span className="text-emerald-600 dark:text-emerald-400">✓</span>
-                    <span>Linked to account: <strong className="text-slate-900 dark:text-zinc-100">{user.email}</strong> (automatically synced)</span>
+                  <p className="text-xs text-ink-soft font-medium pt-0.5 flex items-center gap-1">
+                    <span className="text-income">✓</span>
+                    <span>Linked to account: <strong className="text-ink">{user.email}</strong> (automatically synced)</span>
                   </p>
                 )}
               </div>
@@ -236,7 +236,7 @@ export const GoogleSheetSetupModal: React.FC<GoogleSheetSetupModalProps> = ({ is
             {isAppsScriptConnected && (
               <button
                 onClick={handleDisconnect}
-                className="self-end sm:self-center px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-400 dark:border-rose-500/30 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                className="self-end sm:self-center px-3 py-1.5 rounded-control bg-expense/10 hover:bg-expense/10 text-expense border border-rule text-xs font-semibold transition-colors cursor-pointer shrink-0"
               >
                 Disconnect
               </button>
@@ -245,55 +245,55 @@ export const GoogleSheetSetupModal: React.FC<GoogleSheetSetupModalProps> = ({ is
 
           {/* Feedback message */}
           {statusMessage && (
-            <div className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
+            <div className={`p-3 rounded-control text-xs flex items-center gap-2 ${
               statusMessage.type === 'success'
-                ? 'bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-900 dark:text-emerald-300 font-medium'
+                ? 'bg-income/10 border border-rule text-income font-medium'
                 : statusMessage.type === 'error'
-                ? 'bg-rose-50 dark:bg-rose-500/10 border border-rose-300 dark:border-rose-500/30 text-rose-900 dark:text-rose-300 font-medium'
-                : 'bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-300 dark:border-indigo-500/30 text-indigo-900 dark:text-indigo-300 font-medium'
+                ? 'bg-expense/10 border border-rule text-expense font-medium'
+                : 'bg-accent/10 border border-accent/30 text-ink font-medium'
             }`}>
               <span>{statusMessage.text}</span>
             </div>
           )}
 
           {/* Step 1: Copy Apps Script Code */}
-          <div className="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-[#171b26] border border-slate-200 dark:border-[#202532]">
+          <div className="space-y-3 p-4 rounded-panel bg-ink/[0.04] border border-rule">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-zinc-100">
-                <span className="w-5 h-5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 text-xs flex items-center justify-center font-bold shrink-0">1</span>
+              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <span className="w-5 h-5 rounded-full bg-accent/15 text-accent text-xs flex items-center justify-center font-semibold shrink-0">1</span>
                 <span>Copy Google Apps Script Code</span>
               </div>
               <button
                 onClick={handleCopyCode}
-                className="py-1.5 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 dark:bg-[#1c212e] dark:hover:bg-[#232939] dark:text-zinc-200 dark:border-[#2b3242] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs shrink-0"
+                className="py-1.5 px-3 rounded-control bg-sheet hover:bg-ink/[0.06] text-ink border border-rule text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
-                {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />}
+                {isCopied ? <Check className="w-3.5 h-3.5 text-income" /> : <Copy className="w-3.5 h-3.5 text-ink" />}
                 <span>{isCopied ? 'Copied!' : 'Copy Script Code'}</span>
               </button>
             </div>
-            <p className="text-xs text-slate-600 dark:text-zinc-400">
+            <p className="text-xs text-ink-soft">
               Open your Google Sheet &rarr; Click <b>Extensions</b> &rarr; <b>Apps Script</b> &rarr; Delete any existing code and <b>Paste this code</b>.
             </p>
           </div>
 
           {/* Step 2: Deployment Instructions */}
-          <div className="space-y-2 p-4 rounded-xl bg-slate-50 dark:bg-[#171b26] border border-slate-200 dark:border-[#202532] text-xs">
-            <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-zinc-100 text-sm mb-1">
-              <span className="w-5 h-5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 text-xs flex items-center justify-center font-bold shrink-0">2</span>
+          <div className="space-y-2 p-4 rounded-panel bg-ink/[0.04] border border-rule text-xs">
+            <div className="flex items-center gap-2 font-semibold text-ink text-sm mb-1">
+              <span className="w-5 h-5 rounded-full bg-accent/15 text-accent text-xs flex items-center justify-center font-semibold shrink-0">2</span>
               <span>Deploy as Web App</span>
             </div>
-            <ol className="list-decimal list-inside space-y-1 text-slate-600 dark:text-zinc-400 pl-1">
+            <ol className="list-decimal list-inside space-y-1 text-ink-soft pl-1">
               <li>Click <b>Deploy &rarr; New deployment</b> in Apps Script.</li>
               <li>Select deployment type: <b>Web app</b>.</li>
-              <li>Set <i>Execute as</i>: <b>Me</b>, and <i>Who has access</i>: <b className="text-indigo-600 dark:text-indigo-400">Anyone</b>.</li>
+              <li>Set <i>Execute as</i>: <b>Me</b>, and <i>Who has access</i>: <b className="text-ink">Anyone</b>.</li>
               <li>Click <b>Deploy</b> and copy the <b>Web App URL</b>.</li>
             </ol>
           </div>
 
           {/* Step 3: Input Web App URL */}
-          <div className="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-[#171b26] border border-slate-200 dark:border-[#202532]">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-zinc-100">
-              <span className="w-5 h-5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 text-xs flex items-center justify-center font-bold shrink-0">3</span>
+          <div className="space-y-3 p-4 rounded-panel bg-ink/[0.04] border border-rule">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <span className="w-5 h-5 rounded-full bg-accent/15 text-accent text-xs flex items-center justify-center font-semibold shrink-0">3</span>
               <span>Enter Web App URL</span>
             </div>
 
@@ -303,12 +303,12 @@ export const GoogleSheetSetupModal: React.FC<GoogleSheetSetupModalProps> = ({ is
                 value={inputUrl}
                 onChange={(e) => setInputUrl(e.target.value)}
                 placeholder="https://script.google.com/macros/s/AKfycbx.../exec"
-                className="w-full px-3.5 py-2.5 bg-white dark:bg-[#090b10] border border-slate-300 dark:border-[#262c3a] rounded-xl text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono shadow-xs"
+                className="w-full px-3.5 py-2.5 bg-sheet border border-rule rounded-panel text-xs text-ink placeholder:text-ink-soft focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent "
               />
 
               {user?.email?.toLowerCase() === 'davinwijaya16@gmail.com' && (
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-zinc-300 font-medium pt-0.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <div className="flex items-center gap-1.5 text-xs text-ink-soft font-medium pt-0.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-income shrink-0" />
                   <span>Account davinwijaya16@gmail.com is linked to auto pre-filled Web App URL configuration.</span>
                 </div>
               )}
@@ -316,7 +316,7 @@ export const GoogleSheetSetupModal: React.FC<GoogleSheetSetupModalProps> = ({ is
               <button
                 onClick={handleSaveAndTest}
                 disabled={isTesting || !inputUrl.trim()}
-                className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                className="w-full py-2.5 px-4 rounded-panel bg-accent hover:opacity-90 text-on-accent font-semibold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {isTesting ? (
                   <>
@@ -334,27 +334,27 @@ export const GoogleSheetSetupModal: React.FC<GoogleSheetSetupModalProps> = ({ is
           </div>
 
           {/* Migration / Push Firebase Data to Google Sheet */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#171b26] border border-slate-200 dark:border-[#202532] space-y-2">
+          <div className="p-4 rounded-panel bg-ink/[0.04] border border-rule space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-zinc-100">Push Firebase / Local Data to Google Sheet</span>
-              <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono font-semibold">Auto Export</span>
+              <span className="text-xs font-semibold text-ink">Push Firebase / Local Data to Google Sheet</span>
+              <span className="text-xs text-ink font-semibold">Auto Export</span>
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-zinc-400">
+            <p className="text-xs text-ink-soft">
               Transfer or copy all existing transactions, accounts, investments & budgets from Firebase / local storage to your newly connected Google Sheet.
             </p>
             <button
               onClick={handlePushFirebaseData}
               disabled={isPushing || (!isAppsScriptConnected && !inputUrl.trim())}
-              className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-indigo-700 border border-slate-300 dark:bg-[#1c212e] dark:hover:bg-[#232939] dark:border-[#2b3242] dark:text-indigo-400 font-bold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+              className="w-full py-2.5 px-4 rounded-panel bg-sheet hover:bg-ink/[0.06] text-ink border border-rule font-semibold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {isPushing ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin text-indigo-600 dark:text-indigo-400" />
+                  <RefreshCw className="w-4 h-4 animate-spin text-ink" />
                   <span>Pushing Firebase Data to Google Sheet...</span>
                 </>
               ) : (
                 <>
-                  <Send className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <Send className="w-4 h-4 text-ink" />
                   <span>Push All Firebase Data to Google Sheet</span>
                 </>
               )}
@@ -363,14 +363,14 @@ export const GoogleSheetSetupModal: React.FC<GoogleSheetSetupModalProps> = ({ is
 
           {/* Manual Sync Trigger */}
           {isAppsScriptConnected && (
-            <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-[#202532]">
-              <span className="text-xs text-slate-500 dark:text-zinc-400">Apps Script Connection Active</span>
+            <div className="flex items-center justify-between pt-2 border-t border-rule">
+              <span className="text-xs text-ink-soft">Apps Script Connection Active</span>
               <button
                 onClick={handleManualSync}
                 disabled={isAppsScriptSyncing}
-                className="py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 dark:bg-[#1c212e] dark:hover:bg-[#232939] dark:text-zinc-200 dark:border-[#2b3242] text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                className="py-2 px-3 rounded-control bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isAppsScriptSyncing ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${isAppsScriptSyncing ? 'animate-spin text-ink ' : ''}`} />
                 <span>Sync Data Now</span>
               </button>
             </div>

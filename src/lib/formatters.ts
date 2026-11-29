@@ -114,37 +114,37 @@ export const INCOME_CATEGORIES = [
 
 export const CATEGORY_COLORS: Record<string, string> = {
   // Expense Categories
-  'Food & Dining': '#f97316', // orange
-  'Transportation': '#3b82f6', // blue
-  'Groceries': '#10b981', // emerald
-  'Bills & Utilities': '#eab308', // yellow
-  'Shopping': '#ec4899', // pink
-  'Entertainment': '#a855f7', // purple
-  'Health & Fitness': '#06b6d4', // cyan
-  'Education': '#154cc2', // deep navy blue
-  'Housing & Rent': '#64748b', // slate
-  'Personal Care': '#f43f5e', // rose
-  'Family & Kids': '#fb923c', // amber-orange
-  'Debt & Loans': '#ef4444', // red
-  'Other Expense': '#94a3b8', // slate
-  'Other': '#94a3b8',
+  'Food & Dining': '#c27c3e',
+  'Transportation': '#4f7cac',
+  'Groceries': '#5e8c61',
+  'Bills & Utilities': '#c9a227',
+  'Shopping': '#b5607a',
+  'Entertainment': '#7d6ba8',
+  'Health & Fitness': '#3e9099',
+  'Education': '#3d6a9e',
+  'Housing & Rent': '#7c8590',
+  'Personal Care': '#9c6b5a',
+  'Family & Kids': '#8fa14a',
+  'Debt & Loans': '#a8453c',
+  'Other Expense': '#9a9f94',
+  'Other': '#9a9f94',
 
   // Income Categories
-  'Salary / Wage': '#10b981', // emerald
-  'Salary / Gaji': '#10b981', // backward compatibility
-  'Bonus & Allowance': '#059669', // dark emerald
-  'Freelance & Side Gig': '#14b8a6', // teal
-  'Selling Items': '#f59e0b', // amber
-  'Selling Items / Jual Barang': '#f59e0b',
-  'Reimbursement': '#06b6d4', // cyan
-  'Debt Repayment': '#154cc2', // deep navy blue
-  'Investment Return / Dividends': '#0ea5e9', // sky
-  'Investment Return / Dividen': '#0ea5e9',
-  'Business Profit': '#3b82f6', // blue
-  'Rental & Passive Income': '#8b5cf6', // purple
-  'Gift & Grants': '#ec4899', // pink
-  'Cashback & Refunds': '#84cc16', // lime
-  'Other Income': '#34d399', // light green
+  'Salary / Wage': '#3e7a5a',
+  'Salary / Gaji': '#3e7a5a',
+  'Bonus & Allowance': '#2f6b4f',
+  'Freelance & Side Gig': '#3e9099',
+  'Selling Items': '#c9a227',
+  'Selling Items / Jual Barang': '#c9a227',
+  'Reimbursement': '#4f7cac',
+  'Debt Repayment': '#3d6a9e',
+  'Investment Return / Dividends': '#5b8db8',
+  'Investment Return / Dividen': '#5b8db8',
+  'Business Profit': '#6e8f3e',
+  'Rental & Passive Income': '#7d6ba8',
+  'Gift & Grants': '#b5607a',
+  'Cashback & Refunds': '#8fa14a',
+  'Other Income': '#6fa08a',
 };
 
 export const INVESTMENT_CATEGORY_DETAILS: Record<
@@ -154,32 +154,32 @@ export const INVESTMENT_CATEGORY_DETAILS: Record<
   'USD': {
     label: 'USD Holdings',
     currency: 'USD',
-    badgeColor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    iconBg: 'bg-emerald-500/20 text-emerald-400',
+    badgeColor: 'bg-income/10 text-income border-rule',
+    iconBg: 'bg-income/15 text-income',
   },
   'Bitcoin': {
     label: 'Bitcoin (Crypto)',
     currency: 'IDR',
-    badgeColor: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    iconBg: 'bg-amber-500/20 text-amber-400',
+    badgeColor: 'bg-warn/10 text-warn border-rule',
+    iconBg: 'bg-warn/15 text-warn',
   },
   'Saham': {
     label: 'Indonesian Stocks',
     currency: 'IDR',
-    badgeColor: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-    iconBg: 'bg-blue-500/20 text-blue-400',
+    badgeColor: 'bg-accent/10 text-accent border-rule',
+    iconBg: 'bg-accent/15 text-accent',
   },
   'RDPU': {
     label: 'Money Market Fund (RDPU)',
     currency: 'IDR',
-    badgeColor: 'bg-teal-500/10 text-teal-400 border-teal-500/20',
-    iconBg: 'bg-teal-500/20 text-teal-400',
+    badgeColor: 'bg-ink/5 text-ink-soft border-rule',
+    iconBg: 'bg-ink/10 text-ink-soft',
   },
   'ETF USA': {
     label: 'US ETF (S&P 500 / Tech)',
     currency: 'USD',
-    badgeColor: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-    iconBg: 'bg-purple-500/20 text-purple-400',
+    badgeColor: 'bg-ink/5 text-ink-soft border-rule',
+    iconBg: 'bg-ink/10 text-ink-soft',
   },
 };
 

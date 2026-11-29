@@ -1,106 +1,93 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  /* Remap indigo scale to pure Deep Navy / Royal Blue (0% purple/violet cast) */
-  --color-indigo-50: #eff6ff;
-  --color-indigo-100: #dbeafe;
-  --color-indigo-200: #bfdbfe;
-  --color-indigo-300: #7cb8ff;
-  --color-indigo-400: #3b93ff;
-  --color-indigo-500: #1d64e8;
-  --color-indigo-600: #154cc2;
-  --color-indigo-700: #113c9e;
-  --color-indigo-800: #0d2e7a;
-  --color-indigo-900: #092159;
-  --color-indigo-950: #051336;
+/* =============================================================
+   Desain "Buku Kas": token inti (lihat DESIGN.md)
+   Terang = bawaan, gelap = html.dark. Dipakai komponen lewat
+   utilitas bg-paper, bg-sheet, text-ink, text-ink-soft,
+   border-rule, text-accent, text-income, text-expense, text-warn.
+   ============================================================= */
+:root {
+  --paper: #f5f3ec;
+  --sheet: #fcfbf7;
+  --ink: #1f2a27;
+  --ink-soft: #667068;
+  --rule: #e1ddd0;
+  --accent: #274c77;
+  --income: #3e7a5a;
+  --expense: #a8453c;
+  --warn: #b7791f;
+  --on-accent: #fcfbf7;
+}
+
+html.dark {
+  --paper: #151714;
+  --sheet: #1d201c;
+  --ink: #ece8dc;
+  --ink-soft: #9a9f94;
+  --rule: #2e322b;
+  --accent: #8fb3d9;
+  --income: #79b592;
+  --expense: #d9847b;
+  --warn: #d9a94f;
+  --on-accent: #151714;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-warn: var(--warn);
+  --color-on-accent: var(--on-accent);
+
+  --font-sans: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+
+  --radius-control: 6px;
+  --radius-panel: 14px;
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
   html,
   body {
     overscroll-behavior-y: contain;
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Hanken Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     transition: background-color 0.15s ease, color 0.15s ease;
-    @apply bg-[#f2f6fc] text-slate-900 dark:bg-[#090b10] dark:text-zinc-100;
-    letter-spacing: -0.01em;
+    background-color: var(--paper);
+    color: var(--ink);
   }
-  
+
+  /* Angka tidak lagi bergaya terminal: pakai font UI dengan angka rata (tabular) */
   .font-mono,
   .tabular-nums {
-    font-family: 'JetBrains Mono', 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-variant-numeric: tabular-nums;
   }
-}
 
-/* Crisp Obsidian & Graphite Dark Surfaces (Balanced 60-30-10 Contrast, Zero Mono-Blue Wash) */
-.terminal-grid-border {
-  border-color: #202532;
-}
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--ink-soft);
+    opacity: 0.75;
+  }
 
-.terminal-surface {
-  background-color: #12151d;
-}
-
-.terminal-panel {
-  background-color: #171b26;
-}
-
-/* Harmonize Dark Surfaces Globally: Neutral Charcoal Canvas + Layered Graphite Cards */
-html.dark .dark\:bg-\[\#060913\],
-html.dark .dark\:bg-\[\#050c17\] {
-  background-color: #090b10 !important;
-}
-html.dark .dark\:bg-\[\#070b16\] {
-  background-color: #0c0e14 !important;
-}
-html.dark .dark\:bg-\[\#080d1a\] {
-  background-color: #0e1118 !important;
-}
-html.dark .dark\:bg-\[\#0b1020\],
-html.dark .dark\:bg-\[\#0c1222\],
-html.dark .dark\:bg-\[\#091528\] {
-  background-color: #12151d !important;
-}
-html.dark .dark\:bg-\[\#0f1629\],
-html.dark .dark\:bg-\[\#10172a\],
-html.dark .dark\:bg-\[\#141a27\] {
-  background-color: #171b26 !important;
-}
-html.dark .dark\:bg-\[\#11192e\],
-html.dark .dark\:bg-\[\#131d35\],
-html.dark .dark\:bg-\[\#141d33\],
-html.dark .dark\:bg-\[\#151e34\] {
-  background-color: #1c212e !important;
-}
-html.dark .dark\:bg-\[\#18233e\],
-html.dark .dark\:bg-\[\#1b2744\],
-html.dark .dark\:bg-\[\#142646\] {
-  background-color: #232939 !important;
-}
-html.dark .dark\:hover\:bg-\[\#17223d\]:hover,
-html.dark .dark\:hover\:bg-\[\#1a2645\]:hover,
-html.dark .dark\:hover\:bg-\[\#1a2336\]:hover {
-  background-color: #252b3b !important;
-}
-html.dark .dark\:border-\[\#182238\],
-html.dark .dark\:border-\[\#1b2540\],
-html.dark .dark\:border-\[\#1e2946\],
-html.dark .dark\:border-\[\#162c52\],
-html.dark .dark\:border-\[\#212a40\] {
-  border-color: #202532 !important;
-}
-html.dark .dark\:border-\[\#222f4d\],
-html.dark .dark\:border-\[\#243252\],
-html.dark .dark\:border-\[\#2a3b66\],
-html.dark .dark\:border-\[\#223c6b\] {
-  border-color: #2b3242 !important;
-}
-html.dark .dark\:hover\:border-\[\#2b3b63\]:hover {
-  border-color: #363f54 !important;
+  ::selection {
+    background-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
 }
 
 /* Privacy Mode CSS Filter Blur Utility */
@@ -112,39 +99,23 @@ html.dark .dark\:hover\:border-\[\#2b3b63\]:hover {
   transition: filter 0.2s ease-in-out, opacity 0.2s ease-in-out;
 }
 
-/* Custom smooth dark scrollbar */
+/* Scrollbar tipis, mengikuti tema */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #090b10;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #232938;
-  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #323a4f;
-}
-
-/* Light mode scrollbar */
-html.light ::-webkit-scrollbar-track,
-html[data-theme="light"] ::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-
-html.light ::-webkit-scrollbar-thumb,
-html[data-theme="light"] ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-}
-
-html.light ::-webkit-scrollbar-thumb:hover,
-html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
 }
 
 /* Hide spin buttons on number inputs */
@@ -157,373 +128,52 @@ input[type=number] {
   -moz-appearance: textfield;
 }
 
-/* -------------------------------------------------------------
-   LIGHT MODE DESIGN SYSTEM OVERRIDES
-   Transforms all views into a clean, modern, high-contrast light theme
-   ------------------------------------------------------------- */
-
-html.light body,
-html[data-theme="light"] body {
-  background-color: #f8fafc;
-  color: #0f172a;
-}
-
-/* App background */
-html.light .bg-\[\#0a0e17\],
-html[data-theme="light"] .bg-\[\#0a0e17\] {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
-
-/* Sidebar background */
-html.light .bg-\[\#0d121d\],
-html[data-theme="light"] .bg-\[\#0d121d\] {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #e2e8f0 !important;
-}
-
-/* ELIMINATE DARK GRADIENTS ON CARDS IN LIGHT MODE */
-/* Fixes Total Networth, List Accounts, Total Portfolio Value, Admin Console */
-html.light [class*="from-slate-900"],
-html.light [class*="from-slate-950"],
-html.light [class*="to-slate-950"],
-html.light [class*="to-slate-900"],
-html.light [class*="to-[#0e1726]"],
-html[data-theme="light"] [class*="from-slate-900"],
-html[data-theme="light"] [class*="from-slate-950"],
-html[data-theme="light"] [class*="to-slate-950"],
-html[data-theme="light"] [class*="to-slate-900"],
-html[data-theme="light"] [class*="to-[#0e1726]"] {
-  background-image: none !important;
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06) !important;
-}
-
-/* Allow progress bars & accent badges to preserve their rich gradients */
-html.light [class*="from-emerald-500"],
-html.light [class*="from-indigo-500"],
-html.light [class*="from-blue-500"],
-html.light [class*="from-rose-500"],
-html.light [class*="from-amber-500"],
-html[data-theme="light"] [class*="from-emerald-500"],
-html[data-theme="light"] [class*="from-indigo-500"],
-html[data-theme="light"] [class*="from-blue-500"],
-html[data-theme="light"] [class*="from-rose-500"],
-html[data-theme="light"] [class*="from-amber-500"] {
-  background-image: revert !important;
-}
-
-/* Main card containers */
-html.light .bg-slate-900,
-html.light .bg-slate-900\/95,
-html.light .bg-slate-900\/90,
-html.light .bg-slate-900\/80,
-html.light .bg-slate-900\/70,
-html.light .bg-slate-900\/60,
-html.light .bg-slate-900\/50,
-html[data-theme="light"] .bg-slate-900,
-html[data-theme="light"] .bg-slate-900\/95,
-html[data-theme="light"] .bg-slate-900\/90,
-html[data-theme="light"] .bg-slate-900\/80 {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05);
-}
-
-/* Sub-panels, inputs, and deep backgrounds */
-html.light .bg-slate-950,
-html.light .bg-slate-950\/90,
-html.light .bg-slate-950\/80,
-html.light .bg-slate-950\/70,
-html.light .bg-slate-950\/60,
-html.light .bg-slate-950\/40,
-html[data-theme="light"] .bg-slate-950,
-html[data-theme="light"] .bg-slate-950\/90,
-html[data-theme="light"] .bg-slate-950\/80,
-html[data-theme="light"] .bg-slate-950\/70 {
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-}
-
-/* Secondary interactive panels & tags (except buttons) */
-html.light div.bg-slate-800,
-html.light div.bg-slate-800\/90,
-html.light div.bg-slate-800\/80,
-html.light div.bg-slate-800\/60,
-html.light div.bg-slate-800\/40,
-html.light span.bg-slate-800,
-html.light span.bg-slate-800\/80,
-html[data-theme="light"] div.bg-slate-800,
-html[data-theme="light"] span.bg-slate-800 {
-  background-color: #f1f5f9 !important;
-  border-color: #e2e8f0 !important;
-  color: #1e293b !important;
-}
-
-/* Header blur */
-html.light header,
-html[data-theme="light"] header {
-  background-color: rgba(255, 255, 255, 0.9) !important;
-  border-color: #e2e8f0 !important;
-}
-
-/* Borders */
-html.light .border-slate-800,
-html.light .border-slate-800\/80,
-html.light .border-slate-800\/90,
-html.light .border-slate-800\/70,
-html.light .border-slate-800\/60,
-html.light .border-slate-800\/50,
-html.light .border-slate-800\/40,
-html.light .border-slate-700,
-html.light .border-slate-700\/80,
-html.light .border-slate-700\/60,
-html[data-theme="light"] .border-slate-800,
-html[data-theme="light"] .border-slate-700 {
-  border-color: #e2e8f0 !important;
-}
-
-/* -------------------------------------------------------------
-   BUTTON VISIBILITY & CONTRAST RULES
-   Ensures all buttons are crisp, high-contrast, and easy to read
-   ------------------------------------------------------------- */
-
-/* 1. Primary Colored Buttons (Indigo, Blue, Rose, Emerald dark) MUST KEEP WHITE TEXT */
-html.light .bg-indigo-600,
-html.light .bg-indigo-700,
-html.light .bg-blue-600,
-html.light .bg-blue-700,
-html.light .bg-rose-600,
-html.light .bg-rose-700,
-html.light .bg-purple-600,
-html.light .bg-emerald-600,
-html.light .bg-emerald-700,
-html.light button.bg-indigo-600,
-html.light button.bg-blue-600,
-html.light button.bg-rose-600,
-html.light button.bg-emerald-600,
-html[data-theme="light"] .bg-indigo-600,
-html[data-theme="light"] .bg-blue-600,
-html[data-theme="light"] .bg-rose-600,
-html[data-theme="light"] .bg-emerald-600 {
-  color: #ffffff !important;
-}
-
-html.light .bg-indigo-600 *,
-html.light .bg-indigo-700 *,
-html.light .bg-blue-600 *,
-html.light .bg-blue-700 *,
-html.light .bg-rose-600 *,
-html.light .bg-rose-700 *,
-html.light .bg-purple-600 *,
-html.light .bg-emerald-600 *,
-html.light .bg-emerald-700 *,
-html.light button.bg-indigo-600 *,
-html.light button.bg-blue-600 *,
-html.light button.bg-rose-600 *,
-html.light button.bg-emerald-600 *,
-html[data-theme="light"] button.bg-indigo-600 *,
-html[data-theme="light"] button.bg-blue-600 *,
-html[data-theme="light"] button.bg-rose-600 *,
-html[data-theme="light"] button.bg-emerald-600 * {
-  color: #ffffff !important;
-}
-
-/* 2. Emerald / Green Action Buttons MUST HAVE CRISP DEEP TEXT */
-html.light .bg-emerald-500,
-html.light .bg-emerald-400,
-html.light button.bg-emerald-500,
-html.light button.bg-emerald-400,
-html[data-theme="light"] .bg-emerald-500,
-html[data-theme="light"] button.bg-emerald-500 {
-  background-color: #10b981 !important;
-  color: #022c22 !important;
-}
-
-html.light .bg-emerald-500 *,
-html.light .bg-emerald-400 *,
-html.light button.bg-emerald-500 *,
-html.light button.bg-emerald-400 *,
-html[data-theme="light"] button.bg-emerald-500 * {
-  color: #022c22 !important;
-}
-
-/* 3. Secondary & Neutral Buttons (Slate 800 / Slate 900) in Light Mode */
-html.light button.bg-slate-800,
-html.light button.bg-slate-800\/70,
-html.light button.bg-slate-800\/80,
-html.light button.bg-slate-800\/90,
-html.light button.bg-slate-900,
-html.light button.bg-slate-950,
-html[data-theme="light"] button.bg-slate-800,
-html[data-theme="light"] button.bg-slate-800\/70,
-html[data-theme="light"] button.bg-slate-900 {
-  background-color: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-}
-
-html.light button.bg-slate-800:hover,
-html.light button.bg-slate-800\/70:hover,
-html.light button.bg-slate-900:hover,
-html.light button.bg-slate-950:hover,
-html[data-theme="light"] button.bg-slate-800:hover,
-html[data-theme="light"] button.bg-slate-900:hover {
-  background-color: #e2e8f0 !important;
-  border-color: #94a3b8 !important;
-  color: #020617 !important;
-}
-
-/* 4. Secondary button text inside slate buttons */
-html.light button.bg-slate-800 span,
-html.light button.bg-slate-800\/70 span,
-html.light button.bg-slate-900 span,
-html[data-theme="light"] button.bg-slate-800 span {
-  color: #1e293b !important;
-}
-
-/* 5. Sub-tabs & filter buttons in light mode */
-html.light button.text-slate-400:hover,
-html.light button.text-slate-300:hover {
-  color: #0f172a !important;
-}
-
-/* Text colors (Carefully excluding colored buttons) */
-html.light :not(button.bg-indigo-600):not(button.bg-blue-600):not(button.bg-rose-600):not(button.bg-purple-600):not(button.bg-emerald-600):not(.bg-indigo-600):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-emerald-600).text-white,
-html.light :not(button.bg-indigo-600):not(button.bg-blue-600):not(button.bg-rose-600):not(button.bg-purple-600):not(button.bg-emerald-600):not(.bg-indigo-600):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-emerald-600).text-slate-100,
-html.light :not(button.bg-indigo-600):not(button.bg-blue-600):not(button.bg-rose-600):not(button.bg-purple-600):not(button.bg-emerald-600):not(.bg-indigo-600):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-emerald-600).text-slate-200,
-html[data-theme="light"] :not(button.bg-indigo-600):not(button.bg-blue-600):not(button.bg-rose-600):not(button.bg-purple-600):not(button.bg-emerald-600):not(.bg-indigo-600):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-emerald-600).text-white,
-html[data-theme="light"] :not(button.bg-indigo-600):not(button.bg-blue-600):not(button.bg-rose-600):not(button.bg-purple-600):not(button.bg-emerald-600):not(.bg-indigo-600):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-emerald-600).text-slate-100,
-html[data-theme="light"] :not(button.bg-indigo-600):not(button.bg-blue-600):not(button.bg-rose-600):not(button.bg-purple-600):not(button.bg-emerald-600):not(.bg-indigo-600):not(.bg-blue-600):not(.bg-rose-600):not(.bg-purple-600):not(.bg-emerald-600).text-slate-200 {
-  color: #0f172a !important;
-}
-
-html.light .text-slate-300,
-html[data-theme="light"] .text-slate-300 {
-  color: #334155 !important;
-}
-
-html.light .text-slate-400,
-html[data-theme="light"] .text-slate-400 {
-  color: #64748b !important;
-}
-
-html.light .text-slate-500,
-html[data-theme="light"] .text-slate-500 {
-  color: #64748b !important;
-}
-
-/* Hover states */
-html.light .hover\:bg-slate-800:hover,
-html.light .hover\:bg-slate-800\/80:hover,
-html.light .hover\:bg-slate-800\/60:hover,
-html.light .hover\:bg-slate-800\/40:hover,
-html[data-theme="light"] .hover\:bg-slate-800:hover {
-  background-color: #e2e8f0 !important;
-}
-
-html.light .hover\:bg-slate-900:hover,
-html[data-theme="light"] .hover\:bg-slate-900:hover {
-  background-color: #f1f5f9 !important;
-}
-
-/* Form inputs */
-html.light input:not([type="checkbox"]):not([type="radio"]),
-html.light select,
-html.light textarea,
-html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
-html[data-theme="light"] select,
-html[data-theme="light"] textarea {
-  background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
-}
-
-html.light input::placeholder,
-html.light textarea::placeholder,
-html[data-theme="light"] input::placeholder,
-html[data-theme="light"] textarea::placeholder {
-  color: #94a3b8 !important;
-}
-
-/* Dark mode browser autofill consistency */
-html.dark input:-webkit-autofill,
-html.dark input:-webkit-autofill:hover,
-html.dark input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #f4f4f5 !important;
-  -webkit-box-shadow: 0 0 0px 1000px #121620 inset !important;
+/* Isi otomatis browser mengikuti warna tema */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink) !important;
+  -webkit-box-shadow: 0 0 0px 1000px var(--sheet) inset !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* Mobile & tablet bottom dock in light mode */
-html.light .md\:hidden.fixed.bottom-0,
-html.light .lg\:hidden.fixed.bottom-0,
-html[data-theme="light"] .md\:hidden.fixed.bottom-0,
-html[data-theme="light"] .lg\:hidden.fixed.bottom-0 {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+/* Latar belakang modal: lebih ringan di mode terang */
+html:not(.dark) .fixed.inset-0.bg-black\/60,
+html:not(.dark) .fixed.inset-0.bg-black\/75 {
+  background-color: rgba(31, 42, 39, 0.4);
 }
 
-/* Modals backdrop */
-html.light .fixed.inset-0.bg-black\/75,
-html.light .fixed.inset-0.bg-black\/60,
-html[data-theme="light"] .fixed.inset-0.bg-black\/75 {
-  background-color: rgba(15, 23, 42, 0.45) !important;
-  backdrop-filter: blur(4px);
-}
+/* Layar PIN: mengikuti token tema (bisa ditimpa utilitas Tailwind) */
+@layer components {
+  .pin-modal-card {
+    background-color: var(--sheet);
+    border-color: var(--rule);
+    color: var(--ink);
+  }
 
-/* High-contrast PIN Keypad & Modal guarantees for Dark & Light Mode */
-.pin-modal-card {
-  background-color: #12151d !important;
-  border-color: #272d3d !important;
-  color: #ffffff !important;
-}
+  .pin-modal-title {
+    color: var(--ink);
+  }
 
-.pin-modal-title {
-  color: #ffffff !important;
-}
+  .pin-key-btn {
+    background-color: var(--sheet);
+    border-color: var(--rule);
+    color: var(--ink);
+  }
 
-.pin-key-btn {
-  background-color: #1d2230 !important;
-  border-color: #2e364a !important;
-  color: #ffffff !important;
-}
+  .pin-key-btn:hover {
+    background-color: color-mix(in srgb, var(--ink) 6%, var(--sheet));
+    border-color: var(--accent);
+  }
 
-.pin-key-btn:hover {
-  background-color: #262d3f !important;
-  border-color: #3b82f6 !important;
-  color: #ffffff !important;
-}
+  .pin-key-action-btn {
+    background-color: transparent;
+    border-color: var(--rule);
+    color: var(--ink-soft);
+  }
 
-.pin-key-btn span,
-.pin-key-btn svg {
-  color: #ffffff !important;
+  .pin-key-action-btn:hover {
+    background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
+  }
 }
-
-.pin-key-action-btn {
-  background-color: #151923 !important;
-  border-color: #252b3b !important;
-  color: #cbd5e1 !important;
-}
-
-.pin-key-action-btn:hover {
-  background-color: #1f2534 !important;
-  color: #ffffff !important;
-}
-
-.pin-key-action-btn svg {
-  color: currentColor !important;
-}
-
-/* Preserve white icon on Mobile Bottom Nav gradient action orb in Light Mode */
-html.light .mobile-fab-white,
-html.light .mobile-fab-white svg,
-html[data-theme="light"] .mobile-fab-white,
-html[data-theme="light"] .mobile-fab-white svg {
-  color: #ffffff !important;
-}
-

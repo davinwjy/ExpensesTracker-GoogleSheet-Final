@@ -270,19 +270,19 @@ export const ExpensesView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-3 sm:space-y-3.5 animate-in fade-in pb-12 min-w-0">
+    <div className="space-y-5 animate-in fade-in pb-12 min-w-0">
       {/* Header & Main CTAs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-100">
+            <h2 className="sr-only">
               Transactions
             </h2>
-            <span className="text-xs text-slate-400 dark:text-zinc-500">
-              · {filteredTransactions.length} entries
+            <span className="text-[13px] text-ink-soft">
+              {filteredTransactions.length} entries
             </span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-zinc-400">
+          <p className="sr-only">
             Income, expenses, and liquidity movements
           </p>
         </div>
@@ -292,9 +292,9 @@ export const ExpensesView: React.FC = () => {
             onClick={() => {
               setIsCategoryModalOpen(true);
             }}
-            className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#11192e] hover:bg-slate-50 dark:hover:bg-[#17223d] text-slate-700 dark:text-zinc-200 text-xs font-medium border border-slate-200 dark:border-[#222f4d] transition-colors cursor-pointer"
+            className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-control text-ink-soft hover:text-ink hover:bg-ink/5 text-[13px] font-medium border border-rule transition-colors cursor-pointer"
           >
-            <Tag className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+            <Tag className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Add Category</span>
           </button>
 
@@ -304,7 +304,7 @@ export const ExpensesView: React.FC = () => {
               setTransactionInitialType('expense');
               setIsAddExpenseOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition-colors cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-control bg-accent hover:opacity-90 text-on-accent text-[13px] font-medium transition-opacity cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Add Expense</span>
@@ -316,7 +316,7 @@ export const ExpensesView: React.FC = () => {
               setTransactionInitialType('income');
               setIsAddExpenseOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-control text-ink hover:bg-ink/5 text-[13px] font-medium border border-rule transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Add Income</span>
@@ -325,22 +325,22 @@ export const ExpensesView: React.FC = () => {
       </div>
 
       {/* FILTER & CONTROL PANEL */}
-      <div className="p-2.5 sm:p-3.5 rounded-xl bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] space-y-2.5 shadow-sm min-w-0">
+      <div className="pb-5 border-b border-rule space-y-3 min-w-0">
         {/* Search & Dropdown Primary Filters */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 min-w-0">
           <div className="relative col-span-2 sm:col-span-1 min-w-0">
-            <Search className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-ink-soft absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search memo or notes..."
-              className="w-full bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none"
+              className="w-full bg-sheet border border-rule focus:border-accent rounded-control pl-8 pr-7 py-2 text-[13px] text-ink placeholder:text-ink-soft focus:outline-none"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-white cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-soft hover:text-ink cursor-pointer"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -351,7 +351,7 @@ export const ExpensesView: React.FC = () => {
             <select
               value={selectedAccountFilter}
               onChange={(e) => setSelectedAccountFilter(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2 py-1.5 text-xs text-slate-800 dark:text-zinc-200 focus:outline-none cursor-pointer"
+              className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
             >
               <option value="all">All Accounts</option>
               {accounts.map((acc) => (
@@ -369,7 +369,7 @@ export const ExpensesView: React.FC = () => {
                 setSelectedTypeFilter(e.target.value);
                 setSelectedCategoryFilter('all');
               }}
-              className="w-full bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2 py-1.5 text-xs text-slate-800 dark:text-zinc-200 focus:outline-none cursor-pointer"
+              className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
             >
               <option value="all">All Types</option>
               <option value="expense">Expenses (-)</option>
@@ -384,7 +384,7 @@ export const ExpensesView: React.FC = () => {
             <select
               value={selectedCategoryFilter}
               onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2 py-1.5 text-xs text-slate-800 dark:text-zinc-200 focus:outline-none cursor-pointer"
+              className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
             >
               <option value="all">
                 {selectedTypeFilter === 'income'
@@ -395,7 +395,7 @@ export const ExpensesView: React.FC = () => {
               </option>
               {availableCategories.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat.toUpperCase()}
+                  {cat}
                 </option>
               ))}
             </select>
@@ -403,56 +403,56 @@ export const ExpensesView: React.FC = () => {
         </div>
 
         {/* Date, Month & Year Filters */}
-        <div className="pt-2 border-t border-slate-200 dark:border-[#1b2540] space-y-2 min-w-0">
+        <div className="space-y-2 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
             {/* Quick Period Presets */}
             <div className="flex flex-wrap items-center gap-1 min-w-0">
-              <span className="text-[10px] text-slate-500 dark:text-zinc-500 mr-0.5 flex items-center gap-1 shrink-0 uppercase font-mono">
-                <Calendar className="w-3 h-3 text-indigo-500 dark:text-indigo-400" />
+              <span className="mr-0.5 flex items-center gap-1 shrink-0 text-ink-soft">
+                <Calendar className="w-3.5 h-3.5" />
               </span>
               <button
                 type="button"
                 onClick={() => applyPreset('all')}
-                className={`px-2 py-0.5 rounded text-[10px] sm:text-[11px] transition-colors shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-control text-[13px] transition-colors shrink-0 cursor-pointer ${
                   datePreset === 'all' && selectedYear === 'all' && selectedMonth === 'all' && !selectedDate
-                    ? 'bg-indigo-600 text-white font-bold'
-                    : 'bg-slate-100 dark:bg-[#0f1629] text-slate-700 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 border border-slate-200 dark:border-[#1e2946]'
+                    ? 'bg-ink/10 text-ink font-semibold'
+                    : 'text-ink-soft hover:text-ink hover:bg-ink/5'
                 }`}
               >
-                ALL TIME
+                All time
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset('today')}
-                className={`px-2 py-0.5 rounded text-[10px] sm:text-[11px] transition-colors shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-control text-[13px] transition-colors shrink-0 cursor-pointer ${
                   datePreset === 'today' || (selectedDate && selectedDate === getTodayStr())
-                    ? 'bg-indigo-600 text-white font-bold'
-                    : 'bg-slate-100 dark:bg-[#0f1629] text-slate-700 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 border border-slate-200 dark:border-[#1e2946]'
+                    ? 'bg-ink/10 text-ink font-semibold'
+                    : 'text-ink-soft hover:text-ink hover:bg-ink/5'
                 }`}
               >
-                TODAY
+                Today
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset('this_month')}
-                className={`px-2 py-0.5 rounded text-[10px] sm:text-[11px] transition-colors shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-control text-[13px] transition-colors shrink-0 cursor-pointer ${
                   datePreset === 'this_month'
-                    ? 'bg-indigo-600 text-white font-bold'
-                    : 'bg-slate-100 dark:bg-[#0f1629] text-slate-700 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 border border-slate-200 dark:border-[#1e2946]'
+                    ? 'bg-ink/10 text-ink font-semibold'
+                    : 'text-ink-soft hover:text-ink hover:bg-ink/5'
                 }`}
               >
-                THIS MONTH
+                This month
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset('this_year')}
-                className={`px-2 py-0.5 rounded text-[10px] sm:text-[11px] transition-colors shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-control text-[13px] transition-colors shrink-0 cursor-pointer ${
                   datePreset === 'this_year'
-                    ? 'bg-indigo-600 text-white font-bold'
-                    : 'bg-slate-100 dark:bg-[#0f1629] text-slate-700 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 border border-slate-200 dark:border-[#1e2946]'
+                    ? 'bg-ink/10 text-ink font-semibold'
+                    : 'text-ink-soft hover:text-ink hover:bg-ink/5'
                 }`}
               >
-                THIS YEAR
+                This year
               </button>
             </div>
 
@@ -461,10 +461,10 @@ export const ExpensesView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="text-[10px] sm:text-[11px] text-rose-500 dark:text-rose-400 hover:underline font-medium flex items-center gap-0.5 cursor-pointer shrink-0"
+                className="text-[13px] text-ink-soft hover:text-ink hover:underline font-medium flex items-center gap-0.5 cursor-pointer shrink-0"
               >
                 <X className="w-3 h-3" />
-                <span>RESET</span>
+                <span>Reset</span>
               </button>
             )}
           </div>
@@ -476,9 +476,9 @@ export const ExpensesView: React.FC = () => {
                 aria-label="Filter by Year"
                 value={selectedYear}
                 onChange={(e) => handleYearChange(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2 py-1 text-xs text-slate-800 dark:text-zinc-200 focus:outline-none cursor-pointer"
+                className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
               >
-                <option value="all">ALL YEARS</option>
+                <option value="all">All years</option>
                 {availableYears.map((yr) => (
                   <option key={yr} value={yr}>
                     {yr}
@@ -492,12 +492,12 @@ export const ExpensesView: React.FC = () => {
                 aria-label="Filter by Month"
                 value={selectedMonth}
                 onChange={(e) => handleMonthChange(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2 py-1 text-xs text-slate-800 dark:text-zinc-200 focus:outline-none cursor-pointer"
+                className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
               >
-                <option value="all">ALL MONTHS</option>
+                <option value="all">All months</option>
                 {MONTH_OPTIONS.map((m) => (
                   <option key={m.value} value={m.value}>
-                    {m.label.toUpperCase()} ({m.value})
+                    {m.label}
                   </option>
                 ))}
               </select>
@@ -509,7 +509,7 @@ export const ExpensesView: React.FC = () => {
                 type="date"
                 value={selectedDate}
                 onChange={(e) => handleDateChange(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-[#0f1629] border border-slate-200 dark:border-[#1e2946] focus:border-indigo-500 rounded-lg px-2 py-1 text-xs text-slate-800 dark:text-zinc-200 focus:outline-none cursor-pointer"
+                className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
               />
               {selectedDate && (
                 <button
@@ -518,7 +518,7 @@ export const ExpensesView: React.FC = () => {
                     setSelectedDate('');
                     setDatePreset('custom');
                   }}
-                  className="p-1 text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 rounded cursor-pointer shrink-0"
+                  className="p-1 text-ink-soft hover:text-ink hover:bg-ink/5 rounded-control cursor-pointer shrink-0"
                   title="Clear specific date"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -529,29 +529,29 @@ export const ExpensesView: React.FC = () => {
         </div>
 
         {/* Filtered Summary Figures (Compact Strip) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#1b2540] text-xs min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 text-[13px] min-w-0">
           <div className={`grid ${totalFilteredIncome > 0 ? 'grid-cols-3' : 'grid-cols-2'} sm:flex sm:flex-wrap items-center gap-2 sm:gap-4 min-w-0`}>
             <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] text-slate-500 dark:text-zinc-500 uppercase block sm:inline sm:mr-1.5">Expenses</span>
-              <span className={`text-[11px] sm:text-xs font-bold text-rose-600 dark:text-rose-400 tabular-nums truncate block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Expenses</span>
+              <span className={`text-[13px] font-semibold text-expense tabular-nums truncate block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                 {formatIdr(totalFilteredExpense)}
               </span>
             </div>
 
             {totalFilteredIncome > 0 && (
               <div className="min-w-0">
-                <span className="text-[9px] sm:text-[10px] text-slate-500 dark:text-zinc-500 uppercase block sm:inline sm:mr-1.5">Inflows</span>
-                <span className={`text-[11px] sm:text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums truncate block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Inflows</span>
+                <span className={`text-[13px] font-semibold text-income tabular-nums truncate block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                   {formatIdr(totalFilteredIncome)}
                 </span>
               </div>
             )}
 
             <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] text-slate-500 dark:text-zinc-500 uppercase block sm:inline sm:mr-1.5">Net Flow</span>
+              <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Net Flow</span>
               <span
-                className={`text-[11px] sm:text-xs font-bold tabular-nums truncate block sm:inline ${
-                  netCashFlow >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                className={`text-[13px] font-semibold tabular-nums truncate block sm:inline ${
+                  netCashFlow === 0 ? 'text-ink-soft' : netCashFlow > 0 ? 'text-income' : 'text-expense'
                 } ${isPrivacyMode ? 'privacy-blur' : ''}`}
               >
                 {netCashFlow >= 0 ? '+' : ''}
@@ -560,27 +560,27 @@ export const ExpensesView: React.FC = () => {
             </div>
           </div>
 
-          <div className="text-[10px] text-slate-500 dark:text-zinc-500 shrink-0">
-            <strong className="text-slate-900 dark:text-zinc-200 tabular-nums">{filteredTransactions.length}</strong> /{' '}
-            <strong className="text-slate-900 dark:text-zinc-200 tabular-nums">{transactions.length}</strong> entries
+          <div className="text-xs text-ink-soft shrink-0">
+            <strong className="text-ink tabular-nums">{filteredTransactions.length}</strong> /{' '}
+            <strong className="text-ink tabular-nums">{transactions.length}</strong> entries
           </div>
         </div>
       </div>
 
       {/* TRANSACTIONS LIST (MOBILE CARDS + DESKTOP TABLE) */}
-      <div className="rounded-xl bg-white dark:bg-[#0b1020] border border-slate-200 dark:border-[#1b2540] shadow-sm overflow-hidden min-w-0">
+      <div className="min-w-0">
         {filteredTransactions.length === 0 ? (
-          <div className="p-8 text-center font-mono">
-            <Receipt className="w-7 h-7 text-slate-400 dark:text-zinc-600 mx-auto mb-1.5" />
-            <p className="text-xs font-bold text-slate-800 dark:text-zinc-300">No transactions found</p>
-            <p className="text-[10px] text-slate-500 dark:text-zinc-500 mt-0.5">
+          <div className="p-10 text-center">
+            <Receipt className="w-7 h-7 text-ink-soft mx-auto mb-2" />
+            <p className="text-sm font-semibold text-ink">No transactions found</p>
+            <p className="text-xs text-ink-soft mt-1">
               Adjust your search keywords, category, or date range filter.
             </p>
           </div>
         ) : (
           <>
             {/* MOBILE CARD STACK (< 768px) */}
-            <div className="md:hidden divide-y divide-slate-100 dark:divide-[#162038]">
+            <div className="md:hidden divide-y divide-rule">
               {filteredTransactions.map((tx) => {
                 const sourceAcc = accounts.find((a) => a.id === tx.accountId);
                 const destAcc = accounts.find((a) => a.id === tx.toAccountId);
@@ -597,78 +597,76 @@ export const ExpensesView: React.FC = () => {
                 return (
                   <div
                     key={tx.id}
-                    className="p-2.5 sm:p-3 space-y-1 hover:bg-slate-50 dark:hover:bg-[#0f1629] transition-colors min-w-0"
+                    className="py-3 px-1 space-y-1 hover:bg-ink/[0.03] transition-colors min-w-0"
                   >
                     {/* Top Row: Description + Type Badge & Amount */}
                     <div className="flex items-start justify-between gap-2 min-w-0">
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-semibold text-slate-900 dark:text-zinc-100 truncate">
+                          <span className="text-sm font-medium text-ink truncate">
                             {description}
                           </span>
 
                           {lockStatus.isBillPayment ? (
-                            <span className="text-[9px] font-mono font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1 py-0.2 rounded border border-amber-500/20">
-                              BILL PAY
+                            <span className="text-xs font-medium text-warn bg-warn/10 px-1.5 py-0.5 rounded-control">
+                              Bill pay
                             </span>
                           ) : lockStatus.isAdminFee ? (
-                            <span className="text-[9px] font-mono font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-1 py-0.2 rounded border border-indigo-500/20">
-                              ADMIN FEE
+                            <span className="text-xs font-medium text-ink-soft bg-ink/5 px-1.5 py-0.5 rounded-control">
+                              Admin fee
                             </span>
                           ) : tx.type === 'cc_debt' ||
                             (tx.type === 'expense' &&
                               sourceAcc &&
                               (sourceAcc.type === 'credit_card' || sourceAcc.type === 'paylater')) ? (
-                            <span className="text-[9px] font-mono font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1 py-0.2 rounded border border-amber-500/20">
-                              CC DEBT
+                            <span className="text-xs font-medium text-warn bg-warn/10 px-1.5 py-0.5 rounded-control">
+                              CC debt
                             </span>
                           ) : (
                             <span
-                              className={`text-[9px] font-mono font-semibold px-1 py-0.2 rounded ${
+                              className={`text-xs font-medium px-1.5 py-0.5 rounded-control capitalize ${
                                 tx.type === 'expense'
-                                  ? 'bg-slate-200/70 dark:bg-[#142646] text-slate-700 dark:text-zinc-300'
+                                  ? 'hidden'
                                   : tx.type === 'income'
-                                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                  : tx.type === 'bank_to_investment'
-                                  ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
-                                  : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                                  ? 'bg-income/10 text-income'
+                                  : 'bg-ink/5 text-ink-soft'
                               }`}
                             >
                               {tx.type === 'bank_to_investment'
-                                ? 'INVEST'
+                                ? 'Invest'
                                 : tx.type === 'transfer'
-                                ? 'XFER'
-                                : tx.type.toUpperCase()}
+                                ? 'Transfer'
+                                : tx.type}
                             </span>
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-1.5 text-[10px] font-mono text-slate-500 dark:text-zinc-400">
+                        <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-soft">
                           <span>{formatDate(tx.date)}</span>
                           <span>·</span>
                           <span className="truncate max-w-[140px]">{sourceAcc?.name || 'Account'}</span>
                         </div>
                       </div>
 
-                      <div className="text-right shrink-0 font-mono">
+                      <div className="text-right shrink-0">
                         <span
-                          className={`text-xs font-bold tabular-nums whitespace-nowrap ${
+                          className={`text-sm font-semibold tabular-nums whitespace-nowrap ${
                             tx.type === 'cc_debt'
-                              ? 'text-amber-600 dark:text-amber-400'
+                              ? 'text-warn'
                               : tx.type === 'expense'
-                              ? 'text-rose-600 dark:text-rose-400'
+                              ? 'text-expense'
                               : tx.type === 'income'
-                              ? 'text-emerald-600 dark:text-emerald-400'
+                              ? 'text-income'
                               : tx.type === 'bank_to_investment'
-                              ? 'text-indigo-600 dark:text-indigo-400'
-                              : 'text-blue-600 dark:text-blue-400'
+                              ? 'text-ink'
+                              : 'text-ink'
                           } ${isPrivacyMode ? 'privacy-blur' : ''}`}
                         >
                           {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
                           {formatIdr(tx.amount)}
                         </span>
                         {tx.type === 'bank_to_investment' && tx.amountUsd && (
-                          <div className="text-[9px] text-slate-500 dark:text-zinc-500 tabular-nums">
+                          <div className="text-xs text-ink-soft tabular-nums">
                             +{formatUsd(tx.amountUsd)}
                           </div>
                         )}
@@ -677,14 +675,14 @@ export const ExpensesView: React.FC = () => {
 
                     {/* Bottom Row: Notes & Actions */}
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-[10px] text-slate-500 dark:text-zinc-500 italic truncate min-w-0 flex-1">
-                        {tx.notes ? `"${tx.notes}"` : 'No memo'}
+                      <p className="text-xs text-ink-soft truncate min-w-0 flex-1">
+                        {tx.notes ? tx.notes : 'No memo'}
                       </p>
 
                       <div className="shrink-0">
                         {lockStatus.locked ? (
                           <div
-                            className="flex items-center gap-1 text-[10px] text-slate-400 dark:text-zinc-500 font-mono"
+                            className="flex items-center gap-1 text-xs text-ink-soft"
                             title={lockStatus.reason || 'Locked record'}
                           >
                             <Lock className="w-2.5 h-2.5" />
@@ -698,7 +696,7 @@ export const ExpensesView: React.FC = () => {
                                   setEditingTransaction(tx);
                                   setIsAddExpenseOpen(true);
                                 }}
-                                className="px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-[#141d33] hover:bg-slate-200 dark:hover:bg-[#1b2744] rounded flex items-center gap-1 transition-colors cursor-pointer"
+                                className="px-2 py-1 text-xs font-medium text-ink-soft hover:text-ink hover:bg-ink/5 rounded-control flex items-center gap-1 transition-colors cursor-pointer"
                               >
                                 <Edit2 className="w-2.5 h-2.5" />
                                 <span>Edit</span>
@@ -709,13 +707,13 @@ export const ExpensesView: React.FC = () => {
                               <div className="flex items-center gap-1">
                                 <button
                                   onClick={() => handleDelete(tx.id)}
-                                  className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold rounded cursor-pointer"
+                                  className="px-2 py-1 bg-expense hover:opacity-90 text-on-accent text-xs font-semibold rounded-control cursor-pointer"
                                 >
                                   Confirm
                                 </button>
                                 <button
                                   onClick={() => setDeletingId(null)}
-                                  className="px-1.5 py-0.5 text-slate-500 dark:text-zinc-400 text-[10px] cursor-pointer"
+                                  className="px-1.5 py-0.5 text-ink-soft text-xs cursor-pointer"
                                 >
                                   Cancel
                                 </button>
@@ -723,7 +721,7 @@ export const ExpensesView: React.FC = () => {
                             ) : (
                               <button
                                 onClick={() => setDeletingId(tx.id)}
-                                className="p-1 text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 rounded hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                className="p-1 text-ink-soft hover:text-expense rounded-control hover:bg-expense/10 transition-colors cursor-pointer"
                                 title="Delete transaction"
                               >
                                 <Trash2 className="w-3 h-3" />
@@ -742,17 +740,17 @@ export const ExpensesView: React.FC = () => {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-[#1b2540] bg-slate-50 dark:bg-[#080d1a] text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-500 select-none">
-                    <th className="py-2.5 px-3 font-semibold">Date</th>
-                    <th className="py-2.5 px-3 font-semibold">Type</th>
-                    <th className="py-2.5 px-3 font-semibold">Description / Category</th>
-                    <th className="py-2.5 px-3 font-semibold">Funding Account</th>
-                    <th className="py-2.5 px-3 font-semibold">Memo / Notes</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Amount (IDR)</th>
-                    <th className="py-2.5 px-3 font-semibold text-center">Action</th>
+                  <tr className="border-b border-rule text-xs text-ink-soft select-none">
+                    <th className="py-2.5 px-3 font-medium">Date</th>
+                    <th className="py-2.5 px-3 font-medium">Type</th>
+                    <th className="py-2.5 px-3 font-medium">Description / Category</th>
+                    <th className="py-2.5 px-3 font-medium">Funding Account</th>
+                    <th className="py-2.5 px-3 font-medium">Memo / Notes</th>
+                    <th className="py-2.5 px-3 font-medium text-right">Amount (IDR)</th>
+                    <th className="py-2.5 px-3 font-medium text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#162038] font-mono">
+                <tbody className="divide-y divide-rule">
                   {filteredTransactions.map((tx) => {
                     const sourceAcc = accounts.find((a) => a.id === tx.accountId);
                     const destAcc = accounts.find((a) => a.id === tx.toAccountId);
@@ -763,50 +761,48 @@ export const ExpensesView: React.FC = () => {
                     return (
                       <tr
                         key={tx.id}
-                        className="hover:bg-slate-50 dark:hover:bg-[#0f1629] transition-colors group"
+                        className="hover:bg-ink/[0.03] transition-colors group"
                       >
                         {/* Date */}
-                        <td className="py-2 px-3 text-[11px] tabular-nums text-slate-500 dark:text-zinc-400 whitespace-nowrap">
+                        <td className="py-2 px-3 text-xs tabular-nums text-ink-soft whitespace-nowrap">
                           {formatDate(tx.date)}
                         </td>
 
                         {/* Type */}
-                        <td className="py-2 px-3 text-[10px] uppercase whitespace-nowrap">
+                        <td className="py-2 px-3 text-xs whitespace-nowrap">
                           {lockStatus.isBillPayment ? (
-                            <span className="font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
-                              BILL PAY
+                            <span className="font-medium text-warn bg-warn/10 px-1.5 py-0.5 rounded-control">
+                              Bill pay
                             </span>
                           ) : lockStatus.isAdminFee ? (
-                            <span className="font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20">
-                              ADMIN FEE
+                            <span className="font-medium text-ink-soft bg-ink/5 px-1.5 py-0.5 rounded-control">
+                              Admin fee
                             </span>
                           ) : tx.type === 'cc_debt' || (tx.type === 'expense' && sourceAcc && (sourceAcc.type === 'credit_card' || sourceAcc.type === 'paylater')) ? (
-                            <span className="font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
-                              CC DEBT
+                            <span className="font-medium text-warn bg-warn/10 px-1.5 py-0.5 rounded-control">
+                              CC debt
                             </span>
                           ) : (
                             <span
-                              className={`font-semibold ${
+                              className={`capitalize font-medium ${
                                 tx.type === 'expense'
-                                  ? 'text-slate-600 dark:text-zinc-300'
+                                  ? 'hidden'
                                   : tx.type === 'income'
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : tx.type === 'bank_to_investment'
-                                  ? 'text-indigo-600 dark:text-indigo-400'
-                                  : 'text-blue-600 dark:text-blue-400'
+                                  ? 'text-income'
+                                  : 'text-ink-soft'
                               }`}
                             >
                               {tx.type === 'bank_to_investment'
-                                ? 'INVEST'
+                                ? 'Invest'
                                 : tx.type === 'transfer'
-                                ? 'XFER'
-                                : tx.type.toUpperCase()}
+                                ? 'Transfer'
+                                : tx.type}
                             </span>
                           )}
                         </td>
 
                         {/* Description / Category */}
-                        <td className="py-2 px-3 text-slate-900 dark:text-zinc-200 font-sans font-medium text-xs">
+                        <td className="py-2 px-3 text-ink font-medium text-[13px]">
                           {tx.type === 'bank_to_investment'
                             ? `Funded ${targetInv?.name || 'Investment'}`
                             : tx.type === 'transfer'
@@ -815,35 +811,35 @@ export const ExpensesView: React.FC = () => {
                         </td>
 
                         {/* Account */}
-                        <td className="py-2 px-3 text-slate-600 dark:text-zinc-400 text-[11px] whitespace-nowrap">
+                        <td className="py-2 px-3 text-ink-soft text-xs whitespace-nowrap">
                           {sourceAcc?.name || 'Account'}
                         </td>
 
                         {/* Notes */}
-                        <td className="py-2 px-3 text-slate-500 dark:text-zinc-500 text-[11px] italic truncate max-w-xs">
-                          {tx.notes ? `"${tx.notes}"` : '—'}
+                        <td className="py-2 px-3 text-ink-soft text-xs truncate max-w-xs">
+                          {tx.notes ? tx.notes : '—'}
                         </td>
 
                         {/* Amount */}
                         <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
                           <span
-                            className={`font-bold ${
+                            className={`font-semibold text-[13px] ${
                               tx.type === 'cc_debt'
-                                ? 'text-amber-600 dark:text-amber-400'
+                                ? 'text-warn'
                                 : tx.type === 'expense'
-                                ? 'text-rose-600 dark:text-rose-400'
+                                ? 'text-expense'
                                 : tx.type === 'income'
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'text-income'
                                 : tx.type === 'bank_to_investment'
-                                ? 'text-indigo-600 dark:text-indigo-400'
-                                : 'text-blue-600 dark:text-blue-400'
+                                ? 'text-ink'
+                                : 'text-ink'
                             } ${isPrivacyMode ? 'privacy-blur' : ''}`}
                           >
                             {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
                             {formatIdr(tx.amount)}
                           </span>
                           {tx.type === 'bank_to_investment' && tx.amountUsd && (
-                            <div className="text-[10px] text-slate-500 dark:text-zinc-500 tabular-nums">
+                            <div className="text-xs text-ink-soft tabular-nums">
                               +{formatUsd(tx.amountUsd)}
                             </div>
                           )}
@@ -853,7 +849,7 @@ export const ExpensesView: React.FC = () => {
                         <td className="py-2 px-3 text-center whitespace-nowrap">
                           {lockStatus.locked ? (
                             <div
-                              className="flex items-center justify-center p-1 text-slate-400 dark:text-zinc-500 cursor-help"
+                              className="flex items-center justify-center p-1 text-ink-soft cursor-help"
                               title={lockStatus.reason || 'Locked record (protected from modification)'}
                             >
                               <Lock className="w-3.5 h-3.5 opacity-70 hover:opacity-100 transition-opacity" />
@@ -866,7 +862,7 @@ export const ExpensesView: React.FC = () => {
                                     setEditingTransaction(tx);
                                     setIsAddExpenseOpen(true);
                                   }}
-                                  className="p-1 text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white rounded hover:bg-slate-200 dark:hover:bg-[#141d33] transition-colors cursor-pointer"
+                                  className="p-1 text-ink-soft hover:text-ink rounded-control hover:bg-ink/5 transition-colors cursor-pointer"
                                   title="Edit transaction"
                                 >
                                   <Edit2 className="w-3 h-3" />
@@ -877,13 +873,13 @@ export const ExpensesView: React.FC = () => {
                                 <div className="flex items-center gap-1">
                                   <button
                                     onClick={() => handleDelete(tx.id)}
-                                    className="px-1.5 py-0.5 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold rounded cursor-pointer"
+                                    className="px-1.5 py-0.5 bg-expense hover:opacity-90 text-on-accent text-xs font-semibold rounded-control cursor-pointer"
                                   >
                                     Yes
                                   </button>
                                   <button
                                     onClick={() => setDeletingId(null)}
-                                    className="px-1 py-0.5 text-slate-500 dark:text-zinc-400 text-[10px] cursor-pointer"
+                                    className="px-1 py-0.5 text-ink-soft text-xs cursor-pointer"
                                   >
                                     No
                                   </button>
@@ -891,7 +887,7 @@ export const ExpensesView: React.FC = () => {
                               ) : (
                                 <button
                                   onClick={() => setDeletingId(tx.id)}
-                                  className="p-1 text-slate-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 rounded hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                  className="p-1 text-ink-soft hover:text-expense rounded-control hover:bg-expense/10 transition-colors cursor-pointer"
                                   title="Delete transaction"
                                 >
                                   <Trash2 className="w-3 h-3" />
