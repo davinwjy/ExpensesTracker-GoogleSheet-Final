@@ -63,7 +63,7 @@ export const MobileNav: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="fixed bottom-20 inset-x-4 z-50 p-4 bg-sheet border border-rule rounded-panel shadow-lg space-y-2.5 max-w-sm mx-auto"
+            className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] inset-x-4 z-50 p-4 bg-sheet border border-rule rounded-panel shadow-lg space-y-2.5 max-w-sm mx-auto"
           >
             <div className="flex items-center justify-between pb-2 border-b border-rule">
               <span className="text-[13px] font-semibold text-ink">Quick Actions</span>
@@ -207,9 +207,9 @@ export const MobileNav: React.FC = () => {
       {/* Floating Glassmorphic Bottom Dock (Visible on Mobile & Tablet < 1024px) */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-2.5 inset-x-3 sm:inset-x-6 z-30 max-w-md mx-auto rounded-panel bg-sheet border border-rule shadow-lg px-2 py-1.5 select-none"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-sheet/95 backdrop-blur-md border-t border-rule px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] select-none"
       >
-        <div className="grid grid-cols-5 items-center w-full">
+        <div className="grid grid-cols-5 items-center w-full max-w-md mx-auto">
           {leftNavTabs.map((tab) => {
             const isActive = activeTab === tab.id;
             const Icon = tab.icon;
@@ -224,17 +224,16 @@ export const MobileNav: React.FC = () => {
                 className="group relative w-full min-h-[48px] flex flex-col items-center justify-center py-1 px-1 rounded-control cursor-pointer transition-colors duration-150 focus:outline-none"
               >
                 {/* Active Soft Frosted Glass Capsule */}
-                {isActive && (
-                  <motion.div
-                    layoutId="mobile-dock-active-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-x-1 inset-y-0.5 rounded-control bg-ink/5 pointer-events-none"
-                  />
-                )}
-
-                <div className="relative z-10 flex items-center justify-center w-7 h-6">
+                <div className="relative z-10 flex items-center justify-center w-12 h-7 rounded-full">
+                  {isActive && (
+                    <motion.div
+                      layoutId="mobile-dock-active-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-accent/12 pointer-events-none"
+                    />
+                  )}
                   <Icon
-                    className={`w-[19px] h-[19px] shrink-0 transition-all duration-150 ${
+                    className={`relative w-5 h-5 shrink-0 transition-all duration-150 ${
                       isActive
                         ? 'text-accent stroke-[2.2]'
                         : 'text-ink-soft group-hover:text-ink stroke-[1.9]'
@@ -252,14 +251,6 @@ export const MobileNav: React.FC = () => {
                   {tab.label}
                 </span>
 
-                {/* Active Bottom Dot Indicator */}
-                {isActive && (
-                  <motion.span
-                    layoutId="mobile-nav-bottom-dot"
-                    transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    className="relative z-10 mt-1 w-4 h-0.5 rounded-full bg-accent"
-                  />
-                )}
               </button>
             );
           })}
@@ -271,10 +262,10 @@ export const MobileNav: React.FC = () => {
               onClick={() => setIsQuickMenuOpen(!isQuickMenuOpen)}
               aria-label="Quick Actions"
               aria-expanded={isQuickMenuOpen}
-              className={`relative -mt-6 flex items-center justify-center w-12 h-12 rounded-full ring-4 ring-sheet transition-colors duration-200 cursor-pointer focus:outline-none ${
+              className={`relative flex items-center justify-center w-12 h-12 rounded-[16px] transition-colors duration-200 cursor-pointer focus:outline-none ${
                 isQuickMenuOpen
-                  ? 'bg-ink text-paper'
-                  : 'bg-accent text-on-accent hover:opacity-90'
+                  ? 'bg-amber text-on-amber'
+                  : 'bg-ink text-paper hover:opacity-90'
               }`}
             >
               <Plus
@@ -283,7 +274,7 @@ export const MobileNav: React.FC = () => {
                 }`}
               />
             </button>
-            <span className="text-[11px] font-semibold text-accent mt-0.5">
+            <span className="sr-only">
               {isQuickMenuOpen ? 'Close' : 'Action'}
             </span>
           </div>
@@ -302,17 +293,16 @@ export const MobileNav: React.FC = () => {
                 className="group relative w-full min-h-[48px] flex flex-col items-center justify-center py-1 px-1 rounded-control cursor-pointer transition-colors duration-150 focus:outline-none"
               >
                 {/* Active Soft Frosted Glass Capsule */}
-                {isActive && (
-                  <motion.div
-                    layoutId="mobile-dock-active-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-x-1 inset-y-0.5 rounded-control bg-ink/5 pointer-events-none"
-                  />
-                )}
-
-                <div className="relative z-10 flex items-center justify-center w-7 h-6">
+                <div className="relative z-10 flex items-center justify-center w-12 h-7 rounded-full">
+                  {isActive && (
+                    <motion.div
+                      layoutId="mobile-dock-active-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-accent/12 pointer-events-none"
+                    />
+                  )}
                   <Icon
-                    className={`w-[19px] h-[19px] shrink-0 transition-all duration-150 ${
+                    className={`relative w-5 h-5 shrink-0 transition-all duration-150 ${
                       isActive
                         ? 'text-accent stroke-[2.2]'
                         : 'text-ink-soft group-hover:text-ink stroke-[1.9]'
@@ -330,14 +320,6 @@ export const MobileNav: React.FC = () => {
                   {tab.label}
                 </span>
 
-                {/* Active Bottom Dot Indicator */}
-                {isActive && (
-                  <motion.span
-                    layoutId="mobile-nav-bottom-dot"
-                    transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    className="relative z-10 mt-1 w-4 h-0.5 rounded-full bg-accent"
-                  />
-                )}
               </button>
             );
           })}

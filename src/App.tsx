@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { FinanceProvider, useFinance } from './context/FinanceContext';
 import { Sidebar } from './components/Sidebar';
-import { TopHeader } from './components/TopHeader';
+import { TopHeader, PageHeading } from './components/TopHeader';
 import { MobileNav } from './components/MobileNav';
 import { DashboardView } from './components/DashboardView';
 import { ExpensesView } from './components/ExpensesView';
@@ -193,7 +193,7 @@ const MainAppContent: React.FC = () => {
           <OfflineSyncBanner />
 
           <PullToRefresh>
-            <main ref={mainRef} className="flex-1 max-w-[1520px] w-full min-w-0 overflow-x-hidden mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-24 lg:pb-10">
+            <main ref={mainRef} className="flex-1 max-w-[1320px] w-full min-w-0 overflow-x-hidden mx-auto px-4 sm:px-5 lg:px-8 py-4 sm:py-5 lg:py-7 pb-28 lg:pb-10">
               <AnimatePresence mode="wait" initial={false} custom={tabDirection}>
                 <motion.div
                   key={activeTab}
@@ -204,6 +204,7 @@ const MainAppContent: React.FC = () => {
                   exit="exit"
                   className="w-full min-w-0"
                 >
+                  <PageHeading />
                   {activeTab === 'dashboard' && <DashboardView />}
                   {activeTab === 'expenses' && <ExpensesView />}
                   {activeTab === 'budgeting' && <BudgetingView />}

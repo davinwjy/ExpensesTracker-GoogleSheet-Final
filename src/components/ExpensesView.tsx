@@ -292,7 +292,7 @@ export const ExpensesView: React.FC = () => {
             onClick={() => {
               setIsCategoryModalOpen(true);
             }}
-            className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-control text-ink-soft hover:text-ink hover:bg-ink/5 text-[13px] font-medium border border-rule transition-colors cursor-pointer"
+            className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-sheet text-ink-soft hover:text-ink text-[13px] font-semibold transition-colors cursor-pointer"
           >
             <Tag className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Add Category</span>
@@ -304,7 +304,7 @@ export const ExpensesView: React.FC = () => {
               setTransactionInitialType('expense');
               setIsAddExpenseOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-control bg-accent hover:opacity-90 text-on-accent text-[13px] font-medium transition-opacity cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-ink hover:opacity-90 text-paper text-[13px] font-bold transition-opacity cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Add Expense</span>
@@ -316,7 +316,7 @@ export const ExpensesView: React.FC = () => {
               setTransactionInitialType('income');
               setIsAddExpenseOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-control text-ink hover:bg-ink/5 text-[13px] font-medium border border-rule transition-colors cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-sheet text-income hover:bg-income/10 text-[13px] font-bold transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Add Income</span>
@@ -325,17 +325,17 @@ export const ExpensesView: React.FC = () => {
       </div>
 
       {/* FILTER & CONTROL PANEL */}
-      <div className="pb-5 border-b border-rule space-y-3 min-w-0">
+      <div className="space-y-3 min-w-0">
         {/* Search & Dropdown Primary Filters */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 min-w-0">
           <div className="relative col-span-2 sm:col-span-1 min-w-0">
-            <Search className="w-3.5 h-3.5 text-ink-soft absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search memo or notes..."
-              className="w-full bg-sheet border border-rule focus:border-accent rounded-control pl-8 pr-7 py-2 text-[13px] text-ink placeholder:text-ink-soft focus:outline-none"
+              className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] pl-9 pr-8 py-2.5 text-[13px] text-ink placeholder:text-ink-soft focus:outline-none"
             />
             {searchQuery && (
               <button
@@ -351,7 +351,7 @@ export const ExpensesView: React.FC = () => {
             <select
               value={selectedAccountFilter}
               onChange={(e) => setSelectedAccountFilter(e.target.value)}
-              className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
+              className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
             >
               <option value="all">All Accounts</option>
               {accounts.map((acc) => (
@@ -369,7 +369,7 @@ export const ExpensesView: React.FC = () => {
                 setSelectedTypeFilter(e.target.value);
                 setSelectedCategoryFilter('all');
               }}
-              className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
+              className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
             >
               <option value="all">All Types</option>
               <option value="expense">Expenses (-)</option>
@@ -384,7 +384,7 @@ export const ExpensesView: React.FC = () => {
             <select
               value={selectedCategoryFilter}
               onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-              className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
+              className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
             >
               <option value="all">
                 {selectedTypeFilter === 'income'
@@ -406,16 +406,16 @@ export const ExpensesView: React.FC = () => {
         <div className="space-y-2 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
             {/* Quick Period Presets */}
-            <div className="flex flex-wrap items-center gap-1 min-w-0">
-              <span className="mr-0.5 flex items-center gap-1 shrink-0 text-ink-soft">
+            <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-0.5 p-1 rounded-full bg-ink/5 min-w-0 w-full sm:w-auto">
+              <span className="hidden mx-1.5 sm:flex items-center gap-1 shrink-0 text-ink-soft">
                 <Calendar className="w-3.5 h-3.5" />
               </span>
               <button
                 type="button"
                 onClick={() => applyPreset('all')}
-                className={`px-2.5 py-1 rounded-control text-[13px] transition-colors shrink-0 cursor-pointer ${
+                className={`px-1 sm:px-3.5 h-8 rounded-full text-xs sm:text-[13px] whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
                   datePreset === 'all' && selectedYear === 'all' && selectedMonth === 'all' && !selectedDate
-                    ? 'bg-ink/10 text-ink font-semibold'
+                    ? 'bg-sheet text-ink font-semibold shadow-sm'
                     : 'text-ink-soft hover:text-ink hover:bg-ink/5'
                 }`}
               >
@@ -424,9 +424,9 @@ export const ExpensesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => applyPreset('today')}
-                className={`px-2.5 py-1 rounded-control text-[13px] transition-colors shrink-0 cursor-pointer ${
+                className={`px-1 sm:px-3.5 h-8 rounded-full text-xs sm:text-[13px] whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
                   datePreset === 'today' || (selectedDate && selectedDate === getTodayStr())
-                    ? 'bg-ink/10 text-ink font-semibold'
+                    ? 'bg-sheet text-ink font-semibold shadow-sm'
                     : 'text-ink-soft hover:text-ink hover:bg-ink/5'
                 }`}
               >
@@ -435,9 +435,9 @@ export const ExpensesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => applyPreset('this_month')}
-                className={`px-2.5 py-1 rounded-control text-[13px] transition-colors shrink-0 cursor-pointer ${
+                className={`px-1 sm:px-3.5 h-8 rounded-full text-xs sm:text-[13px] whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
                   datePreset === 'this_month'
-                    ? 'bg-ink/10 text-ink font-semibold'
+                    ? 'bg-sheet text-ink font-semibold shadow-sm'
                     : 'text-ink-soft hover:text-ink hover:bg-ink/5'
                 }`}
               >
@@ -446,9 +446,9 @@ export const ExpensesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => applyPreset('this_year')}
-                className={`px-2.5 py-1 rounded-control text-[13px] transition-colors shrink-0 cursor-pointer ${
+                className={`px-1 sm:px-3.5 h-8 rounded-full text-xs sm:text-[13px] whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
                   datePreset === 'this_year'
-                    ? 'bg-ink/10 text-ink font-semibold'
+                    ? 'bg-sheet text-ink font-semibold shadow-sm'
                     : 'text-ink-soft hover:text-ink hover:bg-ink/5'
                 }`}
               >
@@ -476,7 +476,7 @@ export const ExpensesView: React.FC = () => {
                 aria-label="Filter by Year"
                 value={selectedYear}
                 onChange={(e) => handleYearChange(e.target.value)}
-                className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
+                className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
               >
                 <option value="all">All years</option>
                 {availableYears.map((yr) => (
@@ -492,7 +492,7 @@ export const ExpensesView: React.FC = () => {
                 aria-label="Filter by Month"
                 value={selectedMonth}
                 onChange={(e) => handleMonthChange(e.target.value)}
-                className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
+                className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
               >
                 <option value="all">All months</option>
                 {MONTH_OPTIONS.map((m) => (
@@ -509,7 +509,7 @@ export const ExpensesView: React.FC = () => {
                 type="date"
                 value={selectedDate}
                 onChange={(e) => handleDateChange(e.target.value)}
-                className="w-full bg-sheet border border-rule focus:border-accent rounded-control px-2.5 py-2 text-[13px] text-ink focus:outline-none cursor-pointer"
+                className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
               />
               {selectedDate && (
                 <button
@@ -530,24 +530,24 @@ export const ExpensesView: React.FC = () => {
 
         {/* Filtered Summary Figures (Compact Strip) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 text-[13px] min-w-0">
-          <div className={`grid ${totalFilteredIncome > 0 ? 'grid-cols-3' : 'grid-cols-2'} sm:flex sm:flex-wrap items-center gap-2 sm:gap-4 min-w-0`}>
-            <div className="min-w-0">
+          <div className={`grid ${totalFilteredIncome > 0 ? 'grid-cols-3' : 'grid-cols-2'} sm:flex sm:flex-wrap items-stretch gap-2 min-w-0`}>
+            <div className="min-w-0 rounded-[16px] bg-sheet px-3 py-2.5 sm:px-4">
               <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Expenses</span>
-              <span className={`text-[13px] font-semibold text-expense tabular-nums truncate block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              <span className={`text-[13px] font-medium text-expense tabular-nums truncate block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                 {formatIdr(totalFilteredExpense)}
               </span>
             </div>
 
             {totalFilteredIncome > 0 && (
-              <div className="min-w-0">
+              <div className="min-w-0 rounded-[16px] bg-sheet px-3 py-2.5 sm:px-4">
                 <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Inflows</span>
-                <span className={`text-[13px] font-semibold text-income tabular-nums truncate block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                <span className={`text-[13px] font-medium text-income tabular-nums truncate block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                   {formatIdr(totalFilteredIncome)}
                 </span>
               </div>
             )}
 
-            <div className="min-w-0">
+            <div className="min-w-0 rounded-[16px] bg-sheet px-3 py-2.5 sm:px-4">
               <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Net Flow</span>
               <span
                 className={`text-[13px] font-semibold tabular-nums truncate block sm:inline ${
@@ -568,7 +568,7 @@ export const ExpensesView: React.FC = () => {
       </div>
 
       {/* TRANSACTIONS LIST (MOBILE CARDS + DESKTOP TABLE) */}
-      <div className="min-w-0">
+      <div className="min-w-0 rounded-panel bg-sheet p-1.5 sm:p-2">
         {filteredTransactions.length === 0 ? (
           <div className="p-10 text-center">
             <Receipt className="w-7 h-7 text-ink-soft mx-auto mb-2" />
@@ -597,7 +597,7 @@ export const ExpensesView: React.FC = () => {
                 return (
                   <div
                     key={tx.id}
-                    className="py-3 px-1 space-y-1 hover:bg-ink/[0.03] transition-colors min-w-0"
+                    className="py-3 px-3 space-y-1 hover:bg-ink/[0.03] transition-colors min-w-0"
                   >
                     {/* Top Row: Description + Type Badge & Amount */}
                     <div className="flex items-start justify-between gap-2 min-w-0">
@@ -608,23 +608,23 @@ export const ExpensesView: React.FC = () => {
                           </span>
 
                           {lockStatus.isBillPayment ? (
-                            <span className="text-xs font-medium text-warn bg-warn/10 px-1.5 py-0.5 rounded-control">
+                            <span className="text-xs font-medium text-warn bg-warn/10 px-2 py-0.5 rounded-full">
                               Bill pay
                             </span>
                           ) : lockStatus.isAdminFee ? (
-                            <span className="text-xs font-medium text-ink-soft bg-ink/5 px-1.5 py-0.5 rounded-control">
+                            <span className="text-xs font-medium text-ink-soft bg-ink/5 px-2 py-0.5 rounded-full">
                               Admin fee
                             </span>
                           ) : tx.type === 'cc_debt' ||
                             (tx.type === 'expense' &&
                               sourceAcc &&
                               (sourceAcc.type === 'credit_card' || sourceAcc.type === 'paylater')) ? (
-                            <span className="text-xs font-medium text-warn bg-warn/10 px-1.5 py-0.5 rounded-control">
+                            <span className="text-xs font-medium text-warn bg-warn/10 px-2 py-0.5 rounded-full">
                               CC debt
                             </span>
                           ) : (
                             <span
-                              className={`text-xs font-medium px-1.5 py-0.5 rounded-control capitalize ${
+                              className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${
                                 tx.type === 'expense'
                                   ? 'hidden'
                                   : tx.type === 'income'
@@ -771,15 +771,15 @@ export const ExpensesView: React.FC = () => {
                         {/* Type */}
                         <td className="py-2 px-3 text-xs whitespace-nowrap">
                           {lockStatus.isBillPayment ? (
-                            <span className="font-medium text-warn bg-warn/10 px-1.5 py-0.5 rounded-control">
+                            <span className="font-medium text-warn bg-warn/10 px-2 py-0.5 rounded-full">
                               Bill pay
                             </span>
                           ) : lockStatus.isAdminFee ? (
-                            <span className="font-medium text-ink-soft bg-ink/5 px-1.5 py-0.5 rounded-control">
+                            <span className="font-medium text-ink-soft bg-ink/5 px-2 py-0.5 rounded-full">
                               Admin fee
                             </span>
                           ) : tx.type === 'cc_debt' || (tx.type === 'expense' && sourceAcc && (sourceAcc.type === 'credit_card' || sourceAcc.type === 'paylater')) ? (
-                            <span className="font-medium text-warn bg-warn/10 px-1.5 py-0.5 rounded-control">
+                            <span className="font-medium text-warn bg-warn/10 px-2 py-0.5 rounded-full">
                               CC debt
                             </span>
                           ) : (

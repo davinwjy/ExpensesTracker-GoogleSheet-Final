@@ -137,57 +137,35 @@ export const DashboardView: React.FC = () => {
   }, [budgetSummary, expenseCategories]);
 
   return (
-    <div className="space-y-8 animate-in fade-in pb-10 min-w-0">
+    <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-10 min-w-0">
       {/* GOOGLE APPS SCRIPT CONNECT BANNER (WITH 3-STEP GUIDE) */}
       <GoogleSheetConnectBanner />
 
-      {/* NET WORTH OVERVIEW */}
-      <div className="relative">
-        <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-2 text-[13px] font-medium text-ink-soft">
-            <span>Net Worth</span>
-            <button
-              onClick={togglePrivacyMode}
-              className="p-1 rounded-control hover:bg-ink/5 text-ink-soft hover:text-ink transition-colors cursor-pointer"
-              title={isPrivacyMode ? 'Reveal values' : 'Hide values'}
-            >
-              {isPrivacyMode ? (
-                <EyeOff className="w-3.5 h-3.5 text-warn" />
-              ) : (
-                <Eye className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-
-          {/* Big Net Worth Nominal */}
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
-            <h2 className={`font-serif text-4xl sm:text-5xl font-semibold text-ink lining-nums tabular-nums break-words ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatIdr(netWorthIdr)}
-            </h2>
-            <span className={`text-sm font-medium text-ink-soft tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              ≈ {formatUsd(netWorthUsd)}
-            </span>
-          </div>
-
-          {/* Metric Ledger Line */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-soft pt-1">
-            <span>
-              Liquid Cash:{' '}
-              <strong className={`text-ink tabular-nums font-semibold ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                {formatIdr(liquidCashIdr)}
-              </strong>
-            </span>
-            <span className="text-ink-soft/50 hidden sm:inline" aria-hidden="true">·</span>
-            <span>
-              Investments:{' '}
-              <strong className={`text-ink tabular-nums font-semibold ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                {formatIdr(investmentValueIdr)}
-              </strong>
-            </span>
-            <span className="text-ink-soft/50 hidden sm:inline" aria-hidden="true">·</span>
+      {/* NET WORTH OVERVIEW: hero card + bento metric tiles */}
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <section className="rounded-panel bg-hero text-on-hero p-5 sm:p-7 flex flex-col gap-4 sm:gap-5 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[13px] font-semibold opacity-90">
+              <span>Net Worth</span>
+              <button
+                onClick={togglePrivacyMode}
+                className="p-1.5 -m-1 rounded-full hover:bg-white/15 transition-colors cursor-pointer"
+                title={isPrivacyMode ? 'Reveal values' : 'Hide values'}
+              >
+                {isPrivacyMode ? (
+                  <EyeOff className="w-4 h-4 text-amber" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
+            </div>
             <span
-              className={`font-semibold tabular-nums ${
-                unrealizedPnlIdr === 0 ? 'text-ink-soft' : unrealizedPnlIdr > 0 ? 'text-income' : 'text-expense'
+              className={`px-2.5 py-1 rounded-full text-xs font-bold tabular-nums ${
+                unrealizedPnlIdr === 0
+                  ? 'bg-white/15 text-on-hero'
+                  : unrealizedPnlIdr > 0
+                  ? 'bg-amber text-on-amber'
+                  : 'bg-white text-expense'
               }`}
             >
               {unrealizedPnlIdr >= 0 ? '+' : ''}
@@ -195,9 +173,35 @@ export const DashboardView: React.FC = () => {
             </span>
           </div>
 
+          {/* Big Net Worth Nominal */}
+          <div className="min-w-0">
+            <h2 className={`text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              {formatIdr(netWorthIdr)}
+            </h2>
+            <span className={`block mt-2 text-sm tabular-nums opacity-80 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              ≈ {formatUsd(netWorthUsd)}
+            </span>
+          </div>
+
+          {/* Metric Ledger Chips */}
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+            <span className="px-3 py-1.5 rounded-full bg-white/15">
+              Liquid Cash:{' '}
+              <strong className={`tabular-nums font-medium ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                {formatIdr(liquidCashIdr)}
+              </strong>
+            </span>
+            <span className="px-3 py-1.5 rounded-full bg-white/15">
+              Investments:{' '}
+              <strong className={`tabular-nums font-medium ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                {formatIdr(investmentValueIdr)}
+              </strong>
+            </span>
+          </div>
+
           {/* Visual Allocation Weight Bar */}
           {netWorthIdr > 0 && (
-            <div className="pt-1.5 space-y-1 max-w-md">
+            <div className="space-y-1.5 mt-auto">
               {(() => {
                 const totalAssetsNominal = liquidCashIdr + investmentValueIdr;
                 const liquidRatio =
@@ -205,67 +209,74 @@ export const DashboardView: React.FC = () => {
                 const investedRatio = 100 - liquidRatio;
                 return (
                   <>
-                    <div className="flex items-center justify-between text-xs text-ink-soft gap-2">
-                      <span>Cash {liquidRatio}%</span>
-                      <span>Investments {investedRatio}%</span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-ink/10 overflow-hidden flex">
+                    <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden flex">
                       <div
                         style={{ width: `${liquidRatio}%` }}
-                        className="h-full bg-accent transition-all duration-300"
+                        className="h-full bg-amber transition-all duration-300"
                       />
                       <div
                         style={{ width: `${investedRatio}%` }}
-                        className="h-full bg-ink/35 transition-all duration-300"
+                        className="h-full bg-white/45 transition-all duration-300"
                       />
+                    </div>
+                    <div className="flex items-center justify-between text-xs gap-2 opacity-90">
+                      <span>Cash {liquidRatio}%</span>
+                      <span>Investments {investedRatio}%</span>
                     </div>
                   </>
                 );
               })()}
             </div>
           )}
+        </section>
 
-          {/* Compact 3-Column Monthly Summary Strip */}
-          <div className="mt-6 pt-5 border-t border-rule grid grid-cols-3 divide-x divide-rule">
-            {/* Monthly Expenses */}
-            <div className="pr-2 sm:pr-4 min-w-0">
-              <div className="flex items-center gap-1 text-xs font-medium text-ink-soft mb-1 min-w-0">
-                <Receipt className="w-3 h-3 text-ink-soft shrink-0 hidden sm:inline" />
-                <span className="sm:hidden truncate">Expenses</span>
-                <span className="hidden sm:inline truncate">Monthly Expenses</span>
-              </div>
-              <p className={`text-[13px] sm:text-lg font-semibold text-expense tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                {formatIdr(monthlyExpenses)}
-              </p>
+        {/* Bento Monthly Summary Tiles */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 content-stretch">
+          {/* Monthly Expenses */}
+          <div className="rounded-panel bg-sheet p-4 sm:p-5 min-w-0 flex flex-col justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft min-w-0">
+              <span className="w-6 h-6 rounded-full bg-expense/10 text-expense flex items-center justify-center shrink-0">
+                <Receipt className="w-3 h-3" />
+              </span>
+              <span className="sm:hidden truncate">Expenses</span>
+              <span className="hidden sm:inline truncate">Monthly Expenses</span>
             </div>
+            <p className={`text-[15px] sm:text-xl font-medium text-expense tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              {formatIdr(monthlyExpenses)}
+            </p>
+          </div>
 
-            {/* Monthly Inflow */}
-            <div className="px-2 sm:px-4 min-w-0">
-              <div className="flex items-center gap-1 text-xs font-medium text-ink-soft mb-1 min-w-0">
-                <ArrowDownRight className="w-3 h-3 text-ink-soft shrink-0 hidden sm:inline" />
-                <span className="sm:hidden truncate">Inflow</span>
-                <span className="hidden sm:inline truncate">Monthly Inflow</span>
-              </div>
-              <p className={`text-[13px] sm:text-lg font-semibold text-income tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                {formatIdr(monthlyIncomes)}
-              </p>
+          {/* Monthly Inflow */}
+          <div className="rounded-panel bg-sheet p-4 sm:p-5 min-w-0 flex flex-col justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft min-w-0">
+              <span className="w-6 h-6 rounded-full bg-income/10 text-income flex items-center justify-center shrink-0">
+                <ArrowDownRight className="w-3 h-3" />
+              </span>
+              <span className="sm:hidden truncate">Inflow</span>
+              <span className="hidden sm:inline truncate">Monthly Inflow</span>
             </div>
+            <p className={`text-[15px] sm:text-xl font-medium text-income tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              {formatIdr(monthlyIncomes)}
+            </p>
+          </div>
 
-            {/* Invested This Month */}
-            <div className="pl-2 sm:pl-4 min-w-0">
-              <div className="flex items-center gap-1 text-xs font-medium text-ink-soft mb-1 min-w-0">
-                <TrendingUp className="w-3 h-3 text-ink-soft shrink-0 hidden sm:inline" />
-                <span className="sm:hidden truncate">Invested</span>
-                <span className="hidden sm:inline truncate">Invested This Month</span>
-              </div>
-              <p className={`text-[13px] sm:text-lg font-semibold text-ink tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                {formatIdr(monthlyTransfersToInv)}
-              </p>
+          {/* Invested This Month */}
+          <div className="col-span-2 rounded-panel bg-sheet p-4 sm:p-5 min-w-0 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft min-w-0">
+              <span className="w-6 h-6 rounded-full bg-accent/10 text-accent flex items-center justify-center shrink-0">
+                <TrendingUp className="w-3 h-3" />
+              </span>
+              <span className="sm:hidden truncate">Invested</span>
+              <span className="hidden sm:inline truncate">Invested This Month</span>
             </div>
+            <p className={`text-[15px] sm:text-xl font-medium text-ink tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              {formatIdr(monthlyTransfersToInv)}
+            </p>
           </div>
         </div>
       </div>
 
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] items-start">
       {/* BUDGET USED PIE CHART BY CATEGORY */}
       {(() => {
         const radius = 38;
@@ -282,11 +293,11 @@ export const DashboardView: React.FC = () => {
             : 'text-accent';
 
         return (
-          <div className="pt-6 border-t border-rule space-y-4">
+          <section className="rounded-panel bg-sheet p-4 sm:p-6 space-y-4 min-w-0">
             {/* Top Header Row */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <h3 className="font-serif text-lg font-semibold text-ink">
+                <h3 className="font-serif text-lg font-bold text-ink">
                   Budget Used
                 </h3>
                 <span className="text-[13px] text-ink-soft">
@@ -310,14 +321,14 @@ export const DashboardView: React.FC = () => {
                     setEditingBudget(null);
                     setIsBudgetModalOpen(true);
                   }}
-                  className="text-[13px] font-medium flex items-center gap-1 px-2.5 py-1 rounded-control text-ink-soft hover:text-ink hover:bg-ink/5 border border-rule transition-colors cursor-pointer"
+                  className="text-[13px] font-semibold flex items-center gap-1 px-3 h-8 rounded-full text-ink hover:bg-ink/5 border border-rule transition-colors cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>Set Limit</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('budgeting')}
-                  className="text-[13px] font-medium text-ink-soft hover:text-accent hover:underline cursor-pointer"
+                  className="text-[13px] font-bold text-accent hover:underline cursor-pointer"
                 >
                   Details →
                 </button>
@@ -336,7 +347,7 @@ export const DashboardView: React.FC = () => {
                         cy="50"
                         r={radius}
                         fill="none"
-                        strokeWidth="14"
+                        strokeWidth="16"
                         className="stroke-ink/10"
                       />
                     ) : (
@@ -358,7 +369,7 @@ export const DashboardView: React.FC = () => {
                             r={radius}
                             fill="none"
                             stroke={slice.color}
-                            strokeWidth={isFocused ? 16 : 14}
+                            strokeWidth={isFocused ? 18 : 16}
                             strokeDasharray={`${dashLen} ${circumference}`}
                             transform={`rotate(${rotationDeg} 50 50)`}
                             onMouseEnter={() => setActiveBudgetSlice(slice.category)}
@@ -379,7 +390,7 @@ export const DashboardView: React.FC = () => {
 
                   {/* Center Readout */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-                    <span className="font-serif text-lg font-semibold text-ink lining-nums tabular-nums leading-none">
+                    <span className="text-lg font-medium text-ink tabular-nums leading-none">
                       {selectedSlice
                         ? `${selectedSlice.percent.toFixed(0)}%`
                         : budgetSummary.totalBudgeted > 0
@@ -493,15 +504,15 @@ export const DashboardView: React.FC = () => {
                 )}
               </div>
             </div>
-          </div>
+          </section>
         );
       })()}
 
       {/* RECENT TRANSACTIONS (FULL-WIDTH ULTRA-COMPACT SUMMARY ROWS) */}
-      <div className="pt-6 border-t border-rule min-w-0">
-        <div className="flex items-center justify-between gap-2 px-2 pb-3">
+      <section className="rounded-panel bg-sheet p-2 sm:p-3 min-w-0">
+        <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-3">
           <div className="flex items-baseline gap-2 min-w-0">
-            <h3 className="font-serif text-lg font-semibold text-ink whitespace-nowrap">
+            <h3 className="font-serif text-lg font-bold text-ink whitespace-nowrap">
               Recent Transactions
             </h3>
             <span className="hidden sm:inline text-[13px] text-ink-soft truncate">
@@ -510,7 +521,7 @@ export const DashboardView: React.FC = () => {
           </div>
           <button
             onClick={() => setActiveTab('expenses')}
-            className="text-[13px] font-medium text-ink-soft hover:text-accent hover:underline cursor-pointer whitespace-nowrap shrink-0"
+            className="text-[13px] font-bold text-accent hover:underline cursor-pointer whitespace-nowrap shrink-0"
           >
             View All →
           </button>
@@ -523,14 +534,14 @@ export const DashboardView: React.FC = () => {
             </p>
             <button
               onClick={() => setIsAddExpenseOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-[13px] font-medium bg-accent hover:opacity-90 text-on-accent transition-opacity cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full text-[13px] font-bold bg-ink hover:opacity-90 text-paper transition-opacity cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Entry</span>
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-rule border-t border-rule">
+          <div className="space-y-1">
             {recentTransactions.map((tx) => {
               const sourceAcc = accounts.find((a) => a.id === tx.accountId);
               const destAcc = accounts.find((a) => a.id === tx.toAccountId);
@@ -556,24 +567,28 @@ export const DashboardView: React.FC = () => {
                       setIsAddExpenseOpen(true);
                     }
                   }}
-                  className={`flex items-center justify-between gap-3 px-2 py-3 transition-colors duration-150 min-w-0 ${
+                  className={`flex items-center justify-between gap-3 px-2 py-2.5 rounded-[16px] transition-colors duration-150 min-w-0 ${
                     isEditable
-                      ? 'cursor-pointer hover:bg-ink/[0.03]'
+                      ? 'cursor-pointer hover:bg-ink/[0.04]'
                       : 'cursor-default'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div
-                      className={`w-5 h-5 flex items-center justify-center shrink-0 ${
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                         lockStatus.isBillPayment
-                          ? 'text-warn'
+                          ? 'bg-warn/10 text-warn'
                           : lockStatus.isAdminFee
-                          ? 'text-ink-soft'
+                          ? 'bg-ink/5 text-ink-soft'
                           : tx.type === 'cc_debt'
-                          ? 'text-warn'
+                          ? 'bg-warn/10 text-warn'
                           : tx.type === 'income'
-                          ? 'text-income'
-                          : 'text-ink-soft'
+                          ? 'bg-income/10 text-income'
+                          : tx.type === 'expense'
+                          ? 'bg-expense/10 text-expense'
+                          : tx.type === 'bank_to_investment'
+                          ? 'bg-accent/10 text-accent'
+                          : 'bg-ink/5 text-ink-soft'
                       }`}
                     >
                       {lockStatus.isBillPayment ? (
@@ -595,7 +610,7 @@ export const DashboardView: React.FC = () => {
 
                     <div className="min-w-0 flex-1 flex flex-col gap-0.5">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-sm font-medium text-ink truncate">
+                        <span className="text-sm font-semibold text-ink truncate">
                           {rowTitle}
                         </span>
                         {lockStatus.locked && (
@@ -638,11 +653,11 @@ export const DashboardView: React.FC = () => {
                       </span>
                     )}
                     <span
-                      className={`order-1 sm:order-2 text-sm tabular-nums font-semibold whitespace-nowrap ${
+                      className={`order-1 sm:order-2 text-sm tabular-nums font-medium whitespace-nowrap ${
                         tx.type === 'cc_debt'
                           ? 'text-warn'
                           : tx.type === 'expense'
-                          ? 'text-expense'
+                          ? 'text-ink'
                           : tx.type === 'income'
                           ? 'text-income'
                           : tx.type === 'bank_to_investment'
@@ -659,6 +674,7 @@ export const DashboardView: React.FC = () => {
             })}
           </div>
         )}
+      </section>
       </div>
     </div>
   );

@@ -263,7 +263,7 @@ export const BudgetingView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in pb-12 min-w-0">
+    <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-12 min-w-0">
       {/* Header & Main CTAs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="min-w-0">
@@ -302,7 +302,7 @@ export const BudgetingView: React.FC = () => {
           {!isCurrentMonth && (
             <button
               onClick={handleResetCurrentMonth}
-              className="px-2.5 py-1.5 rounded-control bg-sheet hover:bg-ink/[0.06] text-ink-soft text-xs font-medium border border-rule cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-full bg-sheet hover:bg-ink/[0.06] text-ink-soft text-xs font-medium border border-rule cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               Current Month
             </button>
@@ -312,7 +312,7 @@ export const BudgetingView: React.FC = () => {
             type="button"
             onClick={handleSaveBudgetsToSheet}
             disabled={isBudgetSyncing}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-control font-medium text-xs border transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium text-xs border transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 ${
               justSavedToSheet
                 ? 'bg-income/10 text-income border-rule '
                 : 'bg-sheet hover:bg-ink/[0.06] text-ink border-rule '
@@ -340,7 +340,7 @@ export const BudgetingView: React.FC = () => {
               setEditingBudget(null);
               setIsBudgetModalOpen(true);
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-accent hover:opacity-90 text-on-accent font-medium text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent hover:opacity-90 text-on-accent font-medium text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Set Limit</span>
@@ -349,7 +349,7 @@ export const BudgetingView: React.FC = () => {
       </div>
 
       {/* OVERVIEW CARD (Compact Strip + MoM Comparison) */}
-      <div className="border border-accent/30 rounded-panel p-3 sm:p-4 space-y-2.5 min-w-0">
+      <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-2.5 min-w-0">
         {/* OVERALL MACRO CONSUMPTION BAR */}
         <div className="space-y-2 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5">
@@ -443,7 +443,7 @@ export const BudgetingView: React.FC = () => {
         </div>
 
         {/* Macro Telemetry Strip */}
-        <div className="rounded-control bg-ink/[0.04] border border-rule grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-rule overflow-hidden">
+        <div className="rounded-[16px] bg-ink/[0.04] grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-rule overflow-hidden">
           <div className="p-2 sm:p-2.5 min-w-0">
             <span className="text-xs sm:text-xs text-ink-soft font-medium block truncate">
               Ceiling
@@ -500,12 +500,12 @@ export const BudgetingView: React.FC = () => {
 
       {/* SMART MONTHLY BUDGET ASSISTANT (Compare & Auto-Set from Last Month's Expenses) */}
       {prevMonthCategories.length > 0 && (
-        <div className="border-t border-rule pt-6 space-y-3.5 min-w-0">
+        <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3.5 min-w-0">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-ink shrink-0" />
-                <h3 className="font-serif text-lg font-semibold text-ink">
+                <h3 className="font-serif text-lg font-bold text-ink">
                   Smart Monthly Budget from {prevMonthDisplay} Expenses
                 </h3>
               </div>
@@ -521,7 +521,7 @@ export const BudgetingView: React.FC = () => {
                 type="button"
                 disabled={isApplyingSmart}
                 onClick={() => handleApplySmartPreset(0.9, 'Saver -10%')}
-                className="px-3 py-1.5 rounded-control bg-ink/[0.04] hover:bg-income/10 text-ink hover:text-income border border-rule text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-full bg-ink/[0.04] hover:bg-income/10 text-ink hover:text-income border border-rule text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 Saver Target (-10%)
               </button>
@@ -530,7 +530,7 @@ export const BudgetingView: React.FC = () => {
                 type="button"
                 disabled={isApplyingSmart}
                 onClick={() => handleApplySmartPreset(1.0, 'Match 100%')}
-                className="px-3 py-1.5 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-full bg-accent hover:opacity-90 text-on-accent text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 Match Last Month (100%)
               </button>
@@ -539,7 +539,7 @@ export const BudgetingView: React.FC = () => {
                 type="button"
                 disabled={isApplyingSmart}
                 onClick={() => handleApplySmartPreset(1.1, 'Buffered +10%')}
-                className="px-3 py-1.5 rounded-control bg-ink/[0.04] hover:bg-accent/10 text-ink hover:text-ink border border-rule text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-full bg-ink/[0.04] hover:bg-accent/10 text-ink hover:text-ink border border-rule text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 Buffered (+10%)
               </button>
@@ -547,7 +547,7 @@ export const BudgetingView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsSmartCompareOpen((prev) => !prev)}
-                className="px-2.5 py-1.5 rounded-control text-xs font-medium text-ink-soft hover:text-ink hover:bg-ink/[0.06] transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-full text-xs font-medium text-ink-soft hover:text-ink hover:bg-ink/[0.06] transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span>{isSmartCompareOpen ? 'Hide Comparison' : 'Compare Categories'}</span>
                 {isSmartCompareOpen ? (
@@ -571,7 +571,7 @@ export const BudgetingView: React.FC = () => {
                   return (
                     <div
                       key={row.category}
-                      className="p-3 rounded-control bg-ink/[0.04] border border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0"
+                      className="p-3 rounded-[16px] bg-ink/[0.04] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0"
                     >
                       <div className="space-y-0.5 min-w-0">
                         <div className="flex items-center gap-2">
@@ -634,7 +634,7 @@ export const BudgetingView: React.FC = () => {
                               row.budgetId
                             )
                           }
-                          className={`px-2.5 py-1 rounded-control text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                          className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
                             isAlreadyMatched
                               ? 'bg-income/10 text-income border border-rule'
                               : 'bg-sheet hover:bg-accent/10 text-ink border border-rule '
@@ -660,7 +660,7 @@ export const BudgetingView: React.FC = () => {
       )}
 
       {/* 3. FILTER & SEARCH STRIP */}
-      <div className="border-t border-rule pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-panel bg-sheet p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 flex-wrap">
           {(
             [
@@ -673,7 +673,7 @@ export const BudgetingView: React.FC = () => {
             <button
               key={s.id}
               onClick={() => setFilterStatus(s.id)}
-              className={`px-3 py-1.5 rounded-control text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 filterStatus === s.id
                   ? 'bg-accent text-on-accent border border-transparent '
                   : 'text-ink-soft hover:text-ink hover:bg-ink/[0.06] '
@@ -691,7 +691,7 @@ export const BudgetingView: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search categories..."
-            className="w-full bg-ink/[0.04] border border-rule focus:border-accent rounded-control pl-8 pr-7 py-1.5 text-xs text-ink placeholder:text-ink-soft focus:outline-none"
+            className="w-full bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pl-8 pr-7 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:outline-none"
           />
           {searchQuery && (
             <button
@@ -706,9 +706,9 @@ export const BudgetingView: React.FC = () => {
 
       {/* 4. CATEGORY BUDGET CARDS GRID */}
       {filteredItems.length === 0 ? (
-        <div className="border-t border-rule pt-6 text-center space-y-3">
+        <div className="rounded-panel bg-sheet p-4 sm:p-5 text-center space-y-3">
           <Target className="w-10 h-10 text-ink-soft mx-auto" />
-          <h3 className="font-serif text-lg font-semibold text-ink">
+          <h3 className="font-serif text-lg font-bold text-ink">
             {items.length === 0
               ? 'No Category Budgets Configured for ' + monthDisplay
               : 'No Budgets Match the Current Filter'}
@@ -725,7 +725,7 @@ export const BudgetingView: React.FC = () => {
               {prevMonthCategories.length > 0 && (
                 <button
                   onClick={() => handleApplySmartPreset(1.0, 'Match 100%')}
-                  className="px-4 py-2 rounded-control bg-accent hover:opacity-90 text-on-accent font-medium text-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-full bg-ink hover:opacity-90 text-paper font-semibold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Auto-Set from {prevMonthDisplay} Expenses</span>
@@ -736,7 +736,7 @@ export const BudgetingView: React.FC = () => {
                   setEditingBudget(null);
                   setIsBudgetModalOpen(true);
                 }}
-                className="px-4 py-2 rounded-control bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule font-medium text-xs transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule font-semibold text-xs transition-colors cursor-pointer"
               >
                 Set Custom Limit
               </button>
@@ -889,7 +889,7 @@ export const BudgetingView: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       onClick={() => handleEditBudget(item)}
-                      className="px-2.5 py-1 rounded-control text-xs font-medium text-ink-soft hover:text-ink bg-ink/[0.04] hover:bg-ink/10 transition-colors cursor-pointer whitespace-nowrap"
+                      className="px-3 py-1 rounded-full text-xs font-medium text-ink-soft hover:text-ink bg-ink/[0.04] hover:bg-ink/10 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Edit Limit
                     </button>
@@ -905,7 +905,7 @@ export const BudgetingView: React.FC = () => {
                               item.budgetId
                             )
                           }
-                          className="px-2.5 py-1 rounded-control text-xs font-medium text-ink bg-accent/10 hover:bg-accent/10 transition-colors cursor-pointer whitespace-nowrap"
+                          className="px-3 py-1 rounded-full text-xs font-medium text-ink bg-accent/10 hover:bg-accent/10 transition-colors cursor-pointer whitespace-nowrap"
                           title={`Match ${prevMonthDisplay} spend (${formatIdr(item.suggestedSmartLimit)})`}
                         >
                           Use {prevMonthDisplay.split(' ')[0]} ({formatIdr(item.suggestedSmartLimit)})
@@ -918,7 +918,7 @@ export const BudgetingView: React.FC = () => {
                         setTransactionInitialType('expense');
                         setIsAddExpenseOpen(true);
                       }}
-                      className="px-2.5 py-1 rounded-control text-xs font-medium text-ink bg-accent/10 hover:bg-accent/10 transition-colors cursor-pointer whitespace-nowrap"
+                      className="px-3 py-1 rounded-full text-xs font-medium text-ink bg-accent/10 hover:bg-accent/10 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       + Expense
                     </button>
@@ -926,7 +926,7 @@ export const BudgetingView: React.FC = () => {
                     {item.budgetId && (
                       <button
                         onClick={() => item.budgetId && handleDeleteBudget(item.budgetId, item.category)}
-                        className="px-2 py-1 rounded-control text-xs text-expense hover:text-expense hover:bg-expense/10 transition-colors cursor-pointer whitespace-nowrap"
+                        className="px-3 py-1 rounded-full text-xs text-expense hover:text-expense hover:bg-expense/10 transition-colors cursor-pointer whitespace-nowrap"
                         title="Delete budget"
                       >
                         Remove
@@ -964,7 +964,7 @@ export const BudgetingView: React.FC = () => {
                         {catTransactions.map((tx) => (
                           <div
                             key={tx.id}
-                            className="flex items-center justify-between p-2 rounded-control bg-ink/[0.04] border border-rule text-xs"
+                            className="flex items-center justify-between p-2 rounded-[16px] bg-ink/[0.04] text-xs"
                           >
                             <div className="flex items-center gap-2 truncate min-w-0">
                               <span className="text-xs text-ink-soft shrink-0 tabular-nums">
@@ -991,12 +991,12 @@ export const BudgetingView: React.FC = () => {
 
       {/* 5. UNBUDGETED SPENDING CATEGORIES SECTION */}
       {unbudgetedItems.length > 0 && (
-        <div className="border-t border-rule pt-6 mt-6 space-y-3.5 min-w-0">
+        <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3.5 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <AlertCircle className="w-4 h-4 text-warn shrink-0" />
               <div className="min-w-0">
-                <h3 className="font-serif text-lg font-semibold text-ink">
+                <h3 className="font-serif text-lg font-bold text-ink">
                   Unbudgeted Spending Detected ({unbudgetedItems.length} Categories)
                 </h3>
                 <p className="text-xs text-ink-soft">
@@ -1010,7 +1010,7 @@ export const BudgetingView: React.FC = () => {
             {unbudgetedItems.map((unb) => (
               <div
                 key={unb.category}
-                className="p-3 rounded-control bg-ink/[0.04] border border-rule flex items-center justify-between gap-2 min-w-0"
+                className="p-3 rounded-[16px] bg-ink/[0.04] flex items-center justify-between gap-2 min-w-0"
               >
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-ink truncate">
@@ -1033,7 +1033,7 @@ export const BudgetingView: React.FC = () => {
                   onClick={() =>
                     handleQuickAddUnbudgeted(unb.category, unb.suggestedSmartLimit)
                   }
-                  className="px-2.5 py-1.5 rounded-control bg-sheet hover:bg-accent/10 border border-rule text-xs font-medium text-ink transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-full bg-sheet hover:bg-accent/10 border border-rule text-xs font-medium text-ink transition-colors shrink-0 cursor-pointer whitespace-nowrap"
                   title={`Set smart limit to ${formatIdr(unb.suggestedSmartLimit)}`}
                 >
                   Set {formatIdr(unb.suggestedSmartLimit)}

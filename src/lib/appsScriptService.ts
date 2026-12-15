@@ -1,5 +1,6 @@
 import { Account, Transaction, Investment, CategoryBudget } from '../types';
 import { getLocalDateString } from './formatters';
+import { RECEIPT_PROMPT_TEMPLATE, RECEIPT_SCAN_MODELS, DEFAULT_EXPENSE_CATEGORIES } from './receiptPrompt';
 
 export const APPS_SCRIPT_URL_STORAGE_KEY = 'wealthtrack_apps_script_url';
 
@@ -21,6 +22,16 @@ export const APPS_SCRIPT_TEMPLATE_CODE = `/**
  *    diperbarui, aplikasi kembali ke mode satu per satu.
  * 5. readAll membaca setiap tab dengan satu panggilan (getDataRange).
  * 6. removeAllDuplicates() tersedia (jalankan manual sekali dari editor).
+ * 7. Aksi "scanReceipt": Scan Bill memakai AI Gemini. API key disimpan di sini,
+ *    tidak di aplikasi. Cara mengaktifkan:
+ *      - Buat API key gratis di https://aistudio.google.com/apikey
+ *      - Di editor Apps Script: Project Settings (ikon roda gigi) ->
+ *        Script Properties -> Add script property
+ *        Property: GEMINI_API_KEY   Value: <API key Anda>
+ *      - (Opsional) Property GEMINI_MODEL untuk memakai model lain.
+ *      - Jalankan fungsi testGeminiKey() sekali dari editor untuk mengecek
+ *        key dan memberi izin akses internet (UrlFetchApp).
+ *    Tanpa key, aplikasi tetap bisa scan memakai OCR di perangkat (kurang akurat).
  *
  * MEMPERBARUI SKRIP YANG SUDAH TERPASANG (URL tetap sama):
  *   a. Paste kode ini menimpa kode lama, lalu klik "Save".
@@ -127,6 +138,10 @@ function handleRequest(params) {
       if (params.ops.length > MAX_BATCH_OPS) throw new Error('Terlalu banyak operasi dalam satu batch (maks ' + MAX_BATCH_OPS + ')');
       // Hasil per operasi: yang gagal dilaporkan satu per satu, tidak menggagalkan yang lain.
       result.results = applyOperations(ss, params.ops);
+
+    } else if (action === 'scanReceipt') {
+      // Tidak menyentuh sheet, jadi tidak butuh kunci.
+      result.result = scanReceiptWithGemini(params);
 
     } else if (action === 'create' || action === 'append' || action === 'update' || action === 'delete') {
       ensureTabsOnce(ss, true);
@@ -468,6 +483,149 @@ function removeAllDuplicates() {
 // Nama lama dari versi sebelumnya tetap berfungsi.
 function removeDuplicateRows() {
   return removeAllDuplicates();
+}
+
+/* ------------------------------------------------------------------ */
+/* AI Scan Bill (Gemini)                                               */
+/* ------------------------------------------------------------------ */
+
+const RECEIPT_PROMPT_TEMPLATE = ${JSON.stringify(RECEIPT_PROMPT_TEMPLATE)};
+const RECEIPT_SCAN_MODELS = ${JSON.stringify(RECEIPT_SCAN_MODELS)};
+const DEFAULT_EXPENSE_CATEGORIES = ${JSON.stringify(DEFAULT_EXPENSE_CATEGORIES)};
+const MAX_RECEIPT_BASE64_LENGTH = 8000000; // kira-kira 6 MB gambar
+
+function isIsoDate(value) {
+  const parts = String(value || '').split('-');
+  return parts.length === 3 && parts[0].length === 4 && parts[1].length === 2 && parts[2].length === 2 &&
+    !isNaN(Number(parts[0])) && !isNaN(Number(parts[1])) && !isNaN(Number(parts[2]));
+}
+
+function receiptSchema(categories) {
+  return {
+    type: 'OBJECT',
+    properties: {
+      isReceiptOrPayment: { type: 'BOOLEAN' },
+      amount: { type: 'NUMBER', description: 'Final amount paid, whole rupiah.' },
+      date: { type: 'STRING', description: 'YYYY-MM-DD' },
+      notes: { type: 'STRING' },
+      category: { type: 'STRING', enum: categories },
+      confidence: { type: 'STRING', enum: ['high', 'medium', 'low'] },
+      rejectionReason: { type: 'STRING' }
+    },
+    propertyOrdering: ['isReceiptOrPayment', 'amount', 'date', 'notes', 'category', 'confidence', 'rejectionReason'],
+    required: ['isReceiptOrPayment', 'amount', 'date', 'notes', 'category', 'confidence']
+  };
+}
+
+function callGemini(apiKey, model, body) {
+  const res = UrlFetchApp.fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
+    {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-goog-api-key': apiKey },
+      payload: JSON.stringify(body),
+      muteHttpExceptions: true
+    }
+  );
+  let json = null;
+  try { json = JSON.parse(res.getContentText()); } catch (e) { json = null; }
+  return { code: res.getResponseCode(), json: json };
+}
+
+function scanReceiptWithGemini(params) {
+  const props = PropertiesService.getScriptProperties();
+  const apiKey = String(props.getProperty('GEMINI_API_KEY') || '').trim();
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY belum diatur di Script Properties Apps Script.');
+  }
+
+  let image = String(params.imageBase64 || '').trim();
+  if (image.indexOf('data:') === 0 && image.indexOf(',') > 0) {
+    image = image.slice(image.indexOf(',') + 1);
+  }
+  if (!image) throw new Error('Gambar struk kosong.');
+  if (image.length > MAX_RECEIPT_BASE64_LENGTH) throw new Error('Gambar struk terlalu besar.');
+
+  const mimeType = String(params.mimeType || '').indexOf('image/') === 0 ? String(params.mimeType) : 'image/jpeg';
+
+  let categories = Array.isArray(params.categories) ? params.categories : [];
+  categories = categories
+    .map(function (c) { return String(c || '').trim(); })
+    .filter(function (c, i, arr) { return c && arr.indexOf(c) === i; })
+    .slice(0, 80);
+  if (categories.length === 0) categories = DEFAULT_EXPENSE_CATEGORIES.slice();
+
+  const today = isIsoDate(params.todayDate)
+    ? String(params.todayDate)
+    : Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+
+  const prompt = RECEIPT_PROMPT_TEMPLATE
+    .split('{{TODAY}}').join(today)
+    .split('{{CATEGORIES}}').join(JSON.stringify(categories));
+
+  const customModel = String(props.getProperty('GEMINI_MODEL') || '').trim();
+  const models = customModel ? [customModel].concat(RECEIPT_SCAN_MODELS) : RECEIPT_SCAN_MODELS;
+
+  let lastError = 'Gemini tidak merespons.';
+  for (let m = 0; m < models.length; m++) {
+    const body = {
+      contents: [{ role: 'user', parts: [
+        { inlineData: { mimeType: mimeType, data: image } },
+        { text: prompt }
+      ] }],
+      generationConfig: {
+        temperature: 0,
+        responseMimeType: 'application/json',
+        responseSchema: receiptSchema(categories),
+        thinkingConfig: { thinkingLevel: 'low' }
+      }
+    };
+
+    let res = callGemini(apiKey, models[m], body);
+    // Model tanpa dukungan thinkingLevel: ulangi tanpa pengaturan itu.
+    if (res.code === 400 && JSON.stringify(res.json || '').toLowerCase().indexOf('thinking') >= 0) {
+      delete body.generationConfig.thinkingConfig;
+      res = callGemini(apiKey, models[m], body);
+    }
+
+    const apiMessage = res.json && res.json.error && res.json.error.message ? String(res.json.error.message) : '';
+    if (res.code === 404) { lastError = 'Model ' + models[m] + ' tidak tersedia.'; continue; }
+    if (res.code === 400 && apiMessage.toLowerCase().indexOf('api key') >= 0) {
+      throw new Error('GEMINI_API_KEY tidak valid. Periksa Script Properties.');
+    }
+    if (res.code === 403) throw new Error('GEMINI_API_KEY ditolak Google (403). Periksa key dan aksesnya.');
+    if (res.code === 429) throw new Error('Kuota Gemini sedang habis. Coba lagi beberapa saat lagi.');
+    if (res.code >= 500) { lastError = 'Gemini sedang gangguan (' + res.code + ').'; continue; }
+    if (res.code !== 200) throw new Error('Gemini error ' + res.code + (apiMessage ? ': ' + apiMessage : ''));
+
+    const candidate = res.json && res.json.candidates && res.json.candidates[0];
+    const parts = candidate && candidate.content && candidate.content.parts ? candidate.content.parts : [];
+    const text = parts
+      .filter(function (p) { return p && typeof p.text === 'string' && !p.thought; })
+      .map(function (p) { return p.text; })
+      .join('')
+      .trim();
+    if (!text) { lastError = 'Gemini mengembalikan jawaban kosong.'; continue; }
+
+    let parsed;
+    try { parsed = JSON.parse(text); } catch (e) { lastError = 'Format jawaban Gemini tidak dikenali.'; continue; }
+    parsed.model = models[m];
+    return parsed;
+  }
+  throw new Error(lastError);
+}
+
+/** Jalankan sekali dari editor untuk mengecek API key dan memberi izin UrlFetchApp. */
+function testGeminiKey() {
+  const apiKey = String(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '').trim();
+  if (!apiKey) throw new Error('GEMINI_API_KEY belum diatur di Script Properties.');
+  const res = callGemini(apiKey, RECEIPT_SCAN_MODELS[0], {
+    contents: [{ role: 'user', parts: [{ text: 'Reply with the single word OK.' }] }]
+  });
+  Logger.log('HTTP ' + res.code + ': ' + JSON.stringify(res.json).slice(0, 300));
+  if (res.code !== 200) throw new Error('Gemini menolak permintaan (HTTP ' + res.code + '). Lihat log.');
+  Logger.log('GEMINI_API_KEY berfungsi.');
 }
 `;
 
@@ -1114,6 +1272,22 @@ export class AppsScriptService {
     } catch {
       return { success: true, text };
     }
+  }
+
+  /** Ask the user's Apps Script to read a receipt with Gemini. Returns the raw model JSON. */
+  async scanReceipt(
+    scriptUrl: string,
+    payload: { imageBase64: string; mimeType: string; categories: string[]; todayDate: string }
+  ): Promise<any> {
+    const res = await this.sendRequest(scriptUrl, { action: 'scanReceipt', ...payload });
+    if (!res || res.success === false) {
+      throw new Error(String(res?.error || 'Apps Script gagal memproses scan.'));
+    }
+    if (!res.result || typeof res.result !== 'object') {
+      // An older script ignores unknown fields and may answer with something else.
+      throw new Error('Unknown action: scanReceipt');
+    }
+    return res.result;
   }
 
   async initStructure(scriptUrl: string): Promise<boolean> {

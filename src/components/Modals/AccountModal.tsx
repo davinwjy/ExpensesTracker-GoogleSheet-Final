@@ -227,13 +227,13 @@ export const AccountModal: React.FC = () => {
       <div className="relative w-full max-w-md bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-1.5 pb-0.5 shrink-0">
-          <div className="w-8 h-1 rounded-full bg-ink/10" />
+          <div className="w-10 h-1 rounded-full bg-ink/15" />
         </div>
 
         {/* Compact Header */}
-        <div className="flex items-center justify-between px-4 pt-2.5 pb-2 border-b border-rule shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-5 pt-3 pb-2.5 border-b border-rule shrink-0">
           <div className="min-w-0">
-            <h3 className="font-serif text-lg font-semibold text-ink truncate">
+            <h3 className="font-serif text-xl font-bold text-ink truncate">
               {editingAccount ? 'Edit Account' : 'Add Account'}
             </h3>
             <p className="text-xs text-ink-soft truncate">
@@ -249,7 +249,7 @@ export const AccountModal: React.FC = () => {
               onClick={resetFields}
               disabled={isSubmitting}
               title="Reset form"
-              className="w-7 h-7 flex items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/[0.06] transition-colors cursor-pointer disabled:opacity-40"
+              className="w-9 h-9 flex items-center justify-center text-ink-soft hover:text-ink rounded-full bg-ink/5 hover:bg-ink/10 transition-colors cursor-pointer disabled:opacity-40"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -258,7 +258,7 @@ export const AccountModal: React.FC = () => {
               onClick={handleClose}
               disabled={isSubmitting}
               aria-label="Close modal"
-              className="w-7 h-7 flex items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/[0.06] transition-colors cursor-pointer disabled:opacity-40"
+              className="w-9 h-9 flex items-center justify-center text-ink-soft hover:text-ink rounded-full bg-ink/5 hover:bg-ink/10 transition-colors cursor-pointer disabled:opacity-40"
             >
               <X className="w-4 h-4" />
             </button>
@@ -269,17 +269,17 @@ export const AccountModal: React.FC = () => {
         <form
           id="account-modal-form"
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-3.5 space-y-2.5 overscroll-contain"
+          className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 overscroll-contain"
         >
           {error && (
-            <div className="flex items-center gap-2 p-2.5 rounded-control bg-expense/10 border border-rule text-expense text-xs">
+            <div className="flex items-center gap-2 p-2.5 rounded-[14px] bg-expense/10 text-expense text-xs">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 text-expense" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Segmented Account Type Selector */}
-          <div className="grid grid-cols-4 p-0.5 bg-ink/[0.04] rounded-control border border-rule">
+          <div className="grid grid-cols-4 p-0.5 bg-ink/5 rounded-full">
             {(
               [
                 { id: 'bank', label: 'Bank' },
@@ -293,9 +293,9 @@ export const AccountModal: React.FC = () => {
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => handleTypeChange(tab.id)}
-                className={`py-1.5 rounded-control text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                className={`py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                   type === tab.id
-                    ? 'bg-sheet text-ink border border-rule '
+                    ? 'bg-sheet text-ink shadow-sm '
                     : 'text-ink-soft hover:text-ink '
                 }`}
               >
@@ -321,14 +321,14 @@ export const AccountModal: React.FC = () => {
                   ? 'e.g. GoPayLater, ShopeePayLater'
                   : 'e.g. BCA Main, Cash Wallet...'
               }
-              className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink placeholder:text-ink-soft focus:outline-none transition-colors"
+              className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink placeholder:text-ink-soft focus:outline-none transition-colors"
               required
               autoFocus
             />
           </div>
 
           {/* Hero Balance / Debt Card */}
-          <div className="p-2.5 rounded-panel bg-ink/[0.04] border border-rule space-y-2">
+          <div className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-2">
             <div className="flex items-center justify-between text-xs">
               <label className="font-medium text-ink">
                 {isCreditFacility ? 'Used Credit / Current Bill' : 'Current Balance'}
@@ -356,7 +356,7 @@ export const AccountModal: React.FC = () => {
                 value={balance}
                 onChange={(e) => setBalance(e.target.value)}
                 placeholder="0"
-                className="w-full bg-sheet border border-rule focus:border-accent rounded-control pl-8.5 pr-3 py-1.5 text-base font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums transition-colors"
+                className="w-full bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pl-8.5 pr-3 py-2.5 text-base font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums transition-colors"
                 required
               />
             </div>
@@ -373,7 +373,7 @@ export const AccountModal: React.FC = () => {
 
           {/* Credit Card / PayLater Specific Fields */}
           {isCreditFacility && (
-            <div className="p-2.5 rounded-panel bg-ink/[0.04] border border-rule space-y-2">
+            <div className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-2">
               <div className={`grid ${type === 'credit_card' ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-ink">
@@ -389,7 +389,7 @@ export const AccountModal: React.FC = () => {
                       value={creditLimit}
                       onChange={(e) => setCreditLimit(e.target.value)}
                       placeholder="20000000"
-                      className="w-full h-8.5 bg-sheet border border-rule focus:border-accent rounded-control pl-7.5 pr-2 text-xs font-semibold text-ink tabular-nums focus:outline-none"
+                      className="w-full h-8.5 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pl-7.5 pr-2 text-sm font-semibold text-ink tabular-nums focus:outline-none"
                       required
                     />
                   </div>
@@ -403,7 +403,7 @@ export const AccountModal: React.FC = () => {
                     <select
                       value={cardNetwork}
                       onChange={(e) => setCardNetwork(e.target.value)}
-                      className="w-full h-8.5 bg-sheet border border-rule focus:border-accent rounded-control px-2 text-xs font-medium text-ink focus:outline-none"
+                      className="w-full h-8.5 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink focus:outline-none"
                     >
                       {CARD_NETWORKS.map((net) => (
                         <option key={net} value={net}>
@@ -427,7 +427,7 @@ export const AccountModal: React.FC = () => {
                       value={last4Digits}
                       onChange={(e) => setLast4Digits(e.target.value)}
                       placeholder="4821"
-                      className="w-full h-8 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs text-ink focus:outline-none"
+                      className="w-full h-10 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm text-ink focus:outline-none"
                     />
                   </div>
                 )}
@@ -441,7 +441,7 @@ export const AccountModal: React.FC = () => {
                     max="31"
                     value={billingDate}
                     onChange={(e) => setBillingDate(e.target.value)}
-                    className="w-full h-8 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs text-ink focus:outline-none"
+                    className="w-full h-10 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm text-ink focus:outline-none"
                   />
                 </div>
                 <div className="space-y-1">
@@ -454,7 +454,7 @@ export const AccountModal: React.FC = () => {
                     max="31"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full h-8 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs text-ink focus:outline-none"
+                    className="w-full h-10 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm text-ink focus:outline-none"
                   />
                 </div>
               </div>
@@ -473,7 +473,7 @@ export const AccountModal: React.FC = () => {
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
                 placeholder="e.g. 521098231 or •••• 4821"
-                className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs text-ink placeholder:text-ink-soft focus:outline-none "
+                className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none "
               />
             </div>
           )}
@@ -490,7 +490,7 @@ export const AccountModal: React.FC = () => {
                   key={c}
                   type="button"
                   onClick={() => setColor(c)}
-                  className={`w-6 h-6 rounded-control border transition-transform cursor-pointer ${
+                  className={`w-6 h-6 rounded-full border transition-transform cursor-pointer ${
                     color === c
                       ? 'scale-110 border-rule ring-2 ring-accent/30'
                       : 'border-transparent opacity-75 hover:opacity-100'
@@ -511,7 +511,7 @@ export const AccountModal: React.FC = () => {
                   type="button"
                   onClick={handleDelete}
                   disabled={isSubmitting}
-                  className="h-8 px-2.5 rounded-control bg-expense text-xs font-semibold text-on-accent hover:opacity-90 cursor-pointer"
+                  className="h-9 px-3.5 rounded-full bg-expense text-xs font-semibold text-on-accent hover:opacity-90 cursor-pointer"
                 >
                   Confirm Delete
                 </button>
@@ -527,7 +527,7 @@ export const AccountModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="h-8 px-2.5 flex items-center gap-1 text-xs font-medium text-expense hover:bg-expense/10 rounded-control cursor-pointer transition-colors"
+                className="h-9 px-3.5 flex items-center gap-1 text-xs font-semibold text-expense hover:bg-expense/10 rounded-full cursor-pointer transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete</span>
@@ -542,7 +542,7 @@ export const AccountModal: React.FC = () => {
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="h-8 px-3 rounded-control text-xs font-medium text-ink-soft hover:text-ink hover:bg-ink/10 transition-colors cursor-pointer disabled:opacity-40"
+              className="h-11 px-5 rounded-full text-sm font-semibold text-ink-soft bg-ink/5 hover:text-ink hover:bg-ink/10 transition-colors cursor-pointer disabled:opacity-40"
             >
               Cancel
             </button>
@@ -550,7 +550,7 @@ export const AccountModal: React.FC = () => {
               type="submit"
               form="account-modal-form"
               disabled={isSubmitting}
-              className="h-8 px-3.5 rounded-control text-xs font-semibold flex items-center justify-center gap-1.5 bg-accent hover:opacity-90 text-on-accent cursor-pointer disabled:opacity-50 transition-all"
+              className="h-11 px-6 rounded-full text-sm font-bold flex items-center justify-center gap-1.5 bg-ink hover:opacity-90 text-paper cursor-pointer disabled:opacity-50 transition-all"
             >
               {isSubmitting ? (
                 <>

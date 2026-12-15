@@ -27,10 +27,66 @@ import {
   Lock,
   KeyRound,
   ScanLine,
+  Wallet,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { isUserAdmin } from '../lib/admin';
+import { useNavItems } from './Sidebar';
+
+const pageMeta: Record<
+  string,
+  { title: string; subtitle: string; icon: React.ComponentType<{ className?: string }> }
+> = {
+  dashboard: {
+    title: 'Dashboard',
+    subtitle: 'Net Worth & Wealth Overview',
+    icon: LayoutDashboard,
+  },
+  expenses: {
+    title: 'Transactions',
+    subtitle: 'Expense, Income & Transfer Logs',
+    icon: Receipt,
+  },
+  budgeting: {
+    title: 'Budgeting',
+    subtitle: 'Monthly Category Ceilings & Live Runway',
+    icon: Target,
+  },
+  accounts: {
+    title: 'Accounts & Wallets',
+    subtitle: 'Bank Accounts, Cash & Credit Cards',
+    icon: WalletCards,
+  },
+  investments: {
+    title: 'Portfolio & Assets',
+    subtitle: 'Crypto, Stocks, RDPU & ETFs',
+    icon: TrendingUp,
+  },
+  stats: {
+    title: 'Analytics & Reports',
+    subtitle: 'Cash Flow & Asset Allocation',
+    icon: PieChart,
+  },
+  admin: {
+    title: 'Admin Console',
+    subtitle: 'Users & System Configuration',
+    icon: Shield,
+  },
+};
+
+
+/** Judul halaman untuk desktop (di mobile judul tampil di header). */
+export const PageHeading: React.FC = () => {
+  const { activeTab } = useFinance();
+  const meta = pageMeta[activeTab] || pageMeta.dashboard;
+  return (
+    <div className="hidden lg:block mb-5">
+      <h1 className="font-serif text-[28px] font-bold text-ink leading-tight">{meta.title}</h1>
+      <p className="text-sm text-ink-soft mt-0.5">{meta.subtitle}</p>
+    </div>
+  );
+};
 
 interface TopHeaderProps {
   onOpenMobileMenu: () => void;
@@ -72,6 +128,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     setIsHoldingTypesModalOpen,
   } = useFinance();
 
+  const navItems = useNavItems();
   const [isNewMenuOpen, setIsNewMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
@@ -108,62 +165,34 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const pageMeta: Record<
-    string,
-    { title: string; subtitle: string; icon: React.ComponentType<{ className?: string }> }
-  > = {
-    dashboard: {
-      title: 'Dashboard',
-      subtitle: 'Net Worth & Wealth Overview',
-      icon: LayoutDashboard,
-    },
-    expenses: {
-      title: 'Transactions',
-      subtitle: 'Expense, Income & Transfer Logs',
-      icon: Receipt,
-    },
-    budgeting: {
-      title: 'Budgeting',
-      subtitle: 'Monthly Category Ceilings & Live Runway',
-      icon: Target,
-    },
-    accounts: {
-      title: 'Accounts & Wallets',
-      subtitle: 'Bank Accounts, Cash & Credit Cards',
-      icon: WalletCards,
-    },
-    investments: {
-      title: 'Portfolio & Assets',
-      subtitle: 'Crypto, Stocks, RDPU & ETFs',
-      icon: TrendingUp,
-    },
-    stats: {
-      title: 'Analytics & Reports',
-      subtitle: 'Cash Flow & Asset Allocation',
-      icon: PieChart,
-    },
-    admin: {
-      title: 'Admin Console',
-      subtitle: 'Users & System Configuration',
-      icon: Shield,
-    },
-  };
-
   const currentMeta = pageMeta[activeTab] || pageMeta.dashboard;
   const PageIcon = currentMeta.icon;
 
   return (
-    <header className="sticky top-0 z-20 h-16 bg-paper/95 backdrop-blur-md border-b border-rule flex items-center px-3 sm:px-5 lg:px-6 transition-colors select-none">
-      <div className="flex items-center justify-between w-full gap-3">
-        {/* Left: Mobile Menu Trigger + Page Icon Badge + Two-Line Contextual Title */}
-        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+    <header className="sticky top-0 z-20 bg-paper/90 lg:bg-sheet/95 backdrop-blur-md border-b border-rule px-3 sm:px-5 lg:px-6 transition-colors select-none">
+      <div className="flex flex-wrap items-center w-full gap-x-3 gap-y-2 min-h-16 py-2 lg:py-3">
+        {/* Left: Mobile Menu Trigger + Two-Line Contextual Title (mobile) / Brand (desktop) */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 xl:flex-none">
           <button
             type="button"
             onClick={onOpenMobileMenu}
-            className="lg:hidden flex items-center justify-center w-8 h-8 text-ink-soft hover:text-ink hover:bg-ink/5 rounded-control transition-colors cursor-pointer shrink-0"
+            className="lg:hidden flex items-center justify-center w-10 h-10 -ml-1 text-ink hover:bg-ink/5 rounded-full transition-colors cursor-pointer shrink-0"
             aria-label="Open navigation menu"
           >
-            <Menu className="w-4 h-4" />
+            <Menu className="w-5 h-5" />
+          </button>
+
+          {/* Desktop brand */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('dashboard')}
+            className="hidden lg:flex items-center gap-2.5 shrink-0 cursor-pointer"
+            title="WealthTrack Pro"
+          >
+            <span className="w-8 h-8 rounded-control bg-ink text-paper flex items-center justify-center">
+              <Wallet className="w-4 h-4" />
+            </span>
+            <span className="font-serif text-lg font-bold text-ink">WealthTrack</span>
           </button>
 
           <AnimatePresence mode="wait" initial={false}>
@@ -173,11 +202,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="flex items-center gap-3 min-w-0"
+              className="lg:hidden flex items-center gap-3 min-w-0"
             >
               {/* Stacked Title & Subtitle */}
               <div className="min-w-0 flex flex-col justify-center">
-                <h1 className="font-serif text-lg sm:text-xl font-semibold text-ink truncate leading-tight">
+                <h1 className="font-serif text-xl font-bold text-ink truncate leading-tight">
                   {currentMeta.title}
                 </h1>
                 <p className="hidden sm:block text-xs text-ink-soft truncate leading-tight mt-0.5">
@@ -188,8 +217,45 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </AnimatePresence>
         </div>
 
+        {/* Desktop pill navigation (wraps to its own row below xl) */}
+        <nav
+          aria-label="Main navigation"
+          className="hidden lg:flex order-last w-full xl:order-none xl:w-auto xl:flex-1 xl:justify-center min-w-0"
+        >
+          <div className="flex items-center gap-0.5 p-1 rounded-full bg-ink/5 overflow-x-auto max-w-full">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative h-9 px-3.5 rounded-full flex items-center gap-1.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
+                    isActive ? 'text-ink font-semibold' : 'text-ink-soft font-medium hover:text-ink'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="desktop-nav-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-sheet shadow-sm pointer-events-none"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                  {item.count !== null && (
+                    <span className={`relative z-10 text-[11px] tabular-nums ${isActive ? 'text-accent' : 'text-ink-soft'}`}>
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
         {/* Right Action Suite: Clean Uniform Fintech Toolbar */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto">
           {/* Privacy Mode Icon Toggle */}
           <button
             type="button"
@@ -199,17 +265,17 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 ? 'Privacy Mode ON: Currency values are hidden. Click to show.'
                 : 'Privacy Mode OFF: Click to hide currency values.'
             }
-            className={`w-8 h-8 rounded-control flex items-center justify-center transition-colors cursor-pointer ${
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
               isPrivacyMode
-                ? 'bg-warn/10 hover:bg-warn/15 text-warn'
-                : 'text-ink-soft hover:text-ink hover:bg-ink/5'
+                ? 'bg-warn/15 hover:bg-warn/20 text-warn'
+                : 'bg-sheet lg:bg-ink/5 text-ink-soft hover:text-ink hover:bg-ink/10'
             }`}
             aria-label="Toggle Privacy Mode"
           >
             {isPrivacyMode ? (
-              <EyeOff className="w-3.5 h-3.5 shrink-0" />
+              <EyeOff className="w-4 h-4 shrink-0" />
             ) : (
-              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <Eye className="w-4 h-4 shrink-0" />
             )}
           </button>
 
@@ -218,13 +284,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             type="button"
             onClick={toggleTheme}
             title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="w-8 h-8 rounded-control flex items-center justify-center text-ink-soft hover:text-ink hover:bg-ink/5 transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-sheet lg:bg-ink/5 text-ink-soft hover:text-ink hover:bg-ink/10 transition-colors cursor-pointer"
             aria-label="Toggle Theme Mode"
           >
             {theme === 'dark' ? (
-              <Sun className="w-3.5 h-3.5 text-warn shrink-0" />
+              <Sun className="w-4 h-4 text-warn shrink-0" />
             ) : (
-              <Moon className="w-3.5 h-3.5 shrink-0" />
+              <Moon className="w-4 h-4 shrink-0" />
             )}
           </button>
 
@@ -233,10 +299,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             type="button"
             onClick={lockApp}
             title="Lock App"
-            className="w-8 h-8 rounded-control flex items-center justify-center text-ink-soft hover:text-ink hover:bg-ink/5 transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-sheet lg:bg-ink/5 text-ink-soft hover:text-ink hover:bg-ink/10 transition-colors cursor-pointer"
             aria-label="Lock App"
           >
-            <Lock className="w-3.5 h-3.5 shrink-0" />
+            <Lock className="w-4 h-4 shrink-0" />
           </button>
 
           {/* Quick Action Dropdown (Desktop & Tablet) */}
@@ -244,7 +310,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <button
               type="button"
               onClick={() => setIsNewMenuOpen(!isNewMenuOpen)}
-              className="h-9 flex items-center gap-1.5 px-3 rounded-control bg-accent hover:opacity-90 text-on-accent text-[13px] font-semibold transition-opacity cursor-pointer"
+              className="h-9 flex items-center gap-1.5 pl-3.5 pr-3 rounded-full bg-amber hover:opacity-90 text-on-amber text-[13px] font-bold transition-opacity cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.4]" />
               <span>Quick Action</span>
@@ -353,24 +419,24 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </div>
 
           {/* Subtle Vertical Divider */}
-          <div className="hidden sm:block w-px h-4 bg-rule mx-0.5" />
+          <div className="hidden lg:block w-px h-5 bg-rule mx-0.5" />
 
           {/* User Profile Menu Trigger */}
           <div className="relative" ref={userMenuRef}>
             <button
               type="button"
               onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-              className={`h-9 flex items-center gap-1.5 pl-1 pr-2 rounded-control border transition-colors cursor-pointer hover:bg-ink/5 ${
+              className={`h-9 flex items-center gap-1.5 pl-1 pr-2 rounded-full border transition-colors cursor-pointer hover:bg-ink/5 ${
                 isUserMenuOpen
                   ? 'border-accent/50 bg-ink/5'
-                  : 'border-rule'
+                  : 'border-rule bg-sheet lg:bg-transparent'
               }`}
               title="User Profile Menu"
             >
-              <div className="w-6 h-6 rounded-control bg-ink/10 text-ink font-semibold flex items-center justify-center text-[10px]">
+              <div className="w-7 h-7 rounded-full bg-accent text-on-accent font-bold flex items-center justify-center text-[10px]">
                 {user?.name ? user.name.slice(0, 2).toUpperCase() : 'WT'}
               </div>
-              <span className="hidden xl:inline-block text-[13px] font-medium text-ink max-w-[90px] truncate">
+              <span className="hidden 2xl:inline-block text-[13px] font-medium text-ink max-w-[90px] truncate">
                 {user?.name ? user.name.split(' ')[0] : 'Account'}
               </span>
               <ChevronDown

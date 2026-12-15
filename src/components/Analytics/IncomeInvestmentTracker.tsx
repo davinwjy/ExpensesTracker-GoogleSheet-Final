@@ -639,14 +639,14 @@ export const IncomeInvestmentTracker: React.FC = () => {
   return (
     <div className="space-y-3 sm:space-y-4">
       {/* SECTION WRAPPER */}
-      <div className="border-t border-rule pt-6 space-y-3 ">
+      <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3 ">
         {/* HEADER */}
         <div className="pb-2 border-b border-rule flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-control bg-accent/10 border border-accent/30 text-accent flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-xl bg-accent/10 text-accent flex items-center justify-center shrink-0">
             <LineChartIcon className="w-3.5 h-3.5" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-serif text-lg font-semibold text-ink truncate">
+            <h3 className="font-serif text-xl font-bold text-ink truncate">
               Cashflow & Investments ({selectedYear})
             </h3>
             <p className="text-xs text-ink-soft truncate">
@@ -656,7 +656,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
         </div>
 
         {/* 4-KPI COMPACT SUMMARY STRIP */}
-        <div className="rounded-control bg-ink/[0.04] border border-rule grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-rule overflow-hidden min-w-0">
+        <div className="rounded-[16px] bg-ink/[0.04] grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-rule overflow-hidden min-w-0">
           {/* Total Income */}
           <div className="p-2.5 sm:p-3 min-w-0">
             <div className="flex items-center justify-between gap-1 text-xs sm:text-xs text-ink-soft">
@@ -716,7 +716,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
         </div>
 
         {/* UNIFIED FILTER & DISPLAY BAR (Compact layout) */}
-        <div className="flex flex-col gap-2 p-2 sm:p-2.5 rounded-control bg-ink/[0.04] border border-rule">
+        <div className="flex flex-col gap-2 p-2 sm:p-2.5 rounded-[16px] bg-ink/[0.04]">
           {/* Top Row: Single Chart Mode Toggle (Monthly vs Yearly) & Year Selector */}
           <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-rule">
             <div className="flex items-center gap-1.5">
@@ -724,7 +724,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setViewMode('month')}
-                  className={`px-2.5 py-1 rounded-control transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-3 py-1 rounded-full transition-all cursor-pointer flex items-center gap-1 ${
                     viewMode === 'month'
                       ? 'bg-accent text-on-accent font-semibold '
                       : 'text-ink-soft hover:text-ink '
@@ -736,7 +736,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setViewMode('year')}
-                  className={`px-2.5 py-1 rounded-control transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-3 py-1 rounded-full transition-all cursor-pointer flex items-center gap-1 ${
                     viewMode === 'year'
                       ? 'bg-accent text-on-accent font-semibold '
                       : 'text-ink-soft hover:text-ink '
@@ -757,7 +757,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                   <select
                     value={selectedYear}
                     onChange={(e) => setSelectedYear(Number(e.target.value))}
-                    className="appearance-none bg-sheet text-ink text-xs font-semibold pl-2.5 pr-6 py-1 rounded-control border border-rule focus:outline-none focus:border-accent cursor-pointer"
+                    className="appearance-none bg-sheet text-ink text-xs font-semibold pl-2.5 pr-6 py-1 rounded-full border border-rule focus:outline-none focus:border-accent cursor-pointer"
                   >
                     {availableYears.map((yr) => (
                       <option key={yr} value={yr}>
@@ -782,7 +782,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMetric('all')}
-                className={`px-1 sm:px-2.5 py-1 rounded-control transition-all cursor-pointer text-center truncate ${
+                className={`px-1 sm:px-3 py-1 rounded-full transition-all cursor-pointer text-center truncate ${
                   viewMetric === 'all'
                     ? 'bg-accent text-on-accent font-semibold'
                     : 'text-ink-soft hover:text-ink '
@@ -793,7 +793,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMetric('income')}
-                className={`px-1 sm:px-2.5 py-1 rounded-control transition-all cursor-pointer text-center truncate ${
+                className={`px-1 sm:px-3 py-1 rounded-full transition-all cursor-pointer text-center truncate ${
                   viewMetric === 'income'
                     ? 'bg-income text-ink font-semibold '
                     : 'text-ink-soft hover:text-ink '
@@ -804,7 +804,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMetric('expense')}
-                className={`px-1 sm:px-2.5 py-1 rounded-control transition-all cursor-pointer text-center truncate ${
+                className={`px-1 sm:px-3 py-1 rounded-full transition-all cursor-pointer text-center truncate ${
                   viewMetric === 'expense'
                     ? 'bg-expense text-ink font-semibold '
                     : 'text-ink-soft hover:text-ink '
@@ -815,7 +815,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMetric('investment')}
-                className={`px-1 sm:px-2.5 py-1 rounded-control transition-all cursor-pointer text-center truncate ${
+                className={`px-1 sm:px-3 py-1 rounded-full transition-all cursor-pointer text-center truncate ${
                   viewMetric === 'investment'
                     ? 'bg-accent text-on-accent font-semibold '
                     : 'text-ink-soft hover:text-ink '
@@ -826,7 +826,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMetric('account')}
-                className={`px-1 sm:px-2.5 py-1 rounded-control transition-all cursor-pointer text-center truncate ${
+                className={`px-1 sm:px-3 py-1 rounded-full transition-all cursor-pointer text-center truncate ${
                   viewMetric === 'account'
                     ? 'bg-warn text-ink font-semibold '
                     : 'text-ink-soft hover:text-ink '
@@ -842,7 +842,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setChartType('line')}
-                  className={`px-2 py-1 rounded-control transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-3 py-1 rounded-full transition-all cursor-pointer flex items-center gap-1 ${
                     chartType === 'line'
                       ? 'bg-accent text-on-accent font-semibold'
                       : 'text-ink-soft hover:text-ink '
@@ -855,7 +855,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setChartType('bar')}
-                  className={`px-2 py-1 rounded-control transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-3 py-1 rounded-full transition-all cursor-pointer flex items-center gap-1 ${
                     chartType === 'bar'
                       ? 'bg-accent text-on-accent font-semibold'
                       : 'text-ink-soft hover:text-ink '
@@ -870,7 +870,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowTable(!showTable)}
-                className={`py-1 px-2.5 rounded-control border text-xs sm:text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                className={`py-1 px-3 rounded-full border text-xs sm:text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
                   showTable
                     ? 'bg-accent text-on-accent border-accent/30'
                     : 'bg-sheet text-ink-soft border-rule hover:text-ink '
@@ -924,7 +924,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
             </div>
 
             {/* PROPORTIONAL 1-SCREEN SVG GRAPH CONTAINER */}
-            <div className="relative w-full rounded-panel bg-ink/[0.04] border border-rule p-2 sm:p-4 select-none">
+            <div className="relative w-full rounded-[18px] bg-ink/[0.04] p-2 sm:p-4 select-none">
               <div className="relative w-full overflow-hidden">
                 <svg
                   viewBox={`0 0 ${svgW} ${svgH}`}
@@ -1357,7 +1357,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                   key={idx}
                   type="button"
                   onClick={() => setActiveMonthIdx(idx)}
-                  className={`py-1.5 px-2 rounded-control text-xs font-semibold transition-all cursor-pointer text-center ${
+                  className={`py-1.5 px-3 rounded-full text-xs font-semibold transition-all cursor-pointer text-center ${
                     safeMonthIdx === idx
                       ? 'bg-accent text-on-accent '
                       : 'bg-ink/[0.04] text-ink-soft hover:text-ink border border-rule '
@@ -1411,7 +1411,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
             </div>
 
             {/* PROPORTIONAL 1-SCREEN SVG GRAPH CONTAINER */}
-            <div className="relative w-full rounded-panel bg-ink/[0.04] border border-rule p-2 sm:p-4 select-none">
+            <div className="relative w-full rounded-[18px] bg-ink/[0.04] p-2 sm:p-4 select-none">
               <div className="relative w-full overflow-hidden">
                 <svg
                   viewBox={`0 0 ${svgW} ${svgH}`}
@@ -1844,7 +1844,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                   key={idx}
                   type="button"
                   onClick={() => setActiveYearIdx(idx)}
-                  className={`px-3 py-1.5 rounded-control text-xs font-semibold shrink-0 transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all cursor-pointer ${
                     safeYearIdx === idx
                       ? 'bg-accent text-on-accent '
                       : 'bg-ink/[0.04] text-ink-soft hover:text-ink border border-rule '
@@ -1906,7 +1906,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                             <td className="py-2 px-4 text-right whitespace-nowrap">
                               {row.income > 0 ? (
                                 <span
-                                  className={`px-1.5 py-0.5 rounded-control text-xs font-semibold ${
+                                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                                     rate >= 30
                                       ? 'bg-income/15 text-income '
                                       : 'bg-ink/[0.04] text-ink-soft'
@@ -1949,7 +1949,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                             <td className="py-2 px-4 text-right whitespace-nowrap">
                               {row.income > 0 ? (
                                 <span
-                                  className={`px-1.5 py-0.5 rounded-control text-xs font-semibold ${
+                                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                                     rate >= 30
                                       ? 'bg-income/15 text-income '
                                       : 'bg-ink/[0.04] text-ink-soft'

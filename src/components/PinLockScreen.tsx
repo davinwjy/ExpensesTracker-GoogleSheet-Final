@@ -196,7 +196,7 @@ export const PinLockScreen: React.FC = () => {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 6 }}
         transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-        className="pin-modal-card relative w-full max-w-[356px] sm:max-w-[292px] rounded-panel border shadow-lg px-5 py-5 sm:px-4 sm:py-4 flex flex-col items-center"
+        className="pin-modal-card relative w-full max-w-[356px] sm:max-w-[292px] rounded-[28px] border shadow-lg px-5 py-5 sm:px-4 sm:py-4 flex flex-col items-center"
       >
         {/* Top Minimalist Header Row */}
         <div className="w-full flex items-center justify-between mb-1">
@@ -208,7 +208,7 @@ export const PinLockScreen: React.FC = () => {
                 setErrorMsg('');
                 setStep('create_new');
               }}
-              className="inline-flex items-center gap-1 text-xs font-medium text-ink hover:text-ink transition-colors cursor-pointer py-0.5 px-1.5 -ml-1.5 rounded-control hover:bg-ink/[0.04]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-ink hover:text-ink transition-colors cursor-pointer py-0.5 px-1.5 -ml-1.5 rounded-full hover:bg-ink/[0.04]"
             >
               <ArrowLeft className="w-3 h-3" />
               <span>Back</span>
@@ -219,7 +219,7 @@ export const PinLockScreen: React.FC = () => {
 
           {/* Compact Center Icon + Title */}
           <div className="flex items-center gap-2 sm:gap-1.5">
-            <div className="w-6 h-6 sm:w-5 sm:h-5 rounded-control bg-accent/15 border border-accent/30 flex items-center justify-center text-accent shrink-0">
+            <div className="w-6 h-6 sm:w-5 sm:h-5 rounded-lg bg-accent/15 flex items-center justify-center text-accent shrink-0">
               {isSuccess ? (
                 <CheckCircle2 className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-income" />
               ) : step === 'unlock' ? (
@@ -228,7 +228,7 @@ export const PinLockScreen: React.FC = () => {
                 <KeyRound className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-ink" />
               )}
             </div>
-            <h2 className="font-serif text-lg font-semibold pin-modal-title">
+            <h2 className="font-serif text-lg font-bold pin-modal-title">
               {getHeaderTitle()}
             </h2>
           </div>
@@ -237,7 +237,7 @@ export const PinLockScreen: React.FC = () => {
             <button
               type="button"
               onClick={closeChangePin}
-              className="w-5 h-5 rounded-control flex items-center justify-center text-ink-soft hover:text-ink hover:bg-ink/[0.04] transition-colors cursor-pointer"
+              className="w-6 h-6 rounded-full flex items-center justify-center text-ink-soft hover:text-ink hover:bg-ink/[0.04] transition-colors cursor-pointer"
               title="Cancel"
             >
               <X className="w-3.5 h-3.5" />
@@ -321,7 +321,7 @@ export const PinLockScreen: React.FC = () => {
               type="button"
               disabled={isSaving}
               onClick={() => handleDigitPress(num)}
-              className="pin-key-btn h-14 sm:h-11 rounded-panel border text-2xl sm:text-lg font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-50"
+              className="pin-key-btn h-14 sm:h-11 rounded-full border text-2xl sm:text-lg font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-50"
             >
               <span>{num}</span>
             </button>
@@ -332,7 +332,7 @@ export const PinLockScreen: React.FC = () => {
             disabled={isSaving || digits.length === 0}
             onClick={handleClear}
             title="Reset"
-            className="pin-key-action-btn h-14 sm:h-11 rounded-panel border text-xs sm:text-xs font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
+            className="pin-key-action-btn h-14 sm:h-11 rounded-full border text-xs sm:text-xs font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
           >
             <RotateCcw className="w-4.5 h-4.5 sm:w-3.5 sm:h-3.5" />
           </button>
@@ -341,7 +341,7 @@ export const PinLockScreen: React.FC = () => {
             type="button"
             disabled={isSaving}
             onClick={() => handleDigitPress('0')}
-            className="pin-key-btn h-14 sm:h-11 rounded-panel border text-2xl sm:text-lg font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-50"
+            className="pin-key-btn h-14 sm:h-11 rounded-full border text-2xl sm:text-lg font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-50"
           >
             <span>0</span>
           </button>
@@ -351,7 +351,7 @@ export const PinLockScreen: React.FC = () => {
             disabled={isSaving || digits.length === 0}
             onClick={handleBackspace}
             title="Delete"
-            className="pin-key-action-btn h-14 sm:h-11 rounded-panel border flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
+            className="pin-key-action-btn h-14 sm:h-11 rounded-full border flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
           >
             <Delete className="w-5 h-5 sm:w-4 sm:h-4" />
           </button>

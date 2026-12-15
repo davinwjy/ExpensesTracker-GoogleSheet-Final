@@ -108,7 +108,7 @@ export const StatsView: React.FC = () => {
   const usdPercent = netWorth > 0 ? ((categoryAllocations['USD']?.idrValue || 0) / netWorth) * 100 : 0;
 
   return (
-    <div className="space-y-6 animate-in fade-in pb-12 min-w-0">
+    <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-12 min-w-0">
       {/* Header */}
       <div className="min-w-0">
         <h2 className="sr-only">
@@ -123,11 +123,11 @@ export const StatsView: React.FC = () => {
       <IncomeInvestmentTracker />
 
       {/* ASSET ALLOCATION MATRIX */}
-      <div className="border-t border-rule pt-6 space-y-2.5 min-w-0">
+      <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-2.5 min-w-0">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-1.5">
             <Layers className="w-3.5 h-3.5 text-ink shrink-0" />
-            <h3 className="font-serif text-lg font-semibold text-ink truncate">
+            <h3 className="font-serif text-xl font-bold text-ink truncate">
               Asset Allocation
             </h3>
           </div>
@@ -148,7 +148,7 @@ export const StatsView: React.FC = () => {
 
         {/* Legend Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
-          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
             <div className="flex items-center justify-between gap-1 text-xs text-ink font-semibold">
               <span className="flex items-center gap-1 truncate">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
@@ -161,7 +161,7 @@ export const StatsView: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
             <div className="flex items-center justify-between gap-1 text-xs text-ink font-semibold">
               <span className="flex items-center gap-1 truncate">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
@@ -174,7 +174,7 @@ export const StatsView: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
             <div className="flex items-center justify-between gap-1 text-xs text-income font-semibold">
               <span className="flex items-center gap-1 truncate">
                 <span className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
@@ -187,7 +187,7 @@ export const StatsView: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
             <div className="flex items-center justify-between gap-1 text-xs text-warn font-semibold">
               <span className="flex items-center gap-1 truncate">
                 <span className="w-1.5 h-1.5 rounded-full bg-warn shrink-0" />
@@ -200,7 +200,7 @@ export const StatsView: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
             <div className="flex items-center justify-between gap-1 text-xs text-ink font-semibold">
               <span className="flex items-center gap-1 truncate">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
@@ -213,7 +213,7 @@ export const StatsView: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-2 rounded-control bg-ink/[0.04] border border-rule min-w-0">
+          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
             <div className="flex items-center justify-between gap-1 text-xs text-income font-semibold">
               <span className="flex items-center gap-1 truncate">
                 <span className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
@@ -231,17 +231,17 @@ export const StatsView: React.FC = () => {
       {/* TWO COLUMNS: MONTHLY EXPENSE CATEGORIES & FUNDING SOURCE BREAKDOWN */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">
         {/* Category Breakdown (Toggleable between Expense & Income) */}
-        <div className="border-t border-rule pt-6 space-y-2.5 min-w-0">
+        <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-2.5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-rule">
-            <h3 className="font-serif text-lg font-semibold text-ink">
+            <h3 className="font-serif text-lg font-bold text-ink">
               {categoryTab === 'expense' ? 'Expense Distribution' : 'Income Sources'}
             </h3>
             <div className="flex items-center gap-2">
-              <div className="flex p-0.5 bg-ink/[0.04] rounded-control border border-rule text-xs font-medium">
+              <div className="flex p-0.5 bg-ink/5 rounded-full text-xs font-medium">
                 <button
                   type="button"
                   onClick={() => setCategoryTab('expense')}
-                  className={`px-2 py-0.5 rounded-control transition-all cursor-pointer ${
+                  className={`px-3 py-0.5 rounded-full transition-all cursor-pointer ${
                     categoryTab === 'expense'
                       ? 'bg-accent text-on-accent font-semibold'
                       : 'text-ink-soft hover:text-ink '
@@ -252,7 +252,7 @@ export const StatsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCategoryTab('income')}
-                  className={`px-2 py-0.5 rounded-control transition-all cursor-pointer ${
+                  className={`px-3 py-0.5 rounded-full transition-all cursor-pointer ${
                     categoryTab === 'income'
                       ? 'bg-income/20 text-income font-semibold border border-rule'
                       : 'text-ink-soft hover:text-ink '
@@ -340,9 +340,9 @@ export const StatsView: React.FC = () => {
         </div>
 
         {/* Funding Source Breakdown */}
-        <div className="border-t border-rule pt-6 space-y-2.5">
+        <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-2.5">
           <div className="pb-2 border-b border-rule flex items-center justify-between">
-            <h3 className="font-serif text-lg font-semibold text-ink">
+            <h3 className="font-serif text-lg font-bold text-ink">
               Spending by Account
             </h3>
             <span className="text-xs text-ink-soft">This month</span>
@@ -387,21 +387,21 @@ export const StatsView: React.FC = () => {
       {/* SYSTEM & EXCHANGE RATE SETTINGS */}
       <div className="max-w-xl">
         {/* USD / IDR Exchange Rate Setting */}
-        <div className="border-t border-rule pt-6 space-y-2.5">
+        <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-ink font-semibold text-xs sm:text-sm min-w-0">
               <SlidersHorizontal className="w-3.5 h-3.5 text-ink shrink-0" />
               <span className="truncate">USD / IDR Exchange Rate</span>
             </div>
 
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-control bg-accent/10 border border-accent/30 text-accent text-xs font-semibold shrink-0">
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-xl bg-accent/10 text-accent text-xs font-semibold shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-income animate-pulse" />
               <span>{rateSource || 'Google Finance'}</span>
             </div>
           </div>
 
           {/* Rate Highlight Card */}
-          <div className="p-2.5 sm:p-3 rounded-control bg-ink/[0.04] border border-rule space-y-2">
+          <div className="p-2.5 sm:p-3 rounded-[16px] bg-ink/[0.04] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <span className="text-xs font-medium text-ink-soft">Benchmark Rate</span>
@@ -418,7 +418,7 @@ export const StatsView: React.FC = () => {
                 type="button"
                 onClick={handleFetchNow}
                 disabled={isRateFetching}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-control bg-sheet hover:bg-ink/[0.06] border border-rule text-ink font-semibold text-xs transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sheet hover:bg-ink/[0.06] border border-rule text-ink font-semibold text-xs transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RefreshCw className={`w-3 h-3 ${isRateFetching ? 'animate-spin' : ''}`} />
                 <span>{isRateFetching ? 'Syncing...' : 'Sync Rate'}</span>
@@ -440,7 +440,7 @@ export const StatsView: React.FC = () => {
           </div>
 
           {/* Auto-Update Every 12 Hours Toggle */}
-          <div className="p-2.5 sm:p-3 rounded-control bg-ink/[0.04] border border-rule flex items-center justify-between gap-3">
+          <div className="p-2.5 sm:p-3 rounded-[16px] bg-ink/[0.04] flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                 <Sparkles className="w-3.5 h-3.5 text-warn shrink-0" />
@@ -483,7 +483,7 @@ export const StatsView: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule text-xs font-semibold rounded-control flex items-center gap-1.5 cursor-pointer transition-all shrink-0 whitespace-nowrap"
+                className="px-3.5 py-2 bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule text-xs font-semibold rounded-full flex items-center gap-1.5 cursor-pointer transition-all shrink-0 whitespace-nowrap"
               >
                 {rateSaved ? <Check className="w-3.5 h-3.5 text-income stroke-[2.5]" /> : null}
                 <span>{rateSaved ? 'Saved' : 'Save Rate'}</span>

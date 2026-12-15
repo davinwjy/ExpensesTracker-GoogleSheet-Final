@@ -67,7 +67,7 @@ export const OfflineSyncBanner: React.FC = () => {
           {/* Body Content */}
           <div className="p-5 space-y-4">
             <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-control bg-warn/10 border border-rule flex items-center justify-center shrink-0 text-warn">
+              <div className="w-10 h-10 rounded-[14px] bg-warn/10 flex items-center justify-center shrink-0 text-warn">
                 <ShieldAlert className="w-5 h-5" />
               </div>
               <div className="space-y-1.5">
@@ -83,7 +83,7 @@ export const OfflineSyncBanner: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-3 rounded-control bg-ink/[0.04] border border-rule space-y-1.5 text-xs">
+            <div className="p-3 rounded-[16px] bg-ink/[0.04] space-y-1.5 text-xs">
               <div className="font-semibold text-ink text-xs">
                 Locked Modules While Offline:
               </div>
@@ -100,7 +100,7 @@ export const OfflineSyncBanner: React.FC = () => {
                 type="button"
                 onClick={handleCheckConnection}
                 disabled={isChecking}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-control bg-accent hover:opacity-90 disabled:opacity-50 text-on-accent text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent hover:opacity-90 disabled:opacity-50 text-on-accent text-xs font-semibold transition-colors cursor-pointer shrink-0"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
                 <span>{isChecking ? 'CHECKING...' : 'RETRY CONNECTION'}</span>
@@ -144,7 +144,7 @@ export const OfflineSyncBanner: React.FC = () => {
           </div>
           <button
             onClick={() => triggerManualSync()}
-            className="px-2.5 py-1 rounded-control bg-accent/20 hover:bg-accent/30 text-accent border border-accent/30 font-semibold cursor-pointer transition-colors"
+            className="px-3 py-1 rounded-full bg-accent/20 hover:bg-accent/30 text-accent border border-accent/30 font-semibold cursor-pointer transition-colors"
           >
             Sync Now
           </button>

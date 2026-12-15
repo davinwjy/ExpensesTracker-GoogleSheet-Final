@@ -126,13 +126,13 @@ export const CategoryModal: React.FC = () => {
       <div className="relative w-full max-w-md bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-1.5 pb-0.5 shrink-0">
-          <div className="w-8 h-1 rounded-full bg-ink/10" />
+          <div className="w-10 h-1 rounded-full bg-ink/15" />
         </div>
 
         {/* Compact Header */}
-        <div className="flex items-center justify-between px-4 pt-2.5 pb-2 border-b border-rule shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-5 pt-3 pb-2.5 border-b border-rule shrink-0">
           <div className="min-w-0">
-            <h3 className="font-serif text-lg font-semibold text-ink truncate">
+            <h3 className="font-serif text-xl font-bold text-ink truncate">
               Manage Categories
             </h3>
             <p className="text-xs text-ink-soft truncate">
@@ -143,23 +143,23 @@ export const CategoryModal: React.FC = () => {
             type="button"
             onClick={handleClose}
             aria-label="Close modal"
-            className="w-7 h-7 flex items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/[0.06] transition-colors cursor-pointer shrink-0"
+            className="w-7 h-8 flex items-center justify-center text-ink-soft hover:text-ink rounded-full hover:bg-ink/[0.06] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5 overscroll-contain">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 overscroll-contain">
           {error && (
-            <div className="flex items-center gap-2 p-2.5 rounded-control bg-expense/10 border border-rule text-expense text-xs">
+            <div className="flex items-center gap-2 p-2.5 rounded-[14px] bg-expense/10 text-expense text-xs">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 text-expense" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="flex items-center gap-2 p-2.5 rounded-control bg-income/10 border border-rule text-income text-xs">
+            <div className="flex items-center gap-2 p-2.5 rounded-[14px] bg-income/10 text-income text-xs">
               <Check className="w-3.5 h-3.5 shrink-0 text-income" />
               <span>{success}</span>
             </div>
@@ -168,7 +168,7 @@ export const CategoryModal: React.FC = () => {
           {/* Add New Category Card */}
           <form
             onSubmit={handleSubmit}
-            className="p-2.5 rounded-panel bg-ink/[0.04] border border-rule space-y-2"
+            className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-2"
           >
             <div className="grid grid-cols-2 p-0.5 bg-ink/10 rounded-control border border-rule">
               <button
@@ -178,7 +178,7 @@ export const CategoryModal: React.FC = () => {
                   setError('');
                   setSuccess('');
                 }}
-                className={`py-1 rounded-control text-xs font-semibold transition-all cursor-pointer ${
+                className={`py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   activeType === 'expense'
                     ? 'bg-sheet text-ink '
                     : 'text-ink-soft hover:text-ink '
@@ -193,7 +193,7 @@ export const CategoryModal: React.FC = () => {
                   setError('');
                   setSuccess('');
                 }}
-                className={`py-1 rounded-control text-xs font-semibold transition-all cursor-pointer ${
+                className={`py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   activeType === 'income'
                     ? 'bg-sheet text-ink '
                     : 'text-ink-soft hover:text-ink '
@@ -217,7 +217,7 @@ export const CategoryModal: React.FC = () => {
                     ? 'e.g. Subscriptions, Coffee, Pet Care...'
                     : 'e.g. Royalties, Consulting, Dividends...'
                 }
-                className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink placeholder:text-ink-soft focus:outline-none"
+                className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink placeholder:text-ink-soft focus:outline-none"
                 required
                 autoFocus
               />
@@ -249,7 +249,7 @@ export const CategoryModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting || !name.trim()}
-                className="h-8 px-3 rounded-control text-xs font-semibold flex items-center gap-1 bg-accent hover:opacity-90 text-on-accent cursor-pointer transition-all disabled:opacity-50"
+                className="h-9 px-3.5 rounded-full text-xs font-semibold flex items-center gap-1 bg-ink hover:opacity-90 text-paper cursor-pointer transition-all disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{isSubmitting ? 'Adding...' : 'Add Category'}</span>
@@ -293,7 +293,7 @@ export const CategoryModal: React.FC = () => {
                         {catName}
                       </span>
                       <span
-                        className={`text-xs px-1.5 py-0.5 rounded-control font-medium capitalize shrink-0 ${
+                        className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize shrink-0 ${
                           catType === 'expense'
                             ? 'bg-ink/10 text-ink '
                             : 'bg-income/10 text-income '
@@ -302,12 +302,12 @@ export const CategoryModal: React.FC = () => {
                         {catType}
                       </span>
                       {isSystem ? (
-                        <span className="text-xs px-1.5 py-0.5 rounded-control bg-ink/10 text-ink-soft flex items-center gap-0.5 shrink-0">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-ink/10 text-ink-soft flex items-center gap-0.5 shrink-0">
                           <ShieldCheck className="w-2.5 h-2.5" />
                           <span>Default</span>
                         </span>
                       ) : (
-                        <span className="text-xs px-1.5 py-0.5 rounded-control bg-accent/10 text-accent shrink-0">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent shrink-0">
                           Custom
                         </span>
                       )}
@@ -325,7 +325,7 @@ export const CategoryModal: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleDelete(customObj.id, catName)}
-                              className="px-2 py-0.5 rounded-control bg-expense hover:opacity-90 text-on-accent text-xs font-semibold cursor-pointer"
+                              className="px-3 py-0.5 rounded-full bg-expense hover:opacity-90 text-on-accent text-xs font-semibold cursor-pointer"
                             >
                               Delete
                             </button>
@@ -361,7 +361,7 @@ export const CategoryModal: React.FC = () => {
           <button
             type="button"
             onClick={handleClose}
-            className="h-8 px-3.5 rounded-control text-xs font-semibold text-ink hover:bg-ink/10 border border-rule transition-colors cursor-pointer"
+            className="h-9 px-3.5 rounded-full text-xs font-semibold text-ink hover:bg-ink/10 border border-rule transition-colors cursor-pointer"
           >
             Done
           </button>

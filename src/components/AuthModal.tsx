@@ -153,17 +153,17 @@ export const AuthModal: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-paper text-ink relative overflow-hidden transition-colors duration-200">
-      <div className="w-full max-w-[420px] bg-sheet border border-rule rounded-panel overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200 shadow-lg">
+      <div className="w-full max-w-[420px] bg-sheet rounded-[28px] overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200 shadow-[0_24px_60px_-20px_rgba(15,118,110,0.35)]">
         {/* Top Brand Header */}
         <div className="px-6 pt-8 pb-6 text-center">
-          <div className="inline-flex w-12 h-12 rounded-panel bg-accent/10 border border-accent/30 items-center justify-center mb-4">
+          <div className="inline-flex w-14 h-14 rounded-[18px] bg-hero text-on-hero items-center justify-center mb-4">
             {mode === 'forgot_password' ? (
-              <KeyRound className="w-6 h-6 text-ink stroke-[2.2]" />
+              <KeyRound className="w-6 h-6 stroke-[2.2]" />
             ) : (
-              <Wallet className="w-6 h-6 text-ink stroke-[2.2]" />
+              <Wallet className="w-6 h-6 stroke-[2.2]" />
             )}
           </div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-ink">
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-ink">
             {mode === 'login'
               ? 'Welcome back'
               : mode === 'register'
@@ -183,13 +183,13 @@ export const AuthModal: React.FC = () => {
         <div className="px-6 pb-7">
           {/* Segmented Mode Switcher (Only for Login / Register) */}
           {mode !== 'forgot_password' && (
-            <div className="grid grid-cols-2 p-1 bg-ink/[0.04] rounded-panel border border-rule text-xs font-semibold mb-6">
+            <div className="grid grid-cols-2 p-1 bg-ink/5 rounded-full text-[13px] font-semibold mb-6">
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className={`py-2 rounded-control transition-all cursor-pointer ${
+                className={`h-9 rounded-full transition-all cursor-pointer ${
                   mode === 'login'
-                    ? 'bg-sheet text-ink font-semibold'
+                    ? 'bg-sheet text-ink font-semibold shadow-sm'
                     : 'text-ink-soft hover:text-ink '
                 }`}
               >
@@ -198,9 +198,9 @@ export const AuthModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('register')}
-                className={`py-2 rounded-control transition-all cursor-pointer ${
+                className={`h-9 rounded-full transition-all cursor-pointer ${
                   mode === 'register'
-                    ? 'bg-sheet text-ink font-semibold'
+                    ? 'bg-sheet text-ink font-semibold shadow-sm'
                     : 'text-ink-soft hover:text-ink '
                 }`}
               >
@@ -239,7 +239,7 @@ export const AuthModal: React.FC = () => {
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Alex Morgan"
                     autoComplete="name"
-                    className="w-full bg-ink/[0.04] border border-rule focus:bg-sheet focus:border-accent focus:ring-2 focus:ring-accent rounded-panel pl-10 pr-3.5 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:outline-none transition-all"
+                    className="w-full bg-ink/[0.04] border border-transparent focus:bg-sheet focus:border-accent focus:ring-2 focus:ring-accent/30 rounded-[14px] pl-10 pr-3.5 py-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none transition-all"
                   />
                 </div>
               </div>
@@ -258,7 +258,7 @@ export const AuthModal: React.FC = () => {
                   placeholder="name@example.com"
                   autoComplete="email"
                   autoFocus={mode === 'forgot_password'}
-                  className="w-full bg-ink/[0.04] border border-rule focus:bg-sheet focus:border-accent focus:ring-2 focus:ring-accent rounded-panel pl-10 pr-3.5 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:outline-none transition-all"
+                  className="w-full bg-ink/[0.04] border border-transparent focus:bg-sheet focus:border-accent focus:ring-2 focus:ring-accent/30 rounded-[14px] pl-10 pr-3.5 py-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none transition-all"
                   required
                 />
               </div>
@@ -279,7 +279,7 @@ export const AuthModal: React.FC = () => {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    className="w-full bg-ink/[0.04] border border-rule focus:bg-sheet focus:border-accent focus:ring-2 focus:ring-accent rounded-panel pl-10 pr-10 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:outline-none transition-all"
+                    className="w-full bg-ink/[0.04] border border-transparent focus:bg-sheet focus:border-accent focus:ring-2 focus:ring-accent/30 rounded-[14px] pl-10 pr-10 py-3 text-sm text-ink placeholder:text-ink-soft focus:outline-none transition-all"
                     required
                   />
                   <button
@@ -302,7 +302,7 @@ export const AuthModal: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-panel font-semibold text-sm bg-accent hover:opacity-90 active:bg-accent text-on-accent transition-all cursor-pointer disabled:opacity-60 mt-2"
+              className="w-full flex items-center justify-center gap-2 h-12 px-4 rounded-full font-bold text-sm bg-ink hover:opacity-90 text-paper transition-all cursor-pointer disabled:opacity-60 mt-2"
             >
               {isSubmitting ? (
                 <>
@@ -345,7 +345,7 @@ export const AuthModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => switchMode('forgot_password')}
-                    className="text-xs font-semibold text-ink hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-accent hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>
@@ -357,7 +357,7 @@ export const AuthModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-                  className="font-semibold text-ink hover:underline cursor-pointer ml-1"
+                  className="font-bold text-accent hover:underline cursor-pointer ml-1"
                 >
                   {mode === 'login' ? 'Create one' : 'Sign in'}
                 </button>

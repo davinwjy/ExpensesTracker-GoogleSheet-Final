@@ -172,7 +172,7 @@ export const InvestmentsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in pb-12 min-w-0">
+    <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-12 min-w-0">
       {/* HEADER & CTAs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
         <div className="min-w-0">
@@ -192,7 +192,7 @@ export const InvestmentsView: React.FC = () => {
         <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
           <button
             onClick={() => setIsHoldingTypesModalOpen(true)}
-            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-control bg-sheet hover:bg-ink/[0.06] text-ink text-xs font-medium border border-rule transition-colors cursor-pointer whitespace-nowrap"
+            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-sheet hover:bg-ink/[0.06] text-ink text-xs font-medium border border-rule transition-colors cursor-pointer whitespace-nowrap"
           >
             <Layers className="w-3.5 h-3.5 text-ink shrink-0" />
             <span className="truncate">Add Asset Types</span>
@@ -203,7 +203,7 @@ export const InvestmentsView: React.FC = () => {
               setTransferInitialMode('bank_to_investment');
               setIsTransferOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-control bg-accent hover:opacity-90 text-on-accent font-medium text-xs transition-colors cursor-pointer whitespace-nowrap"
+            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-accent hover:opacity-90 text-on-accent font-medium text-xs transition-colors cursor-pointer whitespace-nowrap"
           >
             <TrendingUp className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Fund Investment</span>
@@ -212,7 +212,7 @@ export const InvestmentsView: React.FC = () => {
       </div>
 
       {/* PORTFOLIO TOTAL SUMMARY STRIP */}
-      <div className="p-3 sm:p-3.5 rounded-panel border border-accent/30 min-w-0">
+      <div className="p-4 sm:p-5 rounded-panel bg-sheet min-w-0">
         <div className="grid grid-cols-2 md:grid-cols-3 gap-y-2 md:gap-y-0">
           {/* Total Market Value */}
           <div className="col-span-2 md:col-span-1 pb-2 md:pb-0 md:pr-4 border-b md:border-b-0 md:border-r border-accent/30 flex items-center justify-between md:block gap-2 min-w-0">
@@ -282,7 +282,7 @@ export const InvestmentsView: React.FC = () => {
 
       {/* COMPACT ASSET CLASS BREAKDOWN (SINGLE HAIRLINE-DIVIDED GRID) */}
       {holdingTypes.length > 0 && (
-        <div className="border-t border-rule pt-6 overflow-hidden min-w-0">
+        <div className="rounded-panel bg-sheet p-4 sm:p-5 overflow-hidden min-w-0">
           <div className="flex items-center justify-between gap-2 px-3.5 py-1.5 sm:px-4 border-b border-rule">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-xs font-semibold text-ink truncate">
@@ -364,7 +364,7 @@ export const InvestmentsView: React.FC = () => {
       {/* SPLIT MASTER-DETAIL WORKSPACE */}
       <div className="flex flex-col lg:flex-row gap-3 items-start min-w-0">
         {/* MASTER LIST / TABLE WITH INTEGRATED FILTER STRIP */}
-        <div className="border-t border-rule pt-6 flex-1 w-full min-w-0 overflow-hidden">
+        <div className="rounded-panel bg-sheet p-4 sm:p-5 flex-1 w-full min-w-0 overflow-hidden">
           {/* Integrated Scrollable Category Tabs */}
           <div className="flex items-center gap-1 px-3 py-2 border-b border-rule overflow-x-auto no-scrollbar">
             {categoryTabs.map((tab) => {
@@ -373,7 +373,7 @@ export const InvestmentsView: React.FC = () => {
                 <button
                   key={tab.id}
                   onClick={() => setActiveCategoryFilter(tab.id)}
-                  className={`relative px-2.5 py-1 rounded-control text-xs font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                  className={`relative px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                     isActive
                       ? 'text-ink font-semibold'
                       : 'text-ink-soft hover:text-ink hover:bg-ink/[0.06] '
@@ -383,7 +383,7 @@ export const InvestmentsView: React.FC = () => {
                     <motion.div
                       layoutId="investment-category-filter-pill"
                       transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-control bg-accent/10 border border-accent/30 pointer-events-none"
+                      className="absolute inset-0 rounded-xl bg-accent/10 pointer-events-none"
                     />
                   )}
                   <span className="relative z-10">{tab.label}</span>
@@ -619,7 +619,7 @@ export const InvestmentsView: React.FC = () => {
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 10, scale: 0.985 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="border-t border-rule pt-6 w-full lg:w-80 space-y-3 shrink-0"
+              className="rounded-panel bg-sheet p-4 sm:p-5 w-full lg:w-80 space-y-3 shrink-0"
             >
               {/* Drawer Header */}
               <div className="flex items-start justify-between gap-2 pb-2 border-b border-rule">
@@ -627,7 +627,7 @@ export const InvestmentsView: React.FC = () => {
                   <span className="text-xs font-medium text-ink-soft">
                     Position Details
                   </span>
-                  <h3 className="font-serif text-lg font-semibold text-ink truncate">
+                  <h3 className="font-serif text-xl font-bold text-ink truncate">
                     {selectedAsset.name}
                   </h3>
                   <div className="flex items-center gap-1.5 text-xs text-ink-soft">
@@ -652,7 +652,7 @@ export const InvestmentsView: React.FC = () => {
 
               {/* Financial Telemetry */}
               <div className="space-y-1.5 text-xs">
-                <div className="flex items-center justify-between px-2.5 py-2 rounded-control bg-ink/[0.04] border border-rule">
+                <div className="flex items-center justify-between px-2.5 py-2 rounded-[16px] bg-ink/[0.04]">
                   <span className="text-xs font-medium text-ink-soft">Current Value</span>
                   <div className="text-right ">
                     <span className="font-semibold text-ink tabular-nums">
@@ -671,14 +671,14 @@ export const InvestmentsView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between px-2.5 py-2 rounded-control bg-ink/[0.04] border border-rule">
+                <div className="flex items-center justify-between px-2.5 py-2 rounded-[16px] bg-ink/[0.04]">
                   <span className="text-xs font-medium text-ink-soft">Cost Basis</span>
                   <span className="font-semibold text-ink tabular-nums">
                     {formatMasked(selectedAsset.amountInvested || 0, selectedAsset.currency, isPrivacyMode)}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between px-2.5 py-2 rounded-control bg-ink/[0.04] border border-rule">
+                <div className="flex items-center justify-between px-2.5 py-2 rounded-[16px] bg-ink/[0.04]">
                   <span className="text-xs font-medium text-ink-soft">Unrealized Return</span>
                   {(() => {
                     const cost = selectedAsset.amountInvested || 0;
@@ -709,7 +709,7 @@ export const InvestmentsView: React.FC = () => {
                 </div>
 
                 {selectedAsset.units !== undefined && selectedAsset.units !== null && (
-                  <div className="flex items-center justify-between px-2.5 py-2 rounded-control bg-ink/[0.04] border border-rule">
+                  <div className="flex items-center justify-between px-2.5 py-2 rounded-[16px] bg-ink/[0.04]">
                     <span className="text-xs font-medium text-ink-soft">Units / Lots</span>
                     <span className="font-semibold text-ink tabular-nums">
                       {selectedAsset.units}
@@ -718,7 +718,7 @@ export const InvestmentsView: React.FC = () => {
                 )}
 
                 {selectedAsset.notes && (
-                  <div className="px-2.5 py-2 rounded-control bg-ink/[0.04] border border-rule text-xs text-ink-soft">
+                  <div className="px-2.5 py-2 rounded-[16px] bg-ink/[0.04] text-xs text-ink-soft">
                     <span className="text-xs font-medium text-ink-soft block">Notes</span>
                     <p className="text-xs">"{selectedAsset.notes}"</p>
                   </div>
@@ -732,7 +732,7 @@ export const InvestmentsView: React.FC = () => {
                     setTransferInitialMode('bank_to_investment');
                     setIsTransferOpen(true);
                   }}
-                  className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <TrendingUp className="w-3.5 h-3.5" />
                   <span>Fund from Bank Account</span>
@@ -744,7 +744,7 @@ export const InvestmentsView: React.FC = () => {
                       setEditingInvestment(selectedAsset);
                       setIsAddInvestmentOpen(true);
                     }}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-control bg-ink/[0.04] hover:bg-ink/10 text-ink text-xs font-medium border border-rule transition-colors cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/10 text-ink text-xs font-medium border border-rule transition-colors cursor-pointer"
                   >
                     <Edit2 className="w-3 h-3 text-ink-soft" />
                     <span>Edit Asset</span>
@@ -753,7 +753,7 @@ export const InvestmentsView: React.FC = () => {
                   <button
                     onClick={() => openDeleteConfirm(selectedAsset)}
                     disabled={isDeleting}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-control bg-ink/[0.04] hover:bg-expense/10 text-expense text-xs font-medium border border-rule transition-colors cursor-pointer disabled:opacity-50"
+                    className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full bg-ink/[0.04] hover:bg-expense/10 text-expense text-xs font-medium border border-rule transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="w-3 h-3" />
                     <span>{deletingId === selectedAsset.id ? 'Cancel' : 'Delete'}</span>
@@ -761,11 +761,11 @@ export const InvestmentsView: React.FC = () => {
                 </div>
 
                 {deletingId === selectedAsset.id && (
-                  <div className="p-2.5 rounded-control bg-ink/[0.04] border border-rule space-y-2.5 animate-in fade-in">
+                  <div className="p-2.5 rounded-[16px] bg-ink/[0.04] space-y-2.5 animate-in fade-in">
                     {selectedAssetRefundAmountIdr > 0 && bankCashAccounts.length > 0 ? (
                       <>
                         {/* Refund Amount Highlight */}
-                        <div className="flex items-center justify-between px-2.5 py-2 rounded-control bg-income/10 border border-rule">
+                        <div className="flex items-center justify-between px-2.5 py-2 rounded-[14px] bg-income/10">
                           <div className="min-w-0">
                             <span className="text-xs font-medium text-ink block">
                               Refund Amount
@@ -806,7 +806,7 @@ export const InvestmentsView: React.FC = () => {
                             type="button"
                             disabled={isDeleting || !refundAccountId}
                             onClick={() => handleDelete(selectedAsset.id, true)}
-                            className="w-full py-1.5 px-2.5 rounded-control bg-income hover:opacity-90 text-on-accent text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                            className="w-full py-1.5 px-3 rounded-full bg-income hover:opacity-90 text-on-accent text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                           >
                             {isDeleting
                               ? 'Refunding...'
@@ -816,7 +816,7 @@ export const InvestmentsView: React.FC = () => {
                             type="button"
                             disabled={isDeleting}
                             onClick={() => handleDelete(selectedAsset.id, false)}
-                            className="w-full py-1.5 px-2.5 rounded-control bg-expense/10 hover:bg-expense/20 text-expense border border-rule text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                            className="w-full py-1.5 px-3 rounded-full bg-expense/10 hover:bg-expense/20 text-expense border border-rule text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                           >
                             Delete Asset Only
                           </button>
@@ -831,7 +831,7 @@ export const InvestmentsView: React.FC = () => {
                           type="button"
                           disabled={isDeleting}
                           onClick={() => handleDelete(selectedAsset.id, false)}
-                          className="py-1 px-2.5 rounded-control bg-expense hover:opacity-90 text-on-accent text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          className="py-1 px-3 rounded-full bg-expense hover:opacity-90 text-on-accent text-xs font-semibold cursor-pointer disabled:opacity-50"
                         >
                           {isDeleting ? 'Deleting...' : 'Confirm Delete'}
                         </button>

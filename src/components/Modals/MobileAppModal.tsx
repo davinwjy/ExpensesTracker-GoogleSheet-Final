@@ -66,19 +66,19 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({ isOpen, onClose 
       <div className="relative w-full max-w-xl bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[92vh] sm:max-h-[88vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
         {/* Mobile Drag Indicator */}
         <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0 bg-ink/[0.04]">
-          <div className="w-8 h-1 rounded-full bg-ink/10" />
+          <div className="w-10 h-1 rounded-full bg-ink/15" />
         </div>
 
         {/* Header */}
         <div className="p-3.5 sm:p-4 border-b border-rule bg-ink/[0.04] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-control bg-accent/15 border border-accent/30 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-accent/15 flex items-center justify-center shrink-0">
               <Smartphone className="w-4 h-4 text-ink stroke-[2.2]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-serif text-lg font-semibold text-ink">WealthTrack Mobile app</h3>
-                <span className="text-xs font-semibold px-1.5 py-0.5 rounded-control bg-accent/15 border border-accent/30 text-accent">
+                <h3 className="font-serif text-lg font-bold text-ink">WealthTrack Mobile app</h3>
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent/15 border border-accent/30 text-accent">
                   ANDROID & iOS
                 </span>
               </div>
@@ -107,7 +107,7 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({ isOpen, onClose 
             type="button"
             onClick={handleForceRefreshUi}
             disabled={isRefreshingUi}
-            className="flex items-center gap-1 px-2 py-1 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            className="flex items-center gap-1 px-3 py-1 rounded-full bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-colors cursor-pointer shrink-0"
             title="Clear cached UI and reload latest version"
           >
             <RefreshCw className={`w-3 h-3 ${isRefreshingUi ? 'animate-spin' : ''}`} />
@@ -118,10 +118,10 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({ isOpen, onClose 
         {/* Scrollable Content Body */}
         <div className="p-4 space-y-3.5 overflow-y-auto flex-1 min-h-0">
           {/* Tabs: PWA 1-Click vs Direct APK */}
-          <div className="grid grid-cols-2 p-1 bg-ink/[0.04] border border-rule rounded-panel text-xs font-semibold">
+          <div className="grid grid-cols-2 p-1 bg-ink/5 rounded-full text-xs font-semibold">
             <button
               onClick={() => setActiveTab('pwa')}
-              className={`py-2 px-3 rounded-control transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`py-2 px-3 rounded-full transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'pwa'
                   ? 'bg-accent text-on-accent font-semibold '
                   : 'text-ink-soft hover:text-ink '
@@ -132,7 +132,7 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({ isOpen, onClose 
             </button>
             <button
               onClick={() => setActiveTab('apk')}
-              className={`py-2 px-3 rounded-control transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`py-2 px-3 rounded-full transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'apk'
                   ? 'bg-accent text-on-accent font-semibold'
                   : 'text-ink-soft hover:text-ink '
@@ -145,9 +145,9 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({ isOpen, onClose 
 
           {activeTab === 'pwa' ? (
             <div className="space-y-3.5">
-              <div className="p-3.5 sm:p-4 rounded-panel bg-ink/[0.04] border border-rule space-y-3">
+              <div className="p-3.5 sm:p-4 rounded-[18px] bg-ink/[0.04] space-y-3">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-control bg-accent/15 border border-accent/30 text-accent flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
                     <CheckCircle2 className="w-4 h-4" />
                   </div>
                   <div className="text-xs space-y-1">
@@ -212,9 +212,9 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({ isOpen, onClose 
             </div>
           ) : (
             <div className="space-y-3.5">
-              <div className="p-3.5 sm:p-4 rounded-panel bg-ink/[0.04] border border-rule space-y-3">
+              <div className="p-3.5 sm:p-4 rounded-[18px] bg-ink/[0.04] space-y-3">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-control bg-accent/15 border border-accent/30 text-accent flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
                     <Download className="w-4 h-4" />
                   </div>
                   <div className="text-xs space-y-1">
@@ -254,7 +254,7 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({ isOpen, onClose 
                   </a>
 
                   {/* APK URL Section */}
-                  <div className="p-2.5 rounded-control bg-ink/[0.04] border border-rule space-y-2">
+                  <div className="p-2.5 rounded-[16px] bg-ink/[0.04] space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-ink-soft text-xs font-semibold">
                         APK Direct Link:
@@ -284,7 +284,7 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({ isOpen, onClose 
           )}
 
           {/* Sync Guarantee Card */}
-          <div className="p-3 rounded-panel bg-ink/[0.04] border border-rule flex items-center gap-2.5 text-xs text-ink">
+          <div className="p-3 rounded-[18px] bg-ink/[0.04] flex items-center gap-2.5 text-xs text-ink">
             <ShieldCheck className="w-4 h-4 text-ink shrink-0" />
             <span className="text-xs">
               <strong>100% Automatic Sync:</strong> Ledger balances, transactions, and investments reflect instantly across all your devices.

@@ -234,13 +234,13 @@ export const BudgetModal: React.FC = () => {
       <div className="relative w-full max-w-md bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-1.5 pb-0.5 shrink-0">
-          <div className="w-8 h-1 rounded-full bg-ink/10" />
+          <div className="w-10 h-1 rounded-full bg-ink/15" />
         </div>
 
         {/* Compact Header */}
-        <div className="flex items-center justify-between px-4 pt-2.5 pb-2 border-b border-rule shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-5 pt-3 pb-2.5 border-b border-rule shrink-0">
           <div className="min-w-0">
-            <h3 className="font-serif text-lg font-semibold text-ink truncate">
+            <h3 className="font-serif text-xl font-bold text-ink truncate">
               {editingBudget ? 'Edit Category Budget' : 'Set Category Budget'}
             </h3>
             <p className="text-xs text-ink-soft truncate">
@@ -252,7 +252,7 @@ export const BudgetModal: React.FC = () => {
             onClick={handleClose}
             disabled={isSubmitting}
             aria-label="Close modal"
-            className="w-7 h-7 flex items-center justify-center text-ink-soft hover:text-ink rounded-control hover:bg-ink/[0.06] transition-colors cursor-pointer disabled:opacity-40 shrink-0"
+            className="w-7 h-8 flex items-center justify-center text-ink-soft hover:text-ink rounded-full hover:bg-ink/[0.06] transition-colors cursor-pointer disabled:opacity-40 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -262,10 +262,10 @@ export const BudgetModal: React.FC = () => {
         <form
           id="budget-modal-form"
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-3.5 space-y-2.5 overscroll-contain"
+          className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 overscroll-contain"
         >
           {error && (
-            <div className="flex items-center gap-2 p-2.5 rounded-control bg-expense/10 border border-rule text-expense text-xs">
+            <div className="flex items-center gap-2 p-2.5 rounded-[14px] bg-expense/10 text-expense text-xs">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 text-expense" />
               <span>{error}</span>
             </div>
@@ -294,7 +294,7 @@ export const BudgetModal: React.FC = () => {
                 value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value)}
                 placeholder="e.g. Gym, Subscriptions..."
-                className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink placeholder:text-ink-soft focus:outline-none transition-colors"
+                className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink placeholder:text-ink-soft focus:outline-none transition-colors"
                 required
                 autoFocus
               />
@@ -302,7 +302,7 @@ export const BudgetModal: React.FC = () => {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink focus:outline-none transition-colors cursor-pointer"
+                className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink focus:outline-none transition-colors cursor-pointer"
               >
                 {availableCategories.map((cat) => (
                   <option key={cat} value={cat}>
@@ -314,7 +314,7 @@ export const BudgetModal: React.FC = () => {
           </div>
 
           {/* Hero Monthly Limit Input Card */}
-          <div className="p-2.5 rounded-panel bg-ink/[0.04] border border-rule space-y-2">
+          <div className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-2">
             <div className="flex items-center justify-between text-xs">
               <label className="font-medium text-ink flex items-center gap-1">
                 <Target className="w-3 h-3 text-ink-soft" />
@@ -339,7 +339,7 @@ export const BudgetModal: React.FC = () => {
                   setLimit(val);
                 }}
                 placeholder="2000000"
-                className="w-full bg-sheet border border-rule focus:border-accent rounded-control pl-8.5 pr-3 py-1.5 text-base font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums transition-colors"
+                className="w-full bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pl-8.5 pr-3 py-2.5 text-base font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums transition-colors"
                 required
               />
             </div>
@@ -351,7 +351,7 @@ export const BudgetModal: React.FC = () => {
                   key={p.label}
                   type="button"
                   onClick={() => handlePresetClick(p.value)}
-                  className={`px-2 py-0.5 rounded-control text-xs font-medium border transition-colors cursor-pointer tabular-nums ${
+                  className={`px-3 py-0.5 rounded-full text-xs font-medium border transition-colors cursor-pointer tabular-nums ${
                     currentLimitNumber === p.value
                       ? 'bg-accent/15 border-accent/30 text-accent font-semibold'
                       : 'bg-sheet hover:bg-ink/[0.06] text-ink-soft border-rule '
@@ -364,7 +364,7 @@ export const BudgetModal: React.FC = () => {
           </div>
 
           {/* Last Month Benchmark Box */}
-          <div className="p-2.5 rounded-panel bg-ink/[0.04] border border-rule space-y-1.5">
+          <div className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-1.5">
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-ink-soft truncate">
@@ -386,21 +386,21 @@ export const BudgetModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handlePresetClick(categoryBenchmark.saverLimit)}
-                  className="px-2 py-1 rounded-control text-xs font-medium bg-income/10 hover:bg-income/20 border border-rule text-income transition-colors cursor-pointer text-center"
+                  className="px-3 py-1 rounded-full text-xs font-medium bg-income/10 hover:bg-income/20 border border-rule text-income transition-colors cursor-pointer text-center"
                 >
                   Save -10%
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePresetClick(categoryBenchmark.matchLimit)}
-                  className="px-2 py-1 rounded-control text-xs font-semibold bg-accent hover:opacity-90 text-on-accent transition-colors cursor-pointer text-center"
+                  className="px-3 py-1 rounded-full text-xs font-semibold bg-accent hover:opacity-90 text-on-accent transition-colors cursor-pointer text-center"
                 >
                   Match 100%
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePresetClick(categoryBenchmark.bufferLimit)}
-                  className="px-2 py-1 rounded-control text-xs font-medium bg-accent/10 hover:bg-accent/20 border border-accent/30 text-accent transition-colors cursor-pointer text-center"
+                  className="px-3 py-1 rounded-full text-xs font-medium bg-accent/10 hover:bg-accent/20 border border-accent/30 text-accent transition-colors cursor-pointer text-center"
                 >
                   Buffer +10%
                 </button>
@@ -415,13 +415,13 @@ export const BudgetModal: React.FC = () => {
               <span>Budget Period</span>
             </label>
 
-            <div className="grid grid-cols-2 p-0.5 bg-ink/[0.04] rounded-control border border-rule">
+            <div className="grid grid-cols-2 p-0.5 bg-ink/5 rounded-full">
               <button
                 type="button"
                 onClick={() => setScope('recurring')}
-                className={`py-1.5 rounded-control text-xs font-semibold transition-all cursor-pointer ${
+                className={`py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   scope === 'recurring'
-                    ? 'bg-sheet text-ink border border-rule '
+                    ? 'bg-sheet text-ink shadow-sm '
                     : 'text-ink-soft hover:text-ink '
                 }`}
               >
@@ -431,9 +431,9 @@ export const BudgetModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setScope('specific')}
-                className={`py-1.5 rounded-control text-xs font-semibold transition-all cursor-pointer ${
+                className={`py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   scope === 'specific'
-                    ? 'bg-sheet text-ink border border-rule '
+                    ? 'bg-sheet text-ink shadow-sm '
                     : 'text-ink-soft hover:text-ink '
                 }`}
               >
@@ -446,7 +446,7 @@ export const BudgetModal: React.FC = () => {
                 type="month"
                 value={specificMonth}
                 onChange={(e) => setSpecificMonth(e.target.value)}
-                className="w-full h-9 bg-sheet border border-rule focus:border-accent rounded-control px-2.5 text-xs font-medium text-ink focus:outline-none"
+                className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink focus:outline-none"
               />
             )}
           </div>
@@ -461,7 +461,7 @@ export const BudgetModal: React.FC = () => {
                   type="button"
                   onClick={handleDelete}
                   disabled={isSubmitting}
-                  className="h-8 px-2.5 rounded-control bg-expense hover:opacity-90 text-on-accent text-xs font-semibold transition-all cursor-pointer"
+                  className="h-9 px-3.5 rounded-full bg-expense hover:opacity-90 text-on-accent text-xs font-semibold transition-all cursor-pointer"
                 >
                   Confirm Delete
                 </button>
@@ -477,7 +477,7 @@ export const BudgetModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="h-8 px-2.5 flex items-center gap-1 rounded-control text-expense hover:bg-expense/10 text-xs font-medium transition-colors cursor-pointer"
+                className="h-9 px-3.5 flex items-center gap-1 rounded-full text-expense hover:bg-expense/10 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete</span>
@@ -492,7 +492,7 @@ export const BudgetModal: React.FC = () => {
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="h-8 px-3 rounded-control text-xs font-medium text-ink-soft hover:text-ink hover:bg-ink/10 transition-colors cursor-pointer disabled:opacity-40"
+              className="h-11 px-5 rounded-full text-sm font-semibold text-ink-soft bg-ink/5 hover:text-ink hover:bg-ink/10 transition-colors cursor-pointer disabled:opacity-40"
             >
               Cancel
             </button>
@@ -500,7 +500,7 @@ export const BudgetModal: React.FC = () => {
               type="submit"
               form="budget-modal-form"
               disabled={isSubmitting}
-              className="h-8 px-3.5 rounded-control text-xs font-semibold flex items-center justify-center gap-1.5 bg-accent hover:opacity-90 text-on-accent transition-all cursor-pointer disabled:opacity-50"
+              className="h-11 px-6 rounded-full text-sm font-bold flex items-center justify-center gap-1.5 bg-ink hover:opacity-90 text-paper transition-all cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>

@@ -114,18 +114,18 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
       <div className="relative w-full max-w-xl bg-sheet border-t sm:border border-rule rounded-t sm:rounded-control flex flex-col max-h-[92vh] sm:max-h-[88vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
         {/* Mobile Drag Indicator */}
         <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0 bg-ink/[0.04]">
-          <div className="w-8 h-1 rounded-full bg-ink/10" />
+          <div className="w-10 h-1 rounded-full bg-ink/15" />
         </div>
 
         {/* Header */}
         <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-rule bg-ink/[0.04] shrink-0">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-control bg-warn/10 border border-rule text-warn flex items-center justify-center shrink-0">
+            <div className="w-6 h-6 rounded-[14px] bg-warn/10 text-warn flex items-center justify-center shrink-0">
               <Flame className="w-3.5 h-3.5 fill-warn text-warn" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-serif text-lg font-semibold text-ink">
+                <h3 className="font-serif text-lg font-bold text-ink">
                   CLOUD REPLICATION (FIREBASE)
                 </h3>
                 {currentConfig && (
@@ -150,14 +150,14 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 overscroll-contain">
           {error && (
-            <div className="flex items-center gap-2 p-3 rounded-panel bg-expense/10 border border-rule text-expense text-xs">
+            <div className="flex items-center gap-2 p-3 rounded-[18px] bg-expense/10 text-expense text-xs">
               <AlertCircle className="w-4 h-4 shrink-0 text-expense" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="flex items-center gap-2 p-3 rounded-panel bg-income/10 border border-rule text-income text-xs">
+            <div className="flex items-center gap-2 p-3 rounded-[18px] bg-income/10 text-income text-xs">
               <CheckCircle2 className="w-4 h-4 shrink-0 text-income" />
               <span>{success}</span>
             </div>
@@ -165,7 +165,7 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
 
           {/* Current Status Card */}
           {currentConfig ? (
-            <div className="p-4 rounded-panel bg-income/10 border border-rule space-y-3">
+            <div className="p-4 rounded-[18px] bg-income/10 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-income font-semibold text-sm">
                   <CheckCircle2 className="w-4 h-4" />
@@ -190,7 +190,7 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
                     type="button"
                     onClick={handleMigrateData}
                     disabled={isMigrating}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-control bg-income text-on-accent font-semibold text-xs hover:opacity-90 transition-colors cursor-pointer disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-income text-on-accent font-semibold text-xs hover:opacity-90 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <CloudUpload className="w-4 h-4" />
                     <span>{isMigrating ? 'Uploading...' : 'Upload Local Offline Data to Cloud'}</span>
@@ -222,7 +222,7 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
                       setCopiedShareLink(true);
                       setTimeout(() => setCopiedShareLink(false), 3000);
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-ink/[0.04] hover:bg-ink/10 text-ink font-medium text-xs border border-rule transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ink/[0.04] hover:bg-ink/10 text-ink font-medium text-xs border border-rule transition-colors cursor-pointer"
                   >
                     {copiedShareLink ? (
                       <>
@@ -240,7 +240,7 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
                   <button
                     type="button"
                     onClick={() => setShowQrCode(!showQrCode)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-ink/[0.04] hover:bg-ink/10 text-ink text-xs border border-rule transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ink/[0.04] hover:bg-ink/10 text-ink text-xs border border-rule transition-colors cursor-pointer"
                   >
                     <QrCode className="w-3.5 h-3.5 text-warn" />
                     <span>{showQrCode ? 'Hide QR Code' : 'Scan QR Code with Phone Camera'}</span>
@@ -266,7 +266,7 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
           ) : (
             <>
               {/* Step by Step Guide in English */}
-              <div className="p-4 rounded-panel bg-ink/[0.04] border border-rule space-y-3">
+              <div className="p-4 rounded-[18px] bg-ink/[0.04] space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-semibold text-ink flex items-center gap-1.5">
                     <span>3-Step Firebase Setup Guide (100% Free)</span>
@@ -326,7 +326,7 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
                     onChange={(e) => setInputConfig(e.target.value)}
                     placeholder={`Sample snippet:\nconst firebaseConfig = {\n apiKey: "AIzaSy...",\n authDomain: "myproject.firebaseapp.com",\n projectId: "myproject",\n ...\n};`}
                     rows={6}
-                    className="w-full bg-ink/[0.04] border border-rule focus:border-rule rounded-panel p-3 text-xs text-ink placeholder:text-ink-soft focus:outline-none leading-relaxed"
+                    className="w-full bg-ink/[0.04] border border-transparent focus:border-accent rounded-[16px] p-3 text-xs text-ink placeholder:text-ink-soft focus:outline-none leading-relaxed"
                     required
                   />
                   <p className="text-xs text-ink-soft mt-1">
@@ -337,7 +337,7 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-panel font-semibold text-sm text-on-accent hover:opacity-95 transition-all cursor-pointer disabled:opacity-50 bg-warn"
+                  className="w-full flex items-center justify-center gap-2 h-12 px-4 rounded-full font-bold text-sm text-on-accent hover:opacity-95 transition-all cursor-pointer disabled:opacity-50 bg-warn"
                 >
                   <Flame className="w-4 h-4 fill-on-accent" />
                   <span>{isSaving ? 'Connecting...' : 'Save & Enable Real-Time Sync'}</span>
@@ -347,7 +347,7 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
           )}
 
           {/* Security & Free Guarantee Note */}
-          <div className="p-3.5 rounded-panel bg-ink/[0.04] border border-rule flex items-start gap-2.5 text-xs text-ink-soft">
+          <div className="p-3.5 rounded-[18px] bg-ink/[0.04] flex items-start gap-2.5 text-xs text-ink-soft">
             <ShieldCheck className="w-4 h-4 text-income shrink-0 mt-0.5" />
             <div>
               <p className="text-ink font-semibold text-xs">100% Free &amp; Secure</p>

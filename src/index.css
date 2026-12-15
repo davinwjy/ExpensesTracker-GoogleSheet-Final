@@ -2,35 +2,44 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* =============================================================
-   Desain "Buku Kas": token inti (lihat DESIGN.md)
+   Desain "Bento Ringkas" (palet Emerald Ledger): token inti.
    Terang = bawaan, gelap = html.dark. Dipakai komponen lewat
    utilitas bg-paper, bg-sheet, text-ink, text-ink-soft,
-   border-rule, text-accent, text-income, text-expense, text-warn.
+   border-rule, text-accent, text-income, text-expense, text-warn,
+   plus bg-hero/text-on-hero (kartu utama) dan bg-amber (aksen).
    ============================================================= */
 :root {
-  --paper: #f5f3ec;
-  --sheet: #fcfbf7;
-  --ink: #1f2a27;
-  --ink-soft: #667068;
-  --rule: #e1ddd0;
-  --accent: #274c77;
-  --income: #3e7a5a;
-  --expense: #a8453c;
-  --warn: #b7791f;
-  --on-accent: #fcfbf7;
+  --paper: #eef2ef;
+  --sheet: #ffffff;
+  --ink: #111827;
+  --ink-soft: #56625c;
+  --rule: #e1e7e3;
+  --accent: #0f766e;
+  --income: #15803d;
+  --expense: #b42318;
+  --warn: #b45309;
+  --on-accent: #ffffff;
+  --amber: #f59e0b;
+  --on-amber: #1c1300;
+  --hero: #0f766e;
+  --on-hero: #ffffff;
 }
 
 html.dark {
-  --paper: #151714;
-  --sheet: #1d201c;
-  --ink: #ece8dc;
-  --ink-soft: #9a9f94;
-  --rule: #2e322b;
-  --accent: #8fb3d9;
-  --income: #79b592;
-  --expense: #d9847b;
-  --warn: #d9a94f;
-  --on-accent: #151714;
+  --paper: #0a100f;
+  --sheet: #131c1a;
+  --ink: #ecf1ee;
+  --ink-soft: #9aa8a2;
+  --rule: #22302d;
+  --accent: #2dbfae;
+  --income: #4ade80;
+  --expense: #f87171;
+  --warn: #fbbf24;
+  --on-accent: #05201c;
+  --amber: #fbbf24;
+  --on-amber: #1c1300;
+  --hero: #115e59;
+  --on-hero: #f0fdfa;
 }
 
 @theme inline {
@@ -44,12 +53,18 @@ html.dark {
   --color-expense: var(--expense);
   --color-warn: var(--warn);
   --color-on-accent: var(--on-accent);
+  --color-amber: var(--amber);
+  --color-on-amber: var(--on-amber);
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
 
-  --font-sans: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Judul memakai DM Sans tebal (utilitas font-serif lama tetap berlaku) */
+  --font-serif: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --radius-control: 6px;
-  --radius-panel: 14px;
+  --radius-control: 10px;
+  --radius-panel: 22px;
 }
 
 @layer base {
@@ -66,17 +81,23 @@ html.dark {
   }
 
   body {
-    font-family: 'Hanken Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     transition: background-color 0.15s ease, color 0.15s ease;
     background-color: var(--paper);
     color: var(--ink);
   }
 
-  /* Angka tidak lagi bergaya terminal: pakai font UI dengan angka rata (tabular) */
+  /* Judul: DM Sans tebal dan rapat */
+  .font-serif {
+    letter-spacing: -0.02em;
+  }
+
+  /* Nominal & angka: DM Mono dengan angka rata (tabular) */
   .font-mono,
   .tabular-nums {
-    font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
   }
 
   input::placeholder,
@@ -140,7 +161,7 @@ input:-webkit-autofill:focus {
 /* Latar belakang modal: lebih ringan di mode terang */
 html:not(.dark) .fixed.inset-0.bg-black\/60,
 html:not(.dark) .fixed.inset-0.bg-black\/75 {
-  background-color: rgba(31, 42, 39, 0.4);
+  background-color: rgba(17, 24, 39, 0.4);
 }
 
 /* Layar PIN: mengikuti token tema (bisa ditimpa utilitas Tailwind) */

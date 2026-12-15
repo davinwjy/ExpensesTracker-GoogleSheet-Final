@@ -18,6 +18,8 @@ import { localDb } from './localDb';
 import { firebaseAuth } from './firebase';
 import { saveAdminEmails } from './admin';
 import { scanReceiptLocally } from './localReceiptOcr';
+import { appsScriptService, getStoredAppsScriptUrl } from './appsScriptService';
+import { cleanCategories, normalizeReceiptResult, ReceiptScanRejected } from './receiptPrompt';
 
 const TOKEN_KEY = 'wealthtrack_auth_token';
 
@@ -845,7 +847,9 @@ export const api = {
     return localDb.exportDatabase();
   },
 
-  // AI Receipt & Payment Proof Scanner (Server Gemini primary, automatic On-Device OCR fallback for Android APK / GitHub Pages / Offline)
+  // AI Receipt & Payment Proof Scanner.
+  // Order: Express server Gemini (when a server exists and has a key) -> the user's Apps Script Gemini
+  // (key kept in Script Properties) -> on-device OCR as the last resort (offline / no AI configured).
   async scanReceiptImage(data: {
     imageBase64: string;
     mimeType: string;
@@ -861,48 +865,61 @@ export const api = {
       ocrDataUrl ||
       previewDataUrl ||
       `data:${payload.mimeType || 'image/jpeg'};base64,${payload.imageBase64}`;
+    const categories = cleanCategories(payload.categories);
+    let aiUnavailableReason = '';
 
-    // Inside standalone Capacitor Android APK (https://localhost) or GitHub Pages without a configured API backend,
-    // immediately run on-device receipt OCR without wasting a round-trip to a non-existent /api endpoint.
-    if (!CONFIGURED_API_BASE && isCapacitorOrStaticHost()) {
-      return await scanReceiptLocally({
-        imageDataUrl: localDataUrl,
-        categories: payload.categories,
-        todayDate: payload.todayDate,
-      });
+    // 1. Express server (local dev / self-hosted). Skipped on GitHub Pages and the Android APK.
+    if (CONFIGURED_API_BASE || !isCapacitorOrStaticHost()) {
+      const extraHeaders: Record<string, string> = {};
+      if (userEmail) extraHeaders['X-User-Email'] = userEmail;
+      if (userId) extraHeaders['X-User-Id'] = userId;
+
+      try {
+        const serverRes = await request<{ result: ScannedReceiptResult }>('/api/ai/scan-receipt', {
+          method: 'POST',
+          headers: Object.keys(extraHeaders).length > 0 ? extraHeaders : undefined,
+          body: JSON.stringify(payload),
+        });
+        return { result: { ...serverRes.result, source: 'ai' } };
+      } catch (err: any) {
+        const message = String(err?.message || '');
+        const serverCannotScan =
+          err instanceof NonJsonApiError ||
+          err?.name === 'TypeError' ||
+          /failed to fetch|networkerror|load failed|non-json|not configured|api key|authentication required/i.test(message);
+        if (!serverCannotScan) throw err; // e.g. "not a receipt": a real answer from the AI
+        aiUnavailableReason = message;
+      }
     }
 
-    const extraHeaders: Record<string, string> = {};
-    if (userEmail) extraHeaders['X-User-Email'] = userEmail;
-    if (userId) extraHeaders['X-User-Id'] = userId;
-
-    try {
-      const serverRes = await request<{ result: ScannedReceiptResult }>('/api/ai/scan-receipt', {
-        method: 'POST',
-        headers: Object.keys(extraHeaders).length > 0 ? extraHeaders : undefined,
-        body: JSON.stringify(payload),
-      });
-      return {
-        result: {
-          ...serverRes.result,
-          source: 'ai',
-        },
-      };
-    } catch (err: any) {
-      const isNetworkOrStaticError =
-        err instanceof NonJsonApiError ||
-        err?.name === 'TypeError' ||
-        /failed to fetch|networkerror|load failed|non-json/i.test(String(err?.message || ''));
-
-      if (isNetworkOrStaticError) {
-        return await scanReceiptLocally({
-          imageDataUrl: localDataUrl,
-          categories: payload.categories,
+    // 2. The user's Google Apps Script, which calls Gemini with the key stored in Script Properties.
+    const scriptUrl = getStoredAppsScriptUrl(userEmail);
+    if (scriptUrl && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      try {
+        const raw = await appsScriptService.scanReceipt(scriptUrl, {
+          imageBase64: payload.imageBase64,
+          mimeType: payload.mimeType,
+          categories,
           todayDate: payload.todayDate,
         });
+        return { result: { ...normalizeReceiptResult(raw, categories, payload.todayDate), source: 'ai' } };
+      } catch (err: any) {
+        if (err instanceof ReceiptScanRejected) throw err;
+        const message = String(err?.message || '');
+        aiUnavailableReason = /unknown action/i.test(message)
+          ? 'Apps Script belum diperbarui ke versi yang mendukung AI Scan.'
+          : message || 'AI Scan lewat Apps Script gagal.';
       }
-
-      throw err;
+    } else if (!aiUnavailableReason) {
+      aiUnavailableReason = scriptUrl ? 'Sedang offline.' : 'AI Scan belum diatur (hubungkan Google Sheet + GEMINI_API_KEY).';
     }
+
+    // 3. On-device OCR fallback.
+    const local = await scanReceiptLocally({
+      imageDataUrl: localDataUrl,
+      categories,
+      todayDate: payload.todayDate,
+    });
+    return { result: { ...local.result, aiUnavailableReason } };
   },
 };

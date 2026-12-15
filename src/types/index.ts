@@ -212,4 +212,6 @@ export interface ScannedReceiptResult {
   confidence: 'high' | 'medium' | 'low';
   rejectionReason?: string;
   source?: 'ai' | 'ocr';
+  /** Why the AI scan was skipped and on-device OCR was used instead. */
+  aiUnavailableReason?: string;
 }

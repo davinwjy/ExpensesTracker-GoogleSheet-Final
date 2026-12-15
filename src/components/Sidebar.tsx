@@ -22,6 +22,32 @@ import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatUsd } from '../lib/formatters';
 import { isUserAdmin } from '../lib/admin';
 
+export type NavTabId = 'dashboard' | 'expenses' | 'accounts' | 'investments' | 'budgeting' | 'stats' | 'admin';
+
+export interface NavItem {
+  id: NavTabId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  count: number | string | null;
+}
+
+/** Daftar menu utama (dipakai drawer mobile dan menu pill desktop di TopHeader). */
+export const useNavItems = (): NavItem[] => {
+  const { user } = useAuth();
+  const { accounts, transactions, investments, budgets } = useFinance();
+  const isAdmin = isUserAdmin(user);
+
+  return [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, count: null },
+    { id: 'expenses', label: 'Transactions', icon: Receipt, count: transactions.length > 0 ? transactions.length : null },
+    { id: 'budgeting', label: 'Budgeting', icon: Target, count: budgets.length > 0 ? budgets.length : null },
+    { id: 'accounts', label: 'Accounts', icon: WalletCards, count: accounts.length > 0 ? accounts.length : null },
+    { id: 'investments', label: 'Portfolio', icon: TrendingUp, count: investments.length > 0 ? investments.length : null },
+    { id: 'stats', label: 'Analytics', icon: PieChart, count: null },
+    ...(isAdmin ? [{ id: 'admin' as const, label: 'Admin Console', icon: Shield, count: 'Admin' }] : []),
+  ];
+};
+
 interface SidebarProps {
   isMobileOpen: boolean;
   onCloseMobile: () => void;
@@ -39,17 +65,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const {
     activeTab,
     setActiveTab,
-    accounts,
-    transactions,
-    investments,
-    budgets,
     stats,
     usdIdrRate,
     isPrivacyMode,
     togglePrivacyMode,
   } = useFinance();
-
-  const isAdmin = isUserAdmin(user);
 
   const displayName = React.useMemo(() => {
     if (user?.name && user.name.trim()) return user.name.trim();
@@ -70,61 +90,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return displayName.slice(0, 2).toUpperCase() || 'WT';
   }, [displayName]);
 
-  const navItems = [
-    {
-      id: 'dashboard' as const,
-      label: 'Dashboard',
-      icon: LayoutDashboard,
-      count: null,
-    },
-    {
-      id: 'expenses' as const,
-      label: 'Transactions',
-      icon: Receipt,
-      count: transactions.length > 0 ? transactions.length : null,
-    },
-    {
-      id: 'budgeting' as const,
-      label: 'Budgeting',
-      icon: Target,
-      count: budgets.length > 0 ? budgets.length : null,
-    },
-    {
-      id: 'accounts' as const,
-      label: 'Accounts',
-      icon: WalletCards,
-      count: accounts.length > 0 ? accounts.length : null,
-    },
-    {
-      id: 'investments' as const,
-      label: 'Portfolio',
-      icon: TrendingUp,
-      count: investments.length > 0 ? investments.length : null,
-    },
-    {
-      id: 'stats' as const,
-      label: 'Analytics',
-      icon: PieChart,
-      count: null,
-    },
-    ...(isAdmin
-      ? [
-          {
-            id: 'admin' as const,
-            label: 'Admin Console',
-            icon: Shield,
-            count: 'Admin',
-          },
-        ]
-      : []),
-  ];
+  const navItems = useNavItems();
 
   const netWorthIdr = stats?.totalNetWorthIdr || 0;
   const netWorthUsd = usdIdrRate > 0 ? netWorthIdr / usdIdrRate : 0;
 
-  const handleSelectNav = (
-    tabId: 'dashboard' | 'expenses' | 'accounts' | 'investments' | 'budgeting' | 'stats' | 'admin'
-  ) => {
+  const handleSelectNav = (tabId: NavTabId) => {
     setActiveTab(tabId);
     onCloseMobile();
   };
@@ -147,11 +118,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="flex items-center gap-2.5 text-left focus:outline-none cursor-pointer group min-w-0"
           title="WealthTrack Pro"
         >
-          <div className="w-7 h-7 flex items-center justify-center text-accent group-hover:opacity-80 transition-opacity shrink-0">
-            <Wallet className="w-5 h-5 stroke-[1.8]" />
+          <div className="w-8 h-8 rounded-control flex items-center justify-center bg-ink text-paper group-hover:opacity-80 transition-opacity shrink-0">
+            <Wallet className="w-4 h-4 stroke-[2]" />
           </div>
           {!isCollapsed && (
-            <span className="font-serif font-semibold text-lg text-ink truncate whitespace-nowrap">
+            <span className="font-serif font-bold text-lg text-ink truncate whitespace-nowrap">
               WealthTrack
             </span>
           )}
@@ -205,7 +176,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={item.id}
               type="button"
               onClick={() => handleSelectNav(item.id)}
-              className={`relative w-full flex items-center gap-3 px-3 py-2 text-[13px] rounded-control transition-colors cursor-pointer group ${
+              className={`relative w-full flex items-center gap-3 px-3 min-h-11 py-2 text-sm rounded-full transition-colors cursor-pointer group ${
                 isActive
                   ? 'text-ink font-semibold'
                   : 'text-ink-soft hover:text-ink hover:bg-ink/5'
@@ -216,7 +187,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <motion.div
                   layoutId={`sidebar-solid-pill-${layoutScope}`}
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                  className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent pointer-events-none"
+                  className="absolute inset-0 rounded-full bg-accent/10 pointer-events-none"
                 />
               )}
 
@@ -348,19 +319,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Fixed Left Sidebar */}
-      <aside
-        className={`hidden lg:block shrink-0 transition-all duration-300 ease-in-out ${
-          isCollapsed ? 'w-18' : 'w-56'
-        }`}
-      >
-        <div
-          className="fixed inset-y-0 left-0 z-30 transition-all duration-300 ease-in-out"
-          style={{ width: isCollapsed ? '4.5rem' : '14rem' }}
-        >
-          {renderSidebarContent('desktop')}
-        </div>
-      </aside>
+      {/* Desain Bento: di desktop navigasi pindah ke menu pill di TopHeader,
+          jadi sidebar hanya tampil sebagai drawer di layar < lg. */}
 
       {/* Mobile Drawer (with backdrop) */}
       <AnimatePresence>

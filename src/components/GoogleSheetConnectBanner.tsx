@@ -88,7 +88,7 @@ export const GoogleSheetConnectBanner: React.FC = () => {
 
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-serif text-lg font-semibold text-ink flex items-center gap-1.5">
+              <h3 className="font-serif text-lg font-bold text-ink flex items-center gap-1.5">
                 <span>Google Sheet Belum Terhubung ke Akun Anda</span>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-control text-xs font-semibold bg-accent/10 text-ink border border-accent/30">
                   Cloud Binding
@@ -105,7 +105,7 @@ export const GoogleSheetConnectBanner: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-sheet hover:bg-ink/[0.06] text-ink border border-rule text-xs font-semibold transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sheet hover:bg-ink/[0.06] text-ink border border-rule text-xs font-semibold transition-colors cursor-pointer"
           >
             <span>{isExpanded ? 'Tutup Panduan' : 'Lihat Langkah Cepat'}</span>
             {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -113,7 +113,7 @@ export const GoogleSheetConnectBanner: React.FC = () => {
 
           <button
             onClick={handleOpenSetupModal}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-all cursor-pointer"
           >
             <span>Hubungkan</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -157,7 +157,7 @@ export const GoogleSheetConnectBanner: React.FC = () => {
 
               <button
                 onClick={handleCopyCode}
-                className="mt-2 w-full py-1.5 px-2.5 rounded-control bg-accent/10 hover:bg-accent/10 border border-accent/30 text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="mt-2 w-full py-1.5 px-3 rounded-full bg-accent/10 hover:bg-accent/10 border border-accent/30 text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 {isCopied ? <Check className="h-3.5 w-3.5 text-income" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{isCopied ? 'Kode Script Tersalin!' : 'Salin Kode Apps Script'}</span>
@@ -196,7 +196,7 @@ export const GoogleSheetConnectBanner: React.FC = () => {
 
               <button
                 onClick={handleOpenSetupModal}
-                className="mt-2 w-full py-1.5 px-2.5 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="mt-2 w-full py-1.5 px-3 rounded-full bg-accent hover:opacity-90 text-on-accent text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <span>Masukkan URL &rarr;</span>
               </button>

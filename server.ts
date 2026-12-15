@@ -17,6 +17,14 @@ import {
   type HoldingType,
   DEFAULT_HOLDING_TYPES,
 } from './server/db.ts';
+import {
+  RECEIPT_SCAN_MODELS,
+  buildReceiptPrompt,
+  buildReceiptResponseSchema,
+  cleanCategories,
+  normalizeReceiptResult,
+  ReceiptScanRejected,
+} from './src/lib/receiptPrompt.ts';
 
 dotenv.config();
 
@@ -666,123 +674,47 @@ app.post('/api/ai/scan-receipt', authenticateAiSession, async (req: Authenticate
         ? mimeType
         : 'image/jpeg';
 
-    const defaultExpenseCategories = [
-      'Food & Dining',
-      'Transportation',
-      'Groceries',
-      'Bills & Utilities',
-      'Shopping',
-      'Entertainment',
-      'Health & Fitness',
-      'Education',
-      'Housing & Rent',
-      'Personal Care',
-      'Family & Kids',
-      'Debt & Loans',
-      'Other Expense',
-    ];
-
-    const expenseCategories: string[] = Array.isArray(categories)
-      ? Array.from(
-          new Set(
-            categories
-              .map((c: unknown) => (typeof c === 'string' ? c.trim() : ''))
-              .filter(Boolean)
-          )
-        )
-      : defaultExpenseCategories;
-
-    const effectiveCategories = expenseCategories.length > 0 ? expenseCategories : defaultExpenseCategories;
+    const effectiveCategories = cleanCategories(categories);
     const fallbackToday =
       typeof todayDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(todayDate.trim())
         ? todayDate.trim()
         : new Date().toISOString().split('T')[0];
 
-    const promptText = `Extract IDR expense from receipt or payment proof.
-- isReceiptOrPayment: true if readable bill/payment proof; false if unrelated/unreadable (set rejectionReason).
-- amount: GRAND TOTAL paid as positive IDR integer (ignore subtotal, Tunai/cash, Kembali/change, card digits).
-- date: YYYY-MM-DD (default "${fallbackToday}").
-- notes: merchant name + item/service summary (max 60 chars).
-- category: pick the single best exact match from ${JSON.stringify(effectiveCategories)}.
-  Category guide (when present in list):
-  • Personal Care: laundry, dry cleaning, cuci setrika, salon, barber, spa, skincare, toiletries.
-  • Food & Dining: restaurants, cafes, coffee, bakery, food delivery (GoFood/GrabFood/ShopeeFood).
-  • Groceries: minimarket/supermarket (Indomaret, Alfamart, Superindo, Hypermart), fresh food, household supplies.
-  • Bills & Utilities: PLN, PDAM, internet/WiFi, pulsa/mobile data, BPJS, subscriptions.
-  • Transportation: GoRide/GoCar/Grab, taxi, fuel (Pertamina/Shell), toll, parking, KAI/airline.
-  • Health & Fitness: apotek/pharmacy, clinic, hospital, doctor, gym, supplements.
-  • Housing & Rent: rent, kost, IPL, home maintenance/repair.
-  • Shopping: apparel, electronics, general retail/marketplace purchases.
-  • Entertainment: cinema/XXI, games, streaming, leisure.
-  • Also consider any custom categories in the list if they fit better.
-- confidence: "high" | "medium" | "low".`;
+    const promptText = buildReceiptPrompt(effectiveCategories, fallbackToday);
+    const customModel = (process.env.GEMINI_MODEL || '').trim();
+    const models = customModel ? [customModel, ...RECEIPT_SCAN_MODELS] : RECEIPT_SCAN_MODELS;
 
-    const response: GenerateContentResponse = await ai.models.generateContent({
-      model: 'gemini-3.1-flash-lite',
-      contents: {
-        parts: [
-          {
-            inlineData: {
-              mimeType: safeMimeType,
-              data: cleanBase64,
-            },
+    let rawText = '';
+    let lastError: any = null;
+    for (const model of models) {
+      try {
+        const response: GenerateContentResponse = await ai.models.generateContent({
+          model,
+          contents: {
+            parts: [
+              { inlineData: { mimeType: safeMimeType, data: cleanBase64 } },
+              { text: promptText },
+            ],
           },
-          { text: promptText },
-        ],
-      },
-      config: {
-        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            isReceiptOrPayment: {
-              type: Type.BOOLEAN,
-              description: 'Whether the image shows a readable bill, receipt, invoice, or payment confirmation.',
-            },
-            amount: {
-              type: Type.NUMBER,
-              description: 'Total amount paid in IDR as a positive integer.',
-            },
-            date: {
-              type: Type.STRING,
-              description: 'Transaction date in YYYY-MM-DD format.',
-            },
-            notes: {
-              type: Type.STRING,
-              description: 'Concise merchant name and item or service summary.',
-            },
-            category: {
-              type: Type.STRING,
-              enum: effectiveCategories,
-              description: 'Exact category name matched from the provided list based on merchant and items in notes.',
-            },
-            confidence: {
-              type: Type.STRING,
-              enum: ['high', 'medium', 'low'],
-              description: 'Confidence level: high, medium, or low.',
-            },
-            rejectionReason: {
-              type: Type.STRING,
-              description: 'Brief reason if image is not a valid or readable bill/payment proof.',
-            },
+          config: {
+            temperature: 0,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            responseMimeType: 'application/json',
+            responseSchema: buildReceiptResponseSchema(effectiveCategories) as any,
           },
-          propertyOrdering: [
-            'isReceiptOrPayment',
-            'amount',
-            'date',
-            'notes',
-            'category',
-            'confidence',
-            'rejectionReason',
-          ],
-          required: ['isReceiptOrPayment', 'amount', 'date', 'notes', 'category', 'confidence'],
-        },
-      },
-    });
+        });
+        rawText = (response.text ?? '').trim();
+        if (rawText) break;
+      } catch (err: any) {
+        lastError = err;
+        // Retired or unknown model: try the next one. Anything else is a real failure.
+        if (err?.status === 404 || /not found|is not supported/i.test(String(err?.message || ''))) continue;
+        throw err;
+      }
+    }
 
-    const rawText = (response.text ?? '').trim();
     if (!rawText) {
+      if (lastError) throw lastError;
       res.status(502).json({ error: 'AI returned an empty response. Please try again with a clearer image.' });
       return;
     }
@@ -795,49 +727,15 @@ app.post('/api/ai/scan-receipt', authenticateAiSession, async (req: Authenticate
       return;
     }
 
-    const isReceiptOrPayment = Boolean(parsed?.isReceiptOrPayment);
-    if (!isReceiptOrPayment) {
-      res.status(422).json({
-        error:
-          (typeof parsed?.rejectionReason === 'string' && parsed.rejectionReason.trim()) ||
-          'No readable bill or payment confirmation was detected in this image.',
-      });
-      return;
+    try {
+      res.json({ result: normalizeReceiptResult(parsed, effectiveCategories, fallbackToday) });
+    } catch (err: any) {
+      if (err instanceof ReceiptScanRejected) {
+        res.status(422).json({ error: err.message });
+        return;
+      }
+      throw err;
     }
-
-    const numericAmount = Math.round(Number(parsed?.amount));
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      res.status(422).json({
-        error: 'Could not detect a valid expense total on this receipt. Please try a clearer photo.',
-      });
-      return;
-    }
-
-    const rawCategory = typeof parsed?.category === 'string' ? parsed.category.trim() : '';
-    const matchedCategory =
-      effectiveCategories.find((c) => c.toLowerCase() === rawCategory.toLowerCase()) ||
-      effectiveCategories[effectiveCategories.length - 1];
-
-    const rawDate = typeof parsed?.date === 'string' ? parsed.date.trim() : '';
-    const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : fallbackToday;
-
-    const safeNotes =
-      typeof parsed?.notes === 'string' ? parsed.notes.trim().slice(0, 80) : '';
-
-    const rawConf = typeof parsed?.confidence === 'string' ? parsed.confidence.toLowerCase() : 'medium';
-    const safeConfidence: 'high' | 'medium' | 'low' =
-      rawConf === 'high' || rawConf === 'low' ? rawConf : 'medium';
-
-    res.json({
-      result: {
-        isReceiptOrPayment: true,
-        amount: numericAmount,
-        category: matchedCategory,
-        date: safeDate,
-        notes: safeNotes,
-        confidence: safeConfidence,
-      },
-    });
   } catch (err: any) {
     console.error('AI Receipt Scan error:', err);
     const statusCode =
