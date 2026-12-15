@@ -4,19 +4,28 @@ import { getLocalDateString } from './formatters';
 export const APPS_SCRIPT_URL_STORAGE_KEY = 'wealthtrack_apps_script_url';
 
 export const APPS_SCRIPT_TEMPLATE_CODE = `/**
- * WealthTrack Pro - Google Apps Script Backend Sync Engine
- * 
- * Instructions:
- * 1. Buka Google Sheet Anda.
- * 2. Klik menu "Extensions" -> "Apps Script".
- * 3. Hapus semua kode default dan PASTE kode di bawah ini.
- * 4. Klik "Save" (ikon disket).
- * 5. Klik "Deploy" -> "New deployment".
- * 6. Pilih type "Web app".
- * 7. Set "Execute as": "Me".
- * 8. Set "Who has access": "Anyone" (Penting agar web/mobile bisa akses).
- * 9. Klik "Deploy" dan COPY "Web app URL" (https://script.google.com/macros/s/.../exec).
- * 10. Paste URL tersebut di WealthTrack Pro!
+ * WealthTrack Pro - Google Apps Script Backend Sync Engine (anti-duplikat + cepat)
+ *
+ * Dibangun di atas versi anti-duplikat sebelumnya (LockService, upsert berbasis ID,
+ * UUID di server, ID selalu teks, dedup saat baca). Yang berubah adalah KECEPATAN:
+ *
+ * 1. Pembacaan (readAll) TIDAK memakai kunci lagi. Hanya permintaan tulis yang
+ *    diantre, jadi membaca tidak lagi menunggu menulis dan sebaliknya.
+ * 2. ensureTabs tidak dijalankan di setiap permintaan. Hasilnya diingat 6 jam
+ *    (CacheService) dan dijalankan ulang otomatis kalau sebuah tab hilang.
+ * 3. Tidak ada setNumberFormat per baris baru. Format teks hanya dipasang kalau
+ *    ID-nya berupa angka (ID normal seperti tx_... tidak membutuhkannya).
+ * 4. Aksi baru "batch": banyak operasi (create/update/delete) dalam SATU permintaan,
+ *    satu kunci, satu pembacaan kolom ID per tab, satu penulisan untuk semua baris
+ *    baru, dan satu flush. Aplikasi memakainya otomatis; kalau skrip ini belum
+ *    diperbarui, aplikasi kembali ke mode satu per satu.
+ * 5. readAll membaca setiap tab dengan satu panggilan (getDataRange).
+ * 6. removeAllDuplicates() tersedia (jalankan manual sekali dari editor).
+ *
+ * MEMPERBARUI SKRIP YANG SUDAH TERPASANG (URL tetap sama):
+ *   a. Paste kode ini menimpa kode lama, lalu klik "Save".
+ *   b. Deploy -> Manage deployments -> ikon pensil (Edit).
+ *   c. Version: "New version", lalu "Deploy".
  */
 
 const SHEET_TABS = {
@@ -33,6 +42,22 @@ const HEADERS = {
   Budgets: ['ID', 'Category', 'MonthlyLimit', 'Month', 'CreatedAt', 'UpdatedAt']
 };
 
+const LOCK_TIMEOUT_MS = 30000;
+const TABS_READY_KEY = 'wt_tabs_ready_v2';
+const TABS_READY_TTL_SECONDS = 21600; // 6 jam
+const MAX_BATCH_OPS = 200;
+
+// Hanya aksi tulis yang diantre dengan kunci. readAll tidak.
+const WRITE_ACTIONS = {
+  init: true,
+  bulkUpload: true,
+  create: true,
+  append: true,
+  update: true,
+  'delete': true,
+  batch: true
+};
+
 function doGet(e) {
   return handleRequest(e ? e.parameter : {});
 }
@@ -44,32 +69,50 @@ function doPost(e) {
       body = JSON.parse(e.postData.contents);
     }
   } catch (err) {
-    body = {};
+    return jsonOut({ success: false, error: 'Invalid JSON body' });
   }
   return handleRequest(body);
 }
 
 function handleRequest(params) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
   const action = params.action || 'readAll';
-  const tabName = params.tabName || 'Expenses';
-  
-  // Ensure all tabs and headers exist
-  ensureTabs(ss);
+  const needsLock = WRITE_ACTIONS[action] === true;
 
-  let result = { success: true };
+  let lock = null;
+  if (needsLock) {
+    lock = LockService.getScriptLock();
+    try {
+      lock.waitLock(LOCK_TIMEOUT_MS);
+    } catch (err) {
+      return jsonOut({ success: false, retryable: true, error: 'Server sedang sibuk, coba lagi.' });
+    }
+  }
+
+  const result = { success: true };
 
   try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tabName = params.tabName || SHEET_TABS.EXPENSES;
+
     if (action === 'init') {
+      ensureTabs(ss);
+      Object.keys(HEADERS).forEach(function (name) {
+        setIdColumnAsText(ss.getSheetByName(name));
+      });
+      markTabsReady();
       result.message = 'Structure initialized successfully.';
+
     } else if (action === 'readAll') {
+      ensureTabsOnce(ss, false);
       result.data = {
         expenses: getTabData(ss, SHEET_TABS.EXPENSES),
         accounts: getTabData(ss, SHEET_TABS.ACCOUNTS),
         investments: getTabData(ss, SHEET_TABS.INVESTMENTS),
         budgets: getTabData(ss, SHEET_TABS.BUDGETS)
       };
+
     } else if (action === 'bulkUpload') {
+      ensureTabsOnce(ss, true);
       if (params.data) {
         if (params.data.expenses) replaceSheetData(ss, SHEET_TABS.EXPENSES, HEADERS.Expenses, params.data.expenses);
         if (params.data.accounts) replaceSheetData(ss, SHEET_TABS.ACCOUNTS, HEADERS.Accounts, params.data.accounts);
@@ -77,49 +120,108 @@ function handleRequest(params) {
         if (params.data.budgets) replaceSheetData(ss, SHEET_TABS.BUDGETS, HEADERS.Budgets, params.data.budgets);
         result.message = 'Bulk upload completed successfully.';
       }
-    } else if (action === 'create' || action === 'append') {
-      let sheet = ss.getSheetByName(tabName);
-      if (!sheet && HEADERS[tabName]) {
-        sheet = ss.insertSheet(tabName);
-        sheet.appendRow(HEADERS[tabName]);
-      }
-      if (sheet && params.values) {
-        const recordId = params.id || (params.values && params.values[0]);
-        if (recordId) {
-          updateRowById(sheet, recordId, params.values);
-        } else {
-          sheet.appendRow(params.values);
-        }
-      }
-    } else if (action === 'update') {
-      let sheet = ss.getSheetByName(tabName);
-      if (!sheet && HEADERS[tabName]) {
-        sheet = ss.insertSheet(tabName);
-        sheet.appendRow(HEADERS[tabName]);
-      }
-      if (sheet && params.id && params.values) {
-        updateRowById(sheet, params.id, params.values);
-      }
-    } else if (action === 'delete') {
-      const sheet = ss.getSheetByName(tabName);
-      if (sheet && params.id) {
-        deleteRowById(sheet, params.id);
-      }
+
+    } else if (action === 'batch') {
+      ensureTabsOnce(ss, true);
+      if (!Array.isArray(params.ops)) throw new Error('ops wajib berupa array');
+      if (params.ops.length > MAX_BATCH_OPS) throw new Error('Terlalu banyak operasi dalam satu batch (maks ' + MAX_BATCH_OPS + ')');
+      // Hasil per operasi: yang gagal dilaporkan satu per satu, tidak menggagalkan yang lain.
+      result.results = applyOperations(ss, params.ops);
+
+    } else if (action === 'create' || action === 'append' || action === 'update' || action === 'delete') {
+      ensureTabsOnce(ss, true);
+      const single = applyOperations(ss, [{
+        action: action,
+        tabName: tabName,
+        id: params.id,
+        values: params.values
+      }])[0];
+      if (!single.success) throw new Error(single.error);
+      result.id = single.id;
+      result.status = single.status;
+
+    } else {
+      throw new Error('Unknown action: ' + action);
     }
+
+    // Dibutuhkan agar perubahan sudah tertulis sebelum kunci dilepas.
+    if (needsLock) SpreadsheetApp.flush();
   } catch (err) {
     result.success = false;
-    result.error = String(err);
+    result.error = String(err && err.message ? err.message : err);
+  } finally {
+    if (lock) lock.releaseLock();
   }
 
-  return ContentService.createTextOutput(JSON.stringify(result))
+  return jsonOut(result);
+}
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function normalizeId(value) {
+  if (value === null || value === undefined) return '';
+  return String(value).trim();
+}
+
+/** ID yang terlihat seperti angka rawan diubah Sheets (00123 -> 123, 1.7E+12). Hanya itu yang perlu format teks. */
+function looksNumeric(id) {
+  return /^[0-9.eE+\\-]+$/.test(id);
+}
+
+function setIdColumnAsText(sheet) {
+  if (!sheet) return;
+  sheet.getRange(1, 1, sheet.getMaxRows(), 1).setNumberFormat('@');
+}
+
+function markTabsReady() {
+  try {
+    CacheService.getScriptCache().put(TABS_READY_KEY, '1', TABS_READY_TTL_SECONDS);
+  } catch (err) { /* cache hanya optimasi */ }
+}
+
+function tabsAreReady() {
+  try {
+    return CacheService.getScriptCache().get(TABS_READY_KEY) === '1';
+  } catch (err) {
+    return false;
+  }
+}
+
+/**
+ * Menjamin 4 tab + header ada, tapi hanya sekali per 6 jam.
+ * Kalau dipanggil dari jalur baca (tanpa kunci) dan perlu menulis, kunci diambil sebentar.
+ */
+function ensureTabsOnce(ss, alreadyLocked) {
+  if (tabsAreReady()) return;
+  if (alreadyLocked) {
+    ensureTabs(ss);
+    markTabsReady();
+    return;
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(LOCK_TIMEOUT_MS);
+  try {
+    ensureTabs(ss);
+    markTabsReady();
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function ensureTabs(ss) {
-  Object.keys(HEADERS).forEach(tabName => {
+  Object.keys(HEADERS).forEach(function (tabName) {
     let sheet = ss.getSheetByName(tabName);
     if (!sheet) {
       sheet = ss.insertSheet(tabName);
+      setIdColumnAsText(sheet);
     }
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(HEADERS[tabName]);
@@ -127,80 +229,263 @@ function ensureTabs(ss) {
   });
 }
 
+function getKnownSheet(ss, tabName) {
+  if (!HEADERS[tabName]) throw new Error('Unknown tabName: ' + tabName);
+  let sheet = ss.getSheetByName(tabName);
+  if (!sheet) {
+    // Tab dihapus setelah cache terisi: buat ulang lalu lanjut.
+    ensureTabs(ss);
+    markTabsReady();
+    sheet = ss.getSheetByName(tabName);
+  }
+  return sheet;
+}
+
 function getTabData(ss, tabName) {
   const sheet = ss.getSheetByName(tabName);
   if (!sheet) return [];
-  const lastRow = sheet.getLastRow();
-  if (lastRow <= 1) return [];
-  const range = sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn());
-  const rows = range.getValues();
+  const values = sheet.getDataRange().getValues(); // satu panggilan
+  if (values.length <= 1) return [];
   const tz = ss.getSpreadsheetTimeZone();
 
-  return rows
-    .filter(function(row) {
-      return row && row[0] !== undefined && row[0] !== '' && row[0] !== null;
-    })
-    .map(function(row) {
-      return row.map(function(cell, colIdx) {
-        if (cell instanceof Date) {
-          if (tabName === SHEET_TABS.BUDGETS && colIdx === 3) {
-            return Utilities.formatDate(cell, tz, 'yyyy-MM');
-          }
-          return Utilities.formatDate(cell, tz, 'yyyy-MM-dd');
-        }
-        return cell === null || cell === undefined ? '' : String(cell);
-      });
+  // Kalau masih ada duplikat lama di sheet, client hanya menerima satu per ID.
+  const byId = {};
+  const order = [];
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r];
+    const id = normalizeId(row[0]);
+    if (!id) continue;
+    const cleaned = row.map(function (cell) {
+      if (cell instanceof Date) return Utilities.formatDate(cell, tz, 'yyyy-MM-dd');
+      return cell === null || cell === undefined ? '' : String(cell);
     });
+    cleaned[0] = id;
+    if (!(id in byId)) order.push(id);
+    byId[id] = cleaned; // baris paling bawah dianggap versi terbaru
+  }
+  return order.map(function (id) { return byId[id]; });
 }
 
-function updateRowById(sheet, id, values) {
-  const data = sheet.getDataRange().getValues();
-  let firstFoundIndex = -1;
-  const duplicateRowIndices = [];
+/**
+ * Menjalankan banyak operasi create/update/delete dengan seminimal mungkin panggilan Sheets.
+ * Mengembalikan array hasil sepanjang ops: { success, id, status } atau { success:false, error }.
+ * Harus dipanggil saat kunci dipegang.
+ */
+function applyOperations(ss, ops) {
+  const results = new Array(ops.length);
+  const byTab = {};
 
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][0]) === String(id)) {
-      if (firstFoundIndex === -1) {
-        firstFoundIndex = i + 1;
+  ops.forEach(function (op, idx) {
+    const tab = (op && op.tabName) || SHEET_TABS.EXPENSES;
+    if (!byTab[tab]) byTab[tab] = [];
+    byTab[tab].push({ op: op || {}, idx: idx });
+  });
+
+  Object.keys(byTab).forEach(function (tabName) {
+    let sheet;
+    try {
+      sheet = getKnownSheet(ss, tabName);
+    } catch (err) {
+      byTab[tabName].forEach(function (entry) {
+        results[entry.idx] = { success: false, error: String(err && err.message ? err.message : err) };
+      });
+      return;
+    }
+    applyOperationsToSheet(sheet, byTab[tabName], results);
+  });
+
+  return results;
+}
+
+function applyOperationsToSheet(sheet, entries, results) {
+  const lastRow = sheet.getLastRow();
+
+  // Satu pembacaan kolom ID untuk seluruh batch pada tab ini.
+  const idRows = {};
+  if (lastRow > 1) {
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (let i = 0; i < ids.length; i++) {
+      const id = normalizeId(ids[i][0]);
+      if (!id) continue;
+      if (!idRows[id]) idRows[id] = [];
+      idRows[id].push(i + 2);
+    }
+  }
+
+  const updates = [];        // { row, values }
+  const creates = [];        // { id, values } (null kalau dibatalkan oleh delete di batch yang sama)
+  const createIndex = {};    // id -> posisi di creates
+  const rowsToDelete = {};   // nomor baris -> true
+
+  entries.forEach(function (entry) {
+    const op = entry.op;
+    const kind = String(op.action || '').toLowerCase();
+    try {
+      if (kind === 'delete') {
+        const delId = normalizeId(op.id);
+        if (!delId) throw new Error('delete membutuhkan id');
+        if (createIndex[delId] !== undefined) {
+          creates[createIndex[delId]] = null;
+          delete createIndex[delId];
+        }
+        (idRows[delId] || []).forEach(function (r) { rowsToDelete[r] = true; });
+        delete idRows[delId];
+        results[entry.idx] = { success: true, id: delId, status: 'deleted' };
+
+      } else if (kind === 'create' || kind === 'append' || kind === 'update') {
+        if (!Array.isArray(op.values) || op.values.length === 0) {
+          throw new Error('values wajib berupa array');
+        }
+        const values = op.values.slice();
+        let id = normalizeId(op.id) || normalizeId(values[0]);
+        if (!id) {
+          if (kind === 'update') throw new Error('update membutuhkan id');
+          id = Utilities.getUuid();
+        }
+        values[0] = id;
+
+        let status;
+        if (createIndex[id] !== undefined) {
+          creates[createIndex[id]].values = values;
+          status = 'updated';
+        } else if (idRows[id] && idRows[id].length > 0) {
+          updates.push({ row: idRows[id][0], values: values });
+          // Duplikat lama untuk ID yang sama ikut dibuang.
+          idRows[id].slice(1).forEach(function (r) { rowsToDelete[r] = true; });
+          idRows[id] = [idRows[id][0]];
+          status = 'updated';
+        } else {
+          createIndex[id] = creates.length;
+          creates.push({ id: id, values: values });
+          status = 'created';
+        }
+        results[entry.idx] = { success: true, id: id, status: status };
+
       } else {
-        duplicateRowIndices.push(i + 1);
+        throw new Error('Unknown action: ' + kind);
       }
+    } catch (err) {
+      results[entry.idx] = { success: false, error: String(err && err.message ? err.message : err) };
     }
+  });
+
+  // 1) update baris yang sudah ada
+  updates.forEach(function (u) {
+    sheet.getRange(u.row, 1, 1, u.values.length).setValues([u.values]);
+  });
+
+  // 2) semua baris baru ditulis dalam SATU panggilan
+  const liveCreates = creates.filter(function (c) { return c !== null; });
+  if (liveCreates.length > 0) {
+    let width = 0;
+    liveCreates.forEach(function (c) { if (c.values.length > width) width = c.values.length; });
+    const rows = liveCreates.map(function (c) {
+      const r = c.values.slice();
+      while (r.length < width) r.push('');
+      return r;
+    });
+    const startRow = lastRow + 1;
+    if (liveCreates.some(function (c) { return looksNumeric(c.id); })) {
+      sheet.getRange(startRow, 1, rows.length, 1).setNumberFormat('@');
+    }
+    sheet.getRange(startRow, 1, rows.length, width).setValues(rows);
   }
 
-  if (firstFoundIndex !== -1) {
-    sheet.getRange(firstFoundIndex, 1, 1, values.length).setValues([values]);
-    // Delete any subsequent duplicate rows from bottom to top
-    for (let d = duplicateRowIndices.length - 1; d >= 0; d--) {
-      sheet.deleteRow(duplicateRowIndices[d]);
-    }
-    return;
-  }
-  sheet.appendRow(values);
-}
-
-function deleteRowById(sheet, id) {
-  const data = sheet.getDataRange().getValues();
-  // Traverse backwards to safely delete all matching rows
-  for (let i = data.length - 1; i >= 1; i--) {
-    if (String(data[i][0]) === String(id)) {
-      sheet.deleteRow(i + 1);
-    }
-  }
+  // 3) hapus baris dari bawah ke atas (nomor baris di atasnya tidak bergeser)
+  Object.keys(rowsToDelete)
+    .map(Number)
+    .sort(function (a, b) { return b - a; })
+    .forEach(function (r) { sheet.deleteRow(r); });
 }
 
 function replaceSheetData(ss, tabName, headers, rowArray) {
   let sheet = ss.getSheetByName(tabName);
-  if (!sheet) {
-    sheet = ss.insertSheet(tabName);
-  }
-  sheet.clear();
-  sheet.appendRow(headers);
-  if (rowArray && rowArray.length > 0) {
-    sheet.getRange(2, 1, rowArray.length, headers.length).setValues(rowArray);
+  if (!sheet) sheet = ss.insertSheet(tabName);
+
+  // Buang baris tanpa ID dan baris ber-ID sama (yang terakhir menang).
+  const byId = {};
+  const order = [];
+  (rowArray || []).forEach(function (row) {
+    if (!Array.isArray(row)) return;
+    const id = normalizeId(row[0]);
+    if (!id) return;
+    const fixed = headers.map(function (_, c) {
+      return row[c] === undefined || row[c] === null ? '' : row[c];
+    });
+    fixed[0] = id;
+    if (!(id in byId)) order.push(id);
+    byId[id] = fixed;
+  });
+  const rows = order.map(function (id) { return byId[id]; });
+
+  sheet.clearContents(); // clear() juga menghapus format teks kolom ID
+  setIdColumnAsText(sheet);
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  if (rows.length > 0) {
+    sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
   }
 }
+
+/**
+ * Jalankan SEKALI secara manual (pilih fungsi ini di editor lalu klik Run)
+ * untuk menghapus baris ganda (ID sama) di semua tab. Baris pertama dipertahankan.
+ * Transaksi berbeda yang kebetulan isinya sama (ID berbeda) TIDAK disentuh.
+ */
+function removeAllDuplicates() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(LOCK_TIMEOUT_MS);
+  let removed = 0;
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    Object.keys(HEADERS).forEach(function (tabName) {
+      const sheet = ss.getSheetByName(tabName);
+      if (!sheet) return;
+      const data = sheet.getDataRange().getValues();
+      const seen = {};
+      const toDelete = [];
+      for (let i = 1; i < data.length; i++) {
+        const id = normalizeId(data[i][0]);
+        if (!id) continue;
+        if (seen[id]) {
+          toDelete.push(i + 1);
+        } else {
+          seen[id] = true;
+        }
+      }
+      for (let d = toDelete.length - 1; d >= 0; d--) {
+        sheet.deleteRow(toDelete[d]);
+        removed++;
+      }
+    });
+    Logger.log('Baris ganda yang dihapus: ' + removed);
+  } finally {
+    SpreadsheetApp.flush();
+    lock.releaseLock();
+  }
+  return removed;
+}
+
+// Nama lama dari versi sebelumnya tetap berfungsi.
+function removeDuplicateRows() {
+  return removeAllDuplicates();
+}
 `;
+
+/**
+ * Jaring pengaman saat membaca dari Sheets: satu ID hanya satu data.
+ * Baris ganda (ID sama) yang terlanjur ada di Sheet tidak lagi tampil dobel. Baris pertama dipertahankan.
+ */
+export function dedupeById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of items) {
+    const key = String(item.id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+}
 
 export function parseSheetDate(rawDate: any): string {
   if (!rawDate) return getLocalDateString();
@@ -481,6 +766,11 @@ export class AppsScriptService {
   private flushPromise: Promise<void> | null = null;
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
   private budgetsTabSupportedByScript = new Map<string, boolean>();
+  // true = skrip mendukung aksi 'batch', false = skrip lama (kirim satu per satu), undefined = belum diketahui
+  private batchSupportedByScript = new Map<string, boolean>();
+  // ID item antrean yang sedang dalam perjalanan ke server (tidak boleh digabung/dibatalkan)
+  private inFlightQueueIds = new Set<string>();
+  private static readonly BATCH_SIZE = 25;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -548,6 +838,7 @@ export class AppsScriptService {
     let existingIdx = -1;
     for (let i = searchStartIdx; i < queue.length; i++) {
       const item = queue[i];
+      if (this.inFlightQueueIds.has(item.id)) continue;
       if (item.scriptUrl === scriptUrl && item.tabName === tabName && item.recordId === recordId) {
         existingIdx = i;
         break;
@@ -641,7 +932,8 @@ export class AppsScriptService {
       this.enqueueSingleItem(scriptUrl, 'Expenses', action, recordId, fallbackValues);
     }
 
-    this.scheduleFlush(50);
+    // Jeda singkat agar operasi yang berdekatan (transaksi + saldo akun, dst.) ikut satu batch.
+    this.scheduleFlush(150);
   }
 
   public async flushQueue(): Promise<void> {
@@ -664,6 +956,14 @@ export class AppsScriptService {
           const currentQueue = this.getQueue();
           if (currentQueue.length === 0) break;
           if (typeof navigator !== 'undefined' && !navigator.onLine) break;
+
+          // Banyak item dalam SATU permintaan: jauh lebih cepat daripada satu per satu.
+          if (currentQueue.length > 1 && this.batchSupportedByScript.get(currentQueue[0].scriptUrl) !== false) {
+            const outcome = await this.flushBatch(currentQueue);
+            if (outcome === 'done') continue;
+            if (outcome === 'retry') break;
+            // 'fallback': skrip belum diperbarui -> lanjut kirim satu per satu di bawah
+          }
 
           const item = currentQueue[0];
           try {
@@ -702,6 +1002,93 @@ export class AppsScriptService {
     })();
 
     return this.flushPromise;
+  }
+
+  private backoff(attempts: number): Promise<void> {
+    return new Promise((r) => setTimeout(r, Math.min(4000, 600 * Math.pow(2, attempts))));
+  }
+
+  /** Tambah hitungan gagal satu item antrean; dibuang setelah 3 kali (sama seperti jalur satu-per-satu). */
+  private bumpAttempts(queueItemId: string): number {
+    const updated = this.getQueue();
+    const idx = updated.findIndex((q) => q.id === queueItemId);
+    let nextAttempts = 1;
+    if (idx >= 0) {
+      nextAttempts = (updated[idx].attempts || 0) + 1;
+      if (nextAttempts >= 3) {
+        updated.splice(idx, 1);
+      } else {
+        updated[idx].attempts = nextAttempts;
+      }
+      this.saveQueue(updated);
+    }
+    return nextAttempts;
+  }
+
+  /**
+   * Kirim sampai BATCH_SIZE item antrean sekaligus (aksi 'batch').
+   * 'done'     = semua berhasil, lanjut loop
+   * 'retry'    = ada yang gagal (sudah dihitung & ditunda), hentikan loop
+   * 'fallback' = skrip belum mendukung batch, pakai jalur satu per satu
+   */
+  private async flushBatch(currentQueue: AppsScriptQueueItem[]): Promise<'done' | 'retry' | 'fallback'> {
+    const scriptUrl = currentQueue[0].scriptUrl;
+    const chunk = currentQueue
+      .filter((q) => q.scriptUrl === scriptUrl)
+      .slice(0, AppsScriptService.BATCH_SIZE);
+    const sendable = chunk.filter((q) => q.action === 'DELETE' || (q.values && q.values.length > 0));
+    const invalid = chunk.filter((q) => !sendable.includes(q));
+    if (sendable.length < 2) return 'fallback';
+
+    const ops = sendable.map((q) => ({
+      action: q.action === 'CREATE' ? 'create' : q.action === 'UPDATE' ? 'update' : 'delete',
+      tabName: q.tabName,
+      id: q.recordId,
+      values: q.action === 'DELETE' ? undefined : q.values,
+    }));
+
+    let res: any;
+    sendable.forEach((q) => this.inFlightQueueIds.add(q.id));
+    try {
+      res = await this.sendRequest(scriptUrl, { action: 'batch', ops });
+    } catch {
+      // Gangguan jaringan: hitung hanya item terdepan (seperti jalur lama) agar antrean tidak terbuang.
+      const n = this.bumpAttempts(currentQueue[0].id);
+      await this.backoff(n);
+      return 'retry';
+    } finally {
+      this.inFlightQueueIds.clear();
+    }
+
+    const results: any[] | null = res && Array.isArray(res.results) ? res.results : null;
+    if (!results || results.length !== sendable.length) {
+      if (res && res.success === false && !/unknown action/i.test(String(res.error || ''))) {
+        // Skrip mendukung batch tapi sedang sibuk/error sementara -> coba lagi nanti.
+        const n = this.bumpAttempts(currentQueue[0].id);
+        await this.backoff(n);
+        return 'retry';
+      }
+      this.batchSupportedByScript.set(scriptUrl, false);
+      return 'fallback';
+    }
+
+    const doneIds = new Set<string>(invalid.map((q) => q.id));
+    const failedIds: string[] = [];
+    sendable.forEach((q, i) => {
+      const r = results[i];
+      if (r && r.success !== false) doneIds.add(q.id);
+      else failedIds.push(q.id);
+    });
+    this.saveQueue(this.getQueue().filter((q) => !doneIds.has(q.id)));
+    this.batchSupportedByScript.set(scriptUrl, true);
+
+    if (failedIds.length === 0) return 'done';
+    let worst = 1;
+    failedIds.forEach((id) => {
+      worst = Math.max(worst, this.bumpAttempts(id));
+    });
+    await this.backoff(worst);
+    return 'retry';
   }
 
   private async sendRequest(scriptUrl: string, payload: any): Promise<any> {
@@ -889,34 +1276,49 @@ export class AppsScriptService {
 
     const budgets: CategoryBudget[] = Array.from(budgetByCatMonth.values());
 
-    return { accounts, transactions, investments, budgets };
+    return {
+      accounts: dedupeById(accounts),
+      transactions: dedupeById(transactions),
+      investments: dedupeById(investments),
+      budgets,
+    };
+  }
+
+  /** Balasan { success: false } dari skrip dianggap gagal agar antrean mengirim ulang (aman: skrip upsert + terkunci). */
+  private assertScriptSuccess(res: any): void {
+    if (res && res.success === false) {
+      throw new Error(String(res.error || 'Apps Script menolak permintaan'));
+    }
   }
 
   async createRecord(scriptUrl: string, tabName: string, values: any[]): Promise<void> {
     const recordId = values && values[0] ? String(values[0]) : undefined;
-    await this.sendRequest(scriptUrl, {
+    const res = await this.sendRequest(scriptUrl, {
       action: 'create',
       tabName,
       id: recordId,
       values,
     });
+    this.assertScriptSuccess(res);
   }
 
   async updateRecord(scriptUrl: string, tabName: string, id: string, values: any[]): Promise<void> {
-    await this.sendRequest(scriptUrl, {
+    const res = await this.sendRequest(scriptUrl, {
       action: 'update',
       tabName,
       id,
       values,
     });
+    this.assertScriptSuccess(res);
   }
 
   async deleteRecord(scriptUrl: string, tabName: string, id: string): Promise<void> {
-    await this.sendRequest(scriptUrl, {
+    const res = await this.sendRequest(scriptUrl, {
       action: 'delete',
       tabName,
       id,
     });
+    this.assertScriptSuccess(res);
   }
 
   async bulkUploadData(
