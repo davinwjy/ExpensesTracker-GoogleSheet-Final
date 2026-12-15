@@ -533,6 +533,18 @@ function callGemini(apiKey, model, body) {
   return { code: res.getResponseCode(), json: json };
 }
 
+// 503/500/502/504 dari Gemini biasanya sementara (server penuh): coba lagi dengan jeda.
+const GEMINI_RETRY_DELAYS_MS = [1500, 4000];
+
+function callGeminiWithRetry(apiKey, model, body) {
+  let res = callGemini(apiKey, model, body);
+  for (let i = 0; i < GEMINI_RETRY_DELAYS_MS.length && res.code >= 500; i++) {
+    Utilities.sleep(GEMINI_RETRY_DELAYS_MS[i]);
+    res = callGemini(apiKey, model, body);
+  }
+  return res;
+}
+
 function scanReceiptWithGemini(params) {
   const props = PropertiesService.getScriptProperties();
   const apiKey = String(props.getProperty('GEMINI_API_KEY') || '').trim();
@@ -582,11 +594,11 @@ function scanReceiptWithGemini(params) {
       }
     };
 
-    let res = callGemini(apiKey, models[m], body);
+    let res = callGeminiWithRetry(apiKey, models[m], body);
     // Model tanpa dukungan thinkingLevel: ulangi tanpa pengaturan itu.
     if (res.code === 400 && JSON.stringify(res.json || '').toLowerCase().indexOf('thinking') >= 0) {
       delete body.generationConfig.thinkingConfig;
-      res = callGemini(apiKey, models[m], body);
+      res = callGeminiWithRetry(apiKey, models[m], body);
     }
 
     const apiMessage = res.json && res.json.error && res.json.error.message ? String(res.json.error.message) : '';
@@ -595,8 +607,9 @@ function scanReceiptWithGemini(params) {
       throw new Error('GEMINI_API_KEY tidak valid. Periksa Script Properties.');
     }
     if (res.code === 403) throw new Error('GEMINI_API_KEY ditolak Google (403). Periksa key dan aksesnya.');
-    if (res.code === 429) throw new Error('Kuota Gemini sedang habis. Coba lagi beberapa saat lagi.');
-    if (res.code >= 500) { lastError = 'Gemini sedang gangguan (' + res.code + ').'; continue; }
+    // Kuota dan gangguan dihitung per model: coba model berikutnya.
+    if (res.code === 429) { lastError = 'Kuota Gemini sedang habis. Coba lagi beberapa saat lagi.'; continue; }
+    if (res.code >= 500) { lastError = 'Gemini sedang sibuk/gangguan (HTTP ' + res.code + '). Coba lagi sebentar lagi.'; continue; }
     if (res.code !== 200) throw new Error('Gemini error ' + res.code + (apiMessage ? ': ' + apiMessage : ''));
 
     const candidate = res.json && res.json.candidates && res.json.candidates[0];
@@ -618,14 +631,26 @@ function scanReceiptWithGemini(params) {
 
 /** Jalankan sekali dari editor untuk mengecek API key dan memberi izin UrlFetchApp. */
 function testGeminiKey() {
-  const apiKey = String(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '').trim();
+  const props = PropertiesService.getScriptProperties();
+  const apiKey = String(props.getProperty('GEMINI_API_KEY') || '').trim();
   if (!apiKey) throw new Error('GEMINI_API_KEY belum diatur di Script Properties.');
-  const res = callGemini(apiKey, RECEIPT_SCAN_MODELS[0], {
-    contents: [{ role: 'user', parts: [{ text: 'Reply with the single word OK.' }] }]
-  });
-  Logger.log('HTTP ' + res.code + ': ' + JSON.stringify(res.json).slice(0, 300));
-  if (res.code !== 200) throw new Error('Gemini menolak permintaan (HTTP ' + res.code + '). Lihat log.');
-  Logger.log('GEMINI_API_KEY berfungsi.');
+  const customModel = String(props.getProperty('GEMINI_MODEL') || '').trim();
+  const models = customModel ? [customModel].concat(RECEIPT_SCAN_MODELS) : RECEIPT_SCAN_MODELS;
+  const body = { contents: [{ role: 'user', parts: [{ text: 'Reply with the single word OK.' }] }] };
+
+  let keyRejected = false;
+  for (let m = 0; m < models.length; m++) {
+    const res = callGeminiWithRetry(apiKey, models[m], body);
+    const message = res.json && res.json.error && res.json.error.message ? String(res.json.error.message) : '';
+    Logger.log(models[m] + ' -> HTTP ' + res.code + (message ? ': ' + message : ''));
+    if (res.code === 200) {
+      Logger.log('GEMINI_API_KEY berfungsi (model ' + models[m] + ').');
+      return;
+    }
+    if (res.code === 400 || res.code === 401 || res.code === 403) keyRejected = true;
+  }
+  if (keyRejected) throw new Error('GEMINI_API_KEY ditolak. Periksa key di Script Properties. Lihat log.');
+  throw new Error('Key tidak ditolak, tetapi server Gemini sedang sibuk. Coba jalankan lagi beberapa menit lagi. Lihat log.');
 }
 `;
 
