@@ -1,4 +1,5 @@
 import React from 'react';
+import { UserAvatar } from './UserAvatar';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   LayoutDashboard,
@@ -266,18 +267,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }`}
       >
         {isCollapsed ? (
-          <div
-            className="w-8 h-8 rounded-control bg-ink/10 text-ink font-semibold text-xs flex items-center justify-center"
+          <UserAvatar
+            userId={user?.id}
+            initials={userInitials}
+            className="w-8 h-8 rounded-full"
             title={`${displayName}${user?.email ? ` (${user.email})` : ''}`}
-          >
-            {userInitials}
-          </div>
+          />
         ) : (
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="w-8 h-8 rounded-control bg-ink/10 text-ink font-semibold text-xs flex items-center justify-center shrink-0">
-                {userInitials}
-              </div>
+              <UserAvatar userId={user?.id} initials={userInitials} className="w-8 h-8 rounded-full" />
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-semibold text-ink truncate leading-tight">
                   {displayName}

@@ -32,6 +32,7 @@ import {
   Fingerprint,
   MessageSquareText,
   Download,
+  Pencil,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -44,6 +45,8 @@ import { useFinance } from '../context/FinanceContext';
 import { isUserAdmin } from '../lib/admin';
 import { useNavItems } from './Sidebar';
 import { AiScanKeyModal } from './Modals/AiScanKeyModal';
+import { AvatarPicker, UserAvatar, applyAvatarStyleFromAccount, setAvatarRemoteSaver } from './UserAvatar';
+import { firestoreService } from '../lib/firestoreService';
 import { buildFinanceWorkbook, exportFileName, saveWorkbook } from '../lib/dataExport';
 import { getGeminiApiKey } from '../lib/geminiDirect';
 
@@ -214,6 +217,31 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const [isNewMenuOpen, setIsNewMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isAiScanKeyOpen, setIsAiScanKeyOpen] = useState(false);
+  const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
+  useEffect(() => {
+    if (!isUserMenuOpen) setIsAvatarPickerOpen(false);
+  }, [isUserMenuOpen]);
+
+  // Profile picture follows the account: load it on sign-in, save changes to Firebase.
+  useEffect(() => {
+    if (!isFirebase || !user?.id) {
+      setAvatarRemoteSaver(null);
+      return;
+    }
+    const userId = user.id;
+    let cancelled = false;
+    setAvatarRemoteSaver((id, style) => {
+      firestoreService.saveUserAvatarStyle(id, style).catch((err) => console.warn('Saving avatar failed:', err));
+    });
+    firestoreService.getUserAvatarStyle(userId).then((style) => {
+      if (!cancelled && style) applyAvatarStyleFromAccount(userId, style);
+    });
+    return () => {
+      cancelled = true;
+      setAvatarRemoteSaver(null);
+    };
+  }, [isFirebase, user?.id]);
+  const userInitials = user?.name ? user.name.slice(0, 2).toUpperCase() : 'WT';
   const [isExporting, setIsExporting] = useState(false);
   const hasGeminiKey = isUserMenuOpen ? Boolean(getGeminiApiKey()) : false;
 
@@ -557,9 +585,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               }`}
               title="User Profile Menu"
             >
-              <div className="w-7 h-7 rounded-full bg-accent text-on-accent font-bold flex items-center justify-center text-[10px]">
-                {user?.name ? user.name.slice(0, 2).toUpperCase() : 'WT'}
-              </div>
+              <UserAvatar
+                userId={user?.id}
+                initials={userInitials}
+                className="w-7 h-7 rounded-full"
+                initialsClassName="font-bold text-[10px]"
+              />
               <span className="hidden 2xl:inline-block text-[13px] font-medium text-ink max-w-[90px] truncate">
                 {user?.name ? user.name.split(' ')[0] : 'Account'}
               </span>
@@ -575,9 +606,24 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 {/* User Header Profile Card */}
                 <div className="p-3 mb-1 border-b border-rule">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-control bg-ink/10 text-ink font-semibold flex items-center justify-center text-xs shrink-0">
-                      {user?.name ? user.name.slice(0, 2).toUpperCase() : 'WT'}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsAvatarPickerOpen((v) => !v)}
+                      aria-expanded={isAvatarPickerOpen}
+                      aria-label="Change profile picture"
+                      title="Change profile picture"
+                      className="relative rounded-full cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <UserAvatar
+                        userId={user?.id}
+                        initials={userInitials}
+                        className="w-10 h-10 rounded-full"
+                        initialsClassName="font-semibold text-xs"
+                      />
+                      <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-sheet border border-rule flex items-center justify-center">
+                        <Pencil className="w-2.5 h-2.5 text-ink-soft" />
+                      </span>
+                    </button>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
                         <p className="text-[13px] font-semibold text-ink truncate">
@@ -594,6 +640,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                       </p>
                     </div>
                   </div>
+                  {isAvatarPickerOpen && (
+                    <div className="mt-3">
+                      <AvatarPicker userId={user?.id} initials={userInitials} onPicked={() => setIsAvatarPickerOpen(false)} />
+                    </div>
+                  )}
                 </div>
 
                 {/* Primary Menu Options */}

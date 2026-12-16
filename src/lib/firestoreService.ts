@@ -490,6 +490,26 @@ export const firestoreService = {
     ]);
   },
 
+  /** Profile picture style chosen by the user ('man' | 'woman' | 'initials'); '' when never set. */
+  async getUserAvatarStyle(userId: string): Promise<string> {
+    if (!firestoreDb || !userId) return '';
+    try {
+      const snap = await getDoc(doc(firestoreDb, 'users', userId));
+      return snap.exists() ? String((snap.data() as any)?.avatarStyle || '') : '';
+    } catch {
+      return '';
+    }
+  },
+
+  async saveUserAvatarStyle(userId: string, style: string): Promise<void> {
+    if (!firestoreDb || !userId) return;
+    await setDoc(
+      doc(firestoreDb, 'users', userId),
+      sanitizeForFirestore({ id: userId, avatarStyle: style, updatedAt: new Date().toISOString() }),
+      { merge: true }
+    );
+  },
+
   async getUserPin(userId: string, email?: string): Promise<string> {
     if (!firestoreDb || !userId) return '';
     try {
