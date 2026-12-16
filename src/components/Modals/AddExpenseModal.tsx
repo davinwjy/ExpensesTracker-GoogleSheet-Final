@@ -244,6 +244,7 @@ export const AddExpenseModal: React.FC = () => {
           userId: user?.id,
           previewDataUrl: compressed.previewDataUrl,
           ocrDataUrl: compressed.ocrDataUrl,
+          getOcrDataUrl: compressed.getOcrDataUrl,
         });
 
         if (requestGen !== scanGenerationRef.current) return;

@@ -859,10 +859,13 @@ export const api = {
     userId?: string;
     previewDataUrl?: string;
     ocrDataUrl?: string;
+    getOcrDataUrl?: () => string | undefined;
   }): Promise<{ result: ScannedReceiptResult }> {
-    const { userEmail, userId, previewDataUrl, ocrDataUrl, ...payload } = data;
-    const localDataUrl =
+    const { userEmail, userId, previewDataUrl, ocrDataUrl, getOcrDataUrl, ...payload } = data;
+    // Built only when we actually fall back to on-device OCR (it is slow on phones).
+    const getLocalDataUrl = () =>
       ocrDataUrl ||
+      getOcrDataUrl?.() ||
       previewDataUrl ||
       `data:${payload.mimeType || 'image/jpeg'};base64,${payload.imageBase64}`;
     const categories = cleanCategories(payload.categories);
@@ -916,7 +919,7 @@ export const api = {
 
     // 3. On-device OCR fallback.
     const local = await scanReceiptLocally({
-      imageDataUrl: localDataUrl,
+      imageDataUrl: getLocalDataUrl(),
       categories,
       todayDate: payload.todayDate,
     });

@@ -3,7 +3,16 @@ export interface CompressedReceiptImage {
   mimeType: string;
   previewDataUrl: string;
   ocrDataUrl?: string;
+  /**
+   * Builds the high-DPI, contrast-cleaned PNG for on-device OCR only when it is needed
+   * (AI unavailable). Building it eagerly cost seconds per scan on Android phones.
+   */
+  getOcrDataUrl?: () => string | undefined;
 }
+
+/** AI upload size: longest side 1024px, JPEG quality 0.78 (about 100-150 KB for receipts and screenshots). */
+export const AI_IMAGE_MAX_DIMENSION = 1024;
+export const AI_IMAGE_JPEG_QUALITY = 0.78;
 
 const IMAGE_EXT_TO_MIME: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -157,11 +166,16 @@ function applyOcrWatermarkCleanup(
   ctx.putImageData(imageData, 0, 0);
 }
 
-function drawSourceToOcrDataUrl(
+/**
+ * Snapshots the source at OCR resolution now (a cheap GPU draw, so video frames are captured
+ * before they change) and returns a function that does the slow pixel cleanup + PNG encode later.
+ */
+function prepareOcrDataUrl(
   source: CanvasImageSource,
   srcWidth: number,
   srcHeight: number
-): string | undefined {
+): () => string | undefined {
+  let snapshot: HTMLCanvasElement | null = null;
   try {
     // High-DPI width (1600-2200px, up to 4096px height) preserves small 10-12pt receipt fonts
     // on both tall screenshots and camera photos of screens/paper bills.
@@ -187,27 +201,44 @@ function drawSourceToOcrDataUrl(
     canvas.height = targetH;
 
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return undefined;
+    if (!ctx) return () => undefined;
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, targetW, targetH);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(source, 0, 0, targetW, targetH);
-
-    applyOcrWatermarkCleanup(ctx, targetW, targetH);
-    return canvas.toDataURL('image/png');
+    snapshot = canvas;
   } catch {
-    return undefined;
+    snapshot = null;
   }
+
+  let cached: string | undefined;
+  let built = false;
+  return () => {
+    if (built) return cached;
+    built = true;
+    try {
+      const canvas = snapshot;
+      const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+      if (!canvas || !ctx) return undefined;
+      applyOcrWatermarkCleanup(ctx, canvas.width, canvas.height);
+      cached = canvas.toDataURL('image/png');
+    } catch {
+      cached = undefined;
+    } finally {
+      snapshot = null; // release the large canvas
+    }
+    return cached;
+  };
 }
 
 export function drawSourceToJpeg(
   source: CanvasImageSource,
   srcWidth: number,
   srcHeight: number,
-  maxDimension: number = 1600,
-  quality: number = 0.90
+  maxDimension: number = AI_IMAGE_MAX_DIMENSION,
+  quality: number = AI_IMAGE_JPEG_QUALITY
 ): CompressedReceiptImage {
   const scale = Math.min(1, maxDimension / Math.max(srcWidth, srcHeight));
   const targetW = Math.max(1, Math.round(srcWidth * scale));
@@ -246,32 +277,33 @@ export function drawSourceToJpeg(
     throw new Error('Failed to encode compressed receipt image.');
   }
 
-  const ocrDataUrl = drawSourceToOcrDataUrl(source, srcWidth, srcHeight);
+  const getOcrDataUrl = prepareOcrDataUrl(source, srcWidth, srcHeight);
 
   return {
     base64,
     mimeType: 'image/jpeg',
     previewDataUrl,
-    ocrDataUrl,
+    getOcrDataUrl,
   };
 }
 
 export function compressVideoFrame(
   video: HTMLVideoElement,
-  maxDimension: number = 1600,
-  quality: number = 0.90
+  maxDimension: number = AI_IMAGE_MAX_DIMENSION,
+  quality: number = AI_IMAGE_JPEG_QUALITY
 ): CompressedReceiptImage {
   return drawSourceToJpeg(video, video.videoWidth, video.videoHeight, maxDimension, quality);
 }
 
 /**
- * Downscales receipt photos or payment screenshots to 1600px high-contrast grayscale JPEG (0.90)
- * for sharp zoom previews & Web AI, plus a high-DPI adaptive-gamma PNG buffer for on-device OCR.
+ * Downscales receipt photos or payment screenshots with <canvas> to a grayscale JPEG
+ * (longest side 1024px, quality 0.78) for the AI scan and preview. The high-DPI PNG for
+ * on-device OCR is prepared lazily via getOcrDataUrl().
  */
 export async function compressReceiptImage(
   file: Blob,
-  maxDimension: number = 1600,
-  quality: number = 0.90
+  maxDimension: number = AI_IMAGE_MAX_DIMENSION,
+  quality: number = AI_IMAGE_JPEG_QUALITY
 ): Promise<CompressedReceiptImage> {
   if (!isSupportedImageBlob(file)) {
     throw new Error('Please provide a valid image file (PNG, JPG, WebP, or HEIC).');

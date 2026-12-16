@@ -698,7 +698,8 @@ app.post('/api/ai/scan-receipt', authenticateAiSession, async (req: Authenticate
           },
           config: {
             temperature: 0,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            maxOutputTokens: 512,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
             responseMimeType: 'application/json',
             responseSchema: buildReceiptResponseSchema(effectiveCategories) as any,
           },

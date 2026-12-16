@@ -1,6 +1,6 @@
 import { Account, Transaction, Investment, CategoryBudget } from '../types';
 import { getLocalDateString } from './formatters';
-import { RECEIPT_PROMPT_TEMPLATE, RECEIPT_SCAN_MODELS, DEFAULT_EXPENSE_CATEGORIES } from './receiptPrompt';
+import { RECEIPT_PROMPT_TEMPLATE, RECEIPT_SCAN_MODELS, DEFAULT_EXPENSE_CATEGORIES, buildReceiptResponseSchema } from './receiptPrompt';
 
 export const APPS_SCRIPT_URL_STORAGE_KEY = 'wealthtrack_apps_script_url';
 
@@ -28,7 +28,10 @@ export const APPS_SCRIPT_TEMPLATE_CODE = `/**
  *      - Di editor Apps Script: Project Settings (ikon roda gigi) ->
  *        Script Properties -> Add script property
  *        Property: GEMINI_API_KEY   Value: <API key Anda>
- *      - (Opsional) Property GEMINI_MODEL untuk memakai model lain.
+ *      - Model default: gemini-3.5-flash-lite (cadangan gemini-3.1-flash-lite),
+ *        thinking "minimal", output JSON ketat (Structured Output).
+ *      - (Opsional) Property GEMINI_MODEL untuk memakai model lain,
+ *        misalnya gemini-3.8-flash (lebih teliti, tetapi lebih lambat).
  *      - Jalankan fungsi testGeminiKey() sekali dari editor untuk mengecek
  *        key dan memberi izin akses internet (UrlFetchApp).
  *    Tanpa key, aplikasi tetap bisa scan memakai OCR di perangkat (kurang akurat).
@@ -492,6 +495,8 @@ function removeDuplicateRows() {
 const RECEIPT_PROMPT_TEMPLATE = ${JSON.stringify(RECEIPT_PROMPT_TEMPLATE)};
 const RECEIPT_SCAN_MODELS = ${JSON.stringify(RECEIPT_SCAN_MODELS)};
 const DEFAULT_EXPENSE_CATEGORIES = ${JSON.stringify(DEFAULT_EXPENSE_CATEGORIES)};
+// Structured Output: Gemini hanya boleh menjawab JSON dengan field ini (enum kategori diisi per permintaan).
+const RECEIPT_SCHEMA_TEMPLATE = ${JSON.stringify(buildReceiptResponseSchema(['Other Expense']))};
 const MAX_RECEIPT_BASE64_LENGTH = 8000000; // kira-kira 6 MB gambar
 
 function isIsoDate(value) {
@@ -501,20 +506,9 @@ function isIsoDate(value) {
 }
 
 function receiptSchema(categories) {
-  return {
-    type: 'OBJECT',
-    properties: {
-      isReceiptOrPayment: { type: 'BOOLEAN' },
-      amount: { type: 'NUMBER', description: 'Final amount paid, whole rupiah.' },
-      date: { type: 'STRING', description: 'YYYY-MM-DD' },
-      notes: { type: 'STRING' },
-      category: { type: 'STRING', enum: categories },
-      confidence: { type: 'STRING', enum: ['high', 'medium', 'low'] },
-      rejectionReason: { type: 'STRING' }
-    },
-    propertyOrdering: ['isReceiptOrPayment', 'amount', 'date', 'notes', 'category', 'confidence', 'rejectionReason'],
-    required: ['isReceiptOrPayment', 'amount', 'date', 'notes', 'category', 'confidence']
-  };
+  const schema = JSON.parse(JSON.stringify(RECEIPT_SCHEMA_TEMPLATE));
+  schema.properties.category.enum = categories;
+  return schema;
 }
 
 function callGemini(apiKey, model, body) {
@@ -588,14 +582,21 @@ function scanReceiptWithGemini(params) {
       ] }],
       generationConfig: {
         temperature: 0,
+        maxOutputTokens: 512,
         responseMimeType: 'application/json',
         responseSchema: receiptSchema(categories),
-        thinkingConfig: { thinkingLevel: 'low' }
+        // Gemini 3.x: "minimal" = thinking praktis mati, latensi terendah.
+        thinkingConfig: { thinkingLevel: 'minimal' }
       }
     };
 
     let res = callGeminiWithRetry(apiKey, models[m], body);
-    // Model tanpa dukungan thinkingLevel: ulangi tanpa pengaturan itu.
+    // Model lama (2.5) memakai thinkingBudget: 0 untuk mematikan thinking.
+    if (res.code === 400 && JSON.stringify(res.json || '').toLowerCase().indexOf('thinking') >= 0) {
+      body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      res = callGeminiWithRetry(apiKey, models[m], body);
+    }
+    // Model yang tidak menerima keduanya: kirim tanpa thinkingConfig.
     if (res.code === 400 && JSON.stringify(res.json || '').toLowerCase().indexOf('thinking') >= 0) {
       delete body.generationConfig.thinkingConfig;
       res = callGeminiWithRetry(apiKey, models[m], body);

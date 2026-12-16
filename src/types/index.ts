@@ -214,4 +214,8 @@ export interface ScannedReceiptResult {
   source?: 'ai' | 'ocr';
   /** Why the AI scan was skipped and on-device OCR was used instead. */
   aiUnavailableReason?: string;
+  /** AI scan details (informational; amount is already the total paid). */
+  documentType?: 'retail_receipt' | 'bank_transfer' | 'qris_payment' | 'ewallet_payment' | 'bill_payment' | 'other';
+  baseAmount?: number;
+  adminFee?: number;
 }
