@@ -17,6 +17,7 @@ import { AuthModal } from './components/AuthModal';
 import { GlobalNotificationPopup } from './components/GlobalNotificationPopup';
 import { OfflineSyncBanner } from './components/OfflineSyncBanner';
 import { PullToRefresh } from './components/PullToRefresh';
+import { useLaunchActions } from './hooks/useLaunchActions';
 import { AddExpenseModal } from './components/Modals/AddExpenseModal';
 import { TransferModal } from './components/Modals/TransferModal';
 import { AccountModal } from './components/Modals/AccountModal';
@@ -87,6 +88,9 @@ const MainAppContent: React.FC = () => {
     isMobileMenuOpen,
     setIsMobileMenuOpen,
   } = useFinance();
+
+  // Home-screen shortcuts and images shared to the app open the Add Expense modal once unlocked.
+  useLaunchActions(isAuthenticated && !authLoading && !isPinChecking && hasPin && !isPinLocked && !isChangePinOpen);
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     try {

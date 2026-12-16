@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">WealthTrack Pro</string>
+    <string name="title_activity_main">WealthTrack Pro</string>
+    <string name="package_name">com.wealthtrack.app</string>
+    <string name="custom_url_scheme">com.wealthtrack.app</string>
+    <string name="shortcut_scan_short">Scan struk</string>
+    <string name="shortcut_scan_long">Scan struk / bukti transfer</string>
+    <string name="shortcut_add_short">Tambah</string>
+    <string name="shortcut_add_long">Tambah pengeluaran</string>
+</resources>

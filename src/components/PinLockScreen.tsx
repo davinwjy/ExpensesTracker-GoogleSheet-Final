@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Lock,
@@ -10,8 +10,14 @@ import {
   CheckCircle2,
   Loader2,
   ArrowLeft,
+  Fingerprint,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import {
+  authenticateBiometric,
+  isBiometricAvailable,
+  isBiometricUnlockEnabled,
+} from '../lib/nativeBridge';
 
 export const PinLockScreen: React.FC = () => {
   const {
@@ -20,6 +26,7 @@ export const PinLockScreen: React.FC = () => {
     isPinLocked,
     isChangePinOpen,
     verifyPin,
+    unlockWithBiometric,
     savePin,
     closeChangePin,
     forgotPinRelogin,
@@ -42,6 +49,9 @@ export const PinLockScreen: React.FC = () => {
   const [shakeKey, setShakeKey] = useState<number>(0);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
+  const [canUseBiometric, setCanUseBiometric] = useState<boolean>(false);
+  const biometricPromptedRef = useRef(false);
+  const isLockVisible = isPinLocked && hasPin && !isChangePinOpen;
 
   useEffect(() => {
     setDigits('');
@@ -138,6 +148,41 @@ export const PinLockScreen: React.FC = () => {
     },
     [isSaving, isSuccess, errorMsg, handleCompleteFourDigits]
   );
+
+  const promptBiometric = useCallback(async () => {
+    if (isSaving || isSuccess) return;
+    const ok = await authenticateBiometric();
+    if (ok && unlockWithBiometric()) {
+      setErrorMsg('');
+      setIsSuccess(true);
+    }
+  }, [isSaving, isSuccess, unlockWithBiometric]);
+
+  // Fingerprint unlock (Android app only, when turned on in the profile menu):
+  // ask once automatically each time the lock screen appears; the button retries.
+  useEffect(() => {
+    if (!isLockVisible) {
+      biometricPromptedRef.current = false;
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      if (!isBiometricUnlockEnabled(user?.id)) {
+        setCanUseBiometric(false);
+        return;
+      }
+      const available = await isBiometricAvailable();
+      if (cancelled) return;
+      setCanUseBiometric(available);
+      if (available && !biometricPromptedRef.current) {
+        biometricPromptedRef.current = true;
+        void promptBiometric();
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isLockVisible, user?.id, promptBiometric]);
 
   const handleBackspace = useCallback(() => {
     if (isSaving || isSuccess) return;
@@ -327,6 +372,18 @@ export const PinLockScreen: React.FC = () => {
             </button>
           ))}
 
+          {step === 'unlock' && canUseBiometric && digits.length === 0 ? (
+          <button
+            type="button"
+            disabled={isSaving || isSuccess}
+            onClick={() => void promptBiometric()}
+            title="Buka dengan sidik jari"
+            aria-label="Buka dengan sidik jari"
+            className="pin-key-action-btn h-14 sm:h-11 rounded-full border flex items-center justify-center text-accent transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
+          >
+            <Fingerprint className="w-6 h-6 sm:w-4 sm:h-4" />
+          </button>
+          ) : (
           <button
             type="button"
             disabled={isSaving || digits.length === 0}
@@ -336,6 +393,7 @@ export const PinLockScreen: React.FC = () => {
           >
             <RotateCcw className="w-4.5 h-4.5 sm:w-3.5 sm:h-3.5" />
           </button>
+          )}
 
           <button
             type="button"

@@ -171,39 +171,36 @@ export const InvestmentsView: React.FC = () => {
     }
   };
 
-  return (
-    <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-12 min-w-0">
-      {/* HEADER & CTAs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="sr-only">
-              Investment Portfolio
-            </h2>
-            <span className="text-[13px] text-ink-soft">
-              {investments.length} assets
-            </span>
-          </div>
-          <p className="sr-only">
-            Stocks, mutual funds, crypto, and cash equivalents
-          </p>
-        </div>
+  const BADGE_HEX: Record<string, string> = { emerald: '#4a8f6b', blue: '#4f7cac', purple: '#7d6ba8', amber: '#b7791f', teal: '#3e9099', rose: '#b5607a', indigo: '#5b6fa8' };
+  const colorForType = (id: string) => {
+    const ht = holdingTypes.find((h) => h.id === id);
+    return BADGE_HEX[ht?.badgeColor || ''] || ht?.badgeColor || '#4f7cac';
+  };
+  const blur = isPrivacyMode ? 'privacy-blur' : '';
+  const pnlTone = totalPnlIdr >= 0 ? 'text-income' : 'text-expense';
 
-        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
+  return (
+    <div className="space-y-4 animate-in fade-in pb-12 min-w-0">
+      <h2 className="sr-only">Investment Portfolio</h2>
+      <p className="sr-only">Stocks, mutual funds, crypto, and cash equivalents</p>
+
+      {/* HEADER & CTAs */}
+      <div className="space-y-2.5 min-w-0">
+        <span className="block text-[13px] text-ink-soft">{investments.length} assets</span>
+        <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 min-w-0">
           <button
             onClick={() => setIsHoldingTypesModalOpen(true)}
-            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-sheet hover:bg-ink/[0.06] text-ink text-xs font-medium border border-rule transition-colors cursor-pointer whitespace-nowrap"
+            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-sheet text-ink hover:bg-ink/[0.06] text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Layers className="w-3.5 h-3.5 text-ink shrink-0" />
-            <span className="truncate">Add Asset Types</span>
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Asset Types</span>
           </button>
-
           <button
             onClick={() => {
               setTransferInitialMode('bank_to_investment');
               setIsTransferOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-accent hover:opacity-90 text-on-accent font-medium text-xs transition-colors cursor-pointer whitespace-nowrap"
+            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-ink text-paper hover:opacity-90 text-[13px] font-bold transition-opacity cursor-pointer whitespace-nowrap"
           >
             <TrendingUp className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Fund Investment</span>
@@ -211,198 +208,164 @@ export const InvestmentsView: React.FC = () => {
         </div>
       </div>
 
-      {/* PORTFOLIO TOTAL SUMMARY STRIP */}
-      <div className="p-4 sm:p-5 rounded-panel bg-sheet min-w-0">
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-y-2 md:gap-y-0">
-          {/* Total Market Value */}
-          <div className="col-span-2 md:col-span-1 pb-2 md:pb-0 md:pr-4 border-b md:border-b-0 md:border-r border-accent/30 flex items-center justify-between md:block gap-2 min-w-0">
-            <div className="min-w-0">
-              <span className="text-xs font-medium text-ink block truncate">
-                Total Market Value
-              </span>
-              <span className={`text-xs text-ink-soft tabular-nums block truncate md:hidden ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                ≈ {formatMasked(totalValueUsd, 'USD', isPrivacyMode)}
-              </span>
-            </div>
-            <p className={`text-base sm:text-lg font-semibold text-ink tabular-nums md:mt-0.5 shrink-0 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+      {/* HERO: TOTAL MARKET VALUE */}
+      <section className="rounded-panel bg-hero text-on-hero p-5 sm:p-6 flex flex-col gap-4 min-w-0">
+        <div className="flex items-start justify-between gap-3 min-w-0">
+          <div className="min-w-0">
+            <span className="text-[13px] font-semibold opacity-90">Total Market Value</span>
+            <p className={`mt-1.5 text-[30px] sm:text-4xl font-medium tabular-nums leading-none break-words ${blur}`}>
               {formatMasked(totalValueIdr, 'IDR', isPrivacyMode)}
             </p>
-            <span className={`hidden md:block text-xs text-ink-soft tabular-nums mt-0.5 truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <span className={`block mt-2 text-xs opacity-75 tabular-nums ${blur}`}>
               ≈ {formatMasked(totalValueUsd, 'USD', isPrivacyMode)}
             </span>
           </div>
-
-          {/* Cost Basis */}
-          <div className="pr-3 md:px-4 border-r border-rule min-w-0">
-            <span className="text-xs font-medium text-ink-soft block truncate">
-              Cost Basis
-            </span>
-            <p className={`text-sm sm:text-base font-semibold text-ink tabular-nums mt-0.5 truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+          <span className="shrink-0 px-2.5 h-7 rounded-full bg-white/20 text-xs font-semibold tabular-nums flex items-center">
+            {totalPnlPercent >= 0 ? '+' : ''}
+            {totalPnlPercent.toFixed(2)}%
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 min-w-0">
+          <div className="rounded-[16px] bg-white/15 px-3 py-2.5 min-w-0">
+            <span className="block text-xs opacity-85">Cost Basis</span>
+            <span className={`block mt-1 text-[15px] font-semibold tabular-nums truncate ${blur}`}>
               {formatMasked(totalInvestedIdr, 'IDR', isPrivacyMode)}
-            </p>
-            <span className="hidden md:block text-xs text-ink-soft mt-0.5 truncate">
-              Deployed capital
             </span>
           </div>
-
-          {/* Unrealized Return (PnL) */}
-          <div className="pl-3 md:pl-4 min-w-0">
-            <div className="flex items-center justify-between gap-1.5 text-xs">
-              <span className="font-medium text-ink-soft truncate">
-                Unrealized PnL
-              </span>
-              <span
-                className={`md:hidden font-semibold tabular-nums shrink-0 ${
-                  totalPnlIdr >= 0 ? 'text-income ' : 'text-expense '
-                }`}
-              >
-                {totalPnlPercent >= 0 ? '+' : ''}
-                {totalPnlPercent.toFixed(1)}%
-              </span>
-            </div>
-            <p
-              className={`text-sm sm:text-base font-semibold tabular-nums mt-0.5 truncate ${
-                totalPnlIdr >= 0 ? 'text-income ' : 'text-expense '
-              } ${isPrivacyMode ? 'privacy-blur' : ''}`}
-            >
+          <div className="rounded-[16px] bg-white/15 px-3 py-2.5 min-w-0">
+            <span className="block text-xs opacity-85">Unrealized PnL</span>
+            <span className={`block mt-1 text-[15px] font-semibold tabular-nums truncate ${blur}`}>
               {totalPnlIdr >= 0 ? '+' : ''}
               {formatMasked(totalPnlIdr, 'IDR', isPrivacyMode)}
-            </p>
-            <span
-              className={`hidden md:block text-xs font-medium tabular-nums mt-0.5 truncate ${
-                totalPnlIdr >= 0 ? 'text-income ' : 'text-expense '
-              }`}
-            >
-              {totalPnlPercent >= 0 ? '+' : ''}
-              {totalPnlPercent.toFixed(2)}% ROI
             </span>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* COMPACT ASSET CLASS BREAKDOWN (SINGLE HAIRLINE-DIVIDED GRID) */}
+      {/* ALLOCATION BY CLASS */}
       {holdingTypes.length > 0 && (
-        <div className="rounded-panel bg-sheet p-4 sm:p-5 overflow-hidden min-w-0">
-          <div className="flex items-center justify-between gap-2 px-3.5 py-1.5 sm:px-4 border-b border-rule">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-xs font-semibold text-ink truncate">
-                Holdings by Class
-              </span>
-              <span className="text-xs text-ink-soft shrink-0">
-                · {investments.length}
-              </span>
-            </div>
+        <section className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[15px] font-semibold text-ink">Allocation</h3>
             {activeCategoryFilter !== 'all' ? (
               <button
                 onClick={() => setActiveCategoryFilter('all')}
-                className="text-xs font-medium text-ink hover:underline cursor-pointer shrink-0"
+                className="text-xs font-medium text-accent hover:underline cursor-pointer"
               >
                 Show all
               </button>
             ) : (
-              <span className="text-xs text-ink-soft shrink-0">
-                Tap to filter
-              </span>
+              <span className="text-xs text-ink-soft">Tap a class to filter</span>
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-px bg-ink/[0.04]">
+          {/* Stacked allocation bar */}
+          <div className="flex h-2 rounded-full overflow-hidden bg-ink/10">
+            {holdingTypes.map((ht) => {
+              const value = categoryAllocations[ht.id]?.idrValue || 0;
+              const pct = totalValueIdr > 0 ? (value / totalValueIdr) * 100 : 0;
+              if (pct <= 0) return null;
+              return (
+                <div
+                  key={ht.id}
+                  style={{ width: `${pct}%`, backgroundColor: colorForType(ht.id) }}
+                  className={`h-full transition-opacity ${
+                    activeCategoryFilter !== 'all' && activeCategoryFilter !== ht.id ? 'opacity-30' : ''
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 min-w-0">
             {holdingTypes.map((ht, idx) => {
               const alloc = categoryAllocations[ht.id];
               const isUsd = ht.defaultCurrency === 'USD';
               const isActive = activeCategoryFilter === ht.id;
-              const isLastOddMobile =
-                holdingTypes.length % 2 === 1 && idx === holdingTypes.length - 1;
-              const BADGE_HEX: Record<string, string> = { emerald: '#4a8f6b', blue: '#4f7cac', purple: '#7d6ba8', amber: '#b7791f', teal: '#3e9099', rose: '#b5607a', indigo: '#5b6fa8' };
-              const badgeColor = BADGE_HEX[ht.badgeColor || ''] || ht.badgeColor || '#4f7cac';
+              const color = colorForType(ht.id);
+              const count = alloc?.count || 0;
+              const pct = totalValueIdr > 0 ? ((alloc?.idrValue || 0) / totalValueIdr) * 100 : 0;
+              const isLastOdd = holdingTypes.length % 2 === 1 && idx === holdingTypes.length - 1;
 
               return (
                 <button
                   key={ht.id}
                   type="button"
                   onClick={() => setActiveCategoryFilter(isActive ? 'all' : ht.id)}
-                  className={`px-3 py-2 text-left transition-colors cursor-pointer min-w-0 ${
-                    isLastOddMobile ? 'col-span-2 sm:col-span-1' : ''
+                  className={`p-3 rounded-[14px] text-left transition-colors cursor-pointer min-w-0 border ${
+                    isLastOdd ? 'col-span-2 sm:col-span-1' : ''
                   } ${
-                    isActive
-                      ? 'bg-accent/90 '
-                      : 'bg-sheet hover:bg-ink/[0.06] '
-                  }`}
+                    isActive ? 'border-accent bg-accent/10' : 'border-transparent bg-ink/[0.03] hover:bg-ink/[0.06]'
+                  } ${count === 0 && !isActive ? 'opacity-60' : ''}`}
                 >
-                  <div className="flex items-center justify-between gap-1.5 text-xs mb-0.5">
+                  <span className="flex items-center justify-between gap-2">
                     <span
-                      className="font-semibold flex items-center gap-1 truncate"
-                      style={{ color: badgeColor }}
+                      className="w-7 h-7 rounded-[9px] flex items-center justify-center shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5"
+                      style={{ backgroundColor: `${color}22`, color }}
                     >
                       {getClassIcon(ht.id)}
-                      <span className="truncate">{ht.label}</span>
                     </span>
-                    <span className="text-ink-soft shrink-0 tabular-nums">
-                      {alloc?.count || 0}
-                    </span>
-                  </div>
-
-                  <div className="flex items-baseline justify-between gap-1.5 min-w-0">
-                    <span className={`text-xs font-semibold text-ink tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                      {isUsd
-                        ? formatMasked(alloc?.usdValue || 0, 'USD', isPrivacyMode)
-                        : formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode)}
-                    </span>
-                    {isUsd && (
-                      <span className={`text-xs tabular-nums text-ink-soft truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                        {formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode)}
-                      </span>
-                    )}
-                  </div>
+                    <span className="text-[11px] font-semibold text-ink-soft tabular-nums">{pct.toFixed(0)}%</span>
+                  </span>
+                  <span className="block mt-2 text-xs font-medium text-ink-soft truncate">{ht.label}</span>
+                  <span className={`block text-sm font-semibold text-ink tabular-nums truncate ${blur}`}>
+                    {isUsd
+                      ? formatMasked(alloc?.usdValue || 0, 'USD', isPrivacyMode)
+                      : formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode)}
+                  </span>
+                  <span className="block text-[11px] text-ink-soft tabular-nums truncate">
+                    {count} {count === 1 ? 'asset' : 'assets'}
+                    {isUsd && <span className={blur}> · {formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode)}</span>}
+                  </span>
                 </button>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
       {/* SPLIT MASTER-DETAIL WORKSPACE */}
-      <div className="flex flex-col lg:flex-row gap-3 items-start min-w-0">
-        {/* MASTER LIST / TABLE WITH INTEGRATED FILTER STRIP */}
-        <div className="rounded-panel bg-sheet p-4 sm:p-5 flex-1 w-full min-w-0 overflow-hidden">
-          {/* Integrated Scrollable Category Tabs */}
-          <div className="flex items-center gap-1 px-3 py-2 border-b border-rule overflow-x-auto no-scrollbar">
+      <div className="flex flex-col lg:flex-row gap-4 items-start min-w-0">
+        {/* MASTER LIST / TABLE */}
+        <section className="rounded-panel bg-sheet p-4 sm:p-5 flex-1 w-full min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h3 className="text-[15px] font-semibold text-ink">Holdings</h3>
+            <span className="text-xs text-ink-soft tabular-nums">
+              {filteredInvestments.length} / {investments.length}
+            </span>
+          </div>
+
+          {/* Category chips */}
+          <div className="flex items-center gap-1.5 pb-3 border-b border-rule overflow-x-auto no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {categoryTabs.map((tab) => {
               const isActive = activeCategoryFilter === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveCategoryFilter(tab.id)}
-                  className={`relative px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                  className={`px-3 h-8 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                     isActive
-                      ? 'text-ink font-semibold'
-                      : 'text-ink-soft hover:text-ink hover:bg-ink/[0.06] '
+                      ? 'bg-ink text-paper font-semibold'
+                      : 'bg-ink/[0.04] text-ink-soft hover:text-ink font-medium'
                   }`}
                 >
-                  {isActive && (
-                    <motion.div
-                      layoutId="investment-category-filter-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-xl bg-accent/10 pointer-events-none"
-                    />
-                  )}
-                  <span className="relative z-10">{tab.label}</span>
+                  {tab.label}
                 </button>
               );
             })}
           </div>
 
           {filteredInvestments.length === 0 ? (
-            <div className="p-7 text-center ">
-              <TrendingUp className="w-6 h-6 text-ink-soft mx-auto mb-1.5" />
-              <p className="text-xs font-semibold text-ink">No assets in this category</p>
-              <p className="text-xs text-ink-soft mt-0.5">
+            <div className="py-10 text-center">
+              <TrendingUp className="w-7 h-7 text-ink-soft mx-auto mb-2" />
+              <p className="text-sm font-semibold text-ink">No assets in this category</p>
+              <p className="text-xs text-ink-soft mt-1">
                 Use "Fund Investment" to initialize and fund an investment position.
               </p>
             </div>
           ) : (
             <>
-              {/* MOBILE COMPACT POSITION LIST (< 768px) */}
+              {/* MOBILE POSITION LIST (< 768px) */}
               <div className="md:hidden divide-y divide-rule">
                 {filteredInvestments.map((inv) => {
                   const isUsd = inv.currency === 'USD';
@@ -416,79 +379,49 @@ export const InvestmentsView: React.FC = () => {
                   const pnlPercent = cost > 0 ? (pnl / cost) * 100 : 0;
                   const idrEquivalent = isUsd ? current * effectiveRate : current;
                   const isSelected = selectedAsset?.id === inv.id;
+                  const color = colorForType(inv.category);
 
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={inv.id}
                       onClick={() => setSelectedAsset(isSelected ? null : inv)}
-                      className={`px-3.5 py-2.5 transition-colors cursor-pointer space-y-1 ${
-                        isSelected
-                          ? 'bg-ink/[0.04] '
-                          : 'hover:bg-ink/[0.06] '
+                      className={`w-full text-left flex items-center gap-3 py-3 px-2 -mx-2 rounded-[14px] transition-colors cursor-pointer min-w-0 ${
+                        isSelected ? 'bg-ink/[0.05]' : 'hover:bg-ink/[0.04]'
                       }`}
                     >
-                      {/* Line 1: Name + Currency & Market Value */}
-                      <div className="flex items-start justify-between gap-2.5 min-w-0">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[13px] font-semibold text-ink truncate">
-                              {inv.name}
-                            </span>
-                            <span className="text-xs text-ink-soft shrink-0">
-                              · {inv.currency}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-xs text-ink-soft truncate">
-                            <span className="truncate">{inv.category}</span>
-                            {inv.platform && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="truncate">{inv.platform}</span>
-                              </>
-                            )}
-                            {inv.units !== undefined && inv.units !== null && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="tabular-nums shrink-0">{inv.units} u</span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className={`text-right shrink-0 tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                          <div className="text-[13px] font-semibold text-ink">
-                            {formatMasked(current, inv.currency, isPrivacyMode)}
-                          </div>
-                          {isUsd && (
-                            <div className="text-xs text-ink-soft">
-                              ≈ {formatMasked(idrEquivalent, 'IDR', isPrivacyMode)}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Line 2: Cost & Return */}
-                      <div className="flex items-center justify-between gap-2 text-xs ">
-                        <div className="min-w-0 truncate text-ink-soft">
-                          <span>Cost </span>
-                          <span className={`font-medium text-ink tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                            {formatMasked(cost, inv.currency, isPrivacyMode)}
+                      <span
+                        className="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0 [&>svg]:w-4 [&>svg]:h-4"
+                        style={{ backgroundColor: `${color}22`, color }}
+                      >
+                        {getClassIcon(inv.category)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-sm font-semibold text-ink truncate">{inv.name}</span>
+                          <span className="text-[10px] font-semibold text-ink-soft px-1.5 h-4 rounded bg-ink/[0.06] flex items-center shrink-0">
+                            {inv.currency}
                           </span>
-                        </div>
-
-                        <span
-                          className={`font-semibold tabular-nums shrink-0 ${
-                            pnl >= 0
-                              ? 'text-income '
-                              : 'text-expense '
-                          } ${isPrivacyMode ? 'privacy-blur' : ''}`}
-                        >
-                          {pnl >= 0 ? '+' : ''}
-                          {formatMasked(pnl, inv.currency, isPrivacyMode)} ({pnlPercent >= 0 ? '+' : ''}
-                          {pnlPercent.toFixed(1)}%)
                         </span>
-                      </div>
-                    </div>
+                        <span className="block text-xs text-ink-soft truncate">
+                          {[inv.platform, inv.units !== undefined && inv.units !== null ? `${inv.units} u` : '']
+                            .filter(Boolean)
+                            .join(' · ') || inv.category}
+                        </span>
+                      </span>
+                      <span className={`text-right shrink-0 tabular-nums ${blur}`}>
+                        <span className="block text-sm font-semibold text-ink">
+                          {formatMasked(current, inv.currency, isPrivacyMode)}
+                        </span>
+                        <span className={`block text-xs font-medium ${pnl >= 0 ? 'text-income' : 'text-expense'}`}>
+                          {pnlPercent >= 0 ? '+' : ''}
+                          {pnlPercent.toFixed(1)}%
+                          {isUsd && (
+                            <span className="text-ink-soft font-normal"> · ≈ {formatMasked(idrEquivalent, 'IDR', isPrivacyMode)}</span>
+                          )}
+                        </span>
+                      </span>
+                    </button>
                   );
                 })}
               </div>
@@ -497,15 +430,15 @@ export const InvestmentsView: React.FC = () => {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-rule bg-ink/[0.04] text-xs text-ink-soft select-none">
-                      <th className="py-2 px-3 font-semibold">Asset / Ticker</th>
-                      <th className="py-2 px-3 font-semibold">Class</th>
-                      <th className="py-2 px-3 font-semibold">Broker</th>
-                      <th className="py-2 px-3 font-semibold text-right">Units</th>
-                      <th className="py-2 px-3 font-semibold text-right">Cost Basis</th>
-                      <th className="py-2 px-3 font-semibold text-right">Market Value</th>
-                      <th className="py-2 px-3 font-semibold text-right">Unrealized PnL</th>
-                      <th className="py-2 px-3 font-semibold text-center"></th>
+                    <tr className="border-b border-rule text-xs text-ink-soft select-none">
+                      <th className="py-3 px-3 font-semibold">Asset / Ticker</th>
+                      <th className="py-3 px-3 font-semibold">Class</th>
+                      <th className="py-3 px-3 font-semibold">Broker</th>
+                      <th className="py-3 px-3 font-semibold text-right">Units</th>
+                      <th className="py-3 px-3 font-semibold text-right">Cost Basis</th>
+                      <th className="py-3 px-3 font-semibold text-right">Market Value</th>
+                      <th className="py-3 px-3 font-semibold text-right">Unrealized PnL</th>
+                      <th className="py-3 px-3 font-semibold text-center"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-rule">
@@ -532,7 +465,7 @@ export const InvestmentsView: React.FC = () => {
                               : 'hover:bg-ink/[0.06] '
                           }`}
                         >
-                          <td className="py-2 px-3">
+                          <td className="py-3 px-3">
                             <div className="flex items-center gap-1.5">
                               <span className="font-semibold text-ink group-hover:text-ink transition-colors">
                                 {inv.name}
@@ -543,25 +476,25 @@ export const InvestmentsView: React.FC = () => {
                             </div>
                           </td>
 
-                          <td className="py-2 px-3 text-xs text-ink-soft">
+                          <td className="py-3 px-3 text-xs text-ink-soft">
                             {inv.category}
                           </td>
 
-                          <td className="py-2 px-3 text-xs text-ink-soft">
+                          <td className="py-3 px-3 text-xs text-ink-soft">
                             {inv.platform || '—'}
                           </td>
 
-                          <td className="py-2 px-3 text-right tabular-nums text-ink">
+                          <td className="py-3 px-3 text-right tabular-nums text-ink">
                             {inv.units !== undefined && inv.units !== null ? inv.units : '—'}
                           </td>
 
-                          <td className="py-2 px-3 text-right tabular-nums text-ink-soft">
+                          <td className="py-3 px-3 text-right tabular-nums text-ink-soft">
                             <span className={isPrivacyMode ? 'privacy-blur' : ''}>
                               {formatMasked(cost, inv.currency, isPrivacyMode)}
                             </span>
                           </td>
 
-                          <td className="py-2 px-3 text-right tabular-nums font-semibold text-ink">
+                          <td className="py-3 px-3 text-right tabular-nums font-semibold text-ink">
                             <div className={isPrivacyMode ? 'privacy-blur' : ''}>
                               <div>{formatMasked(current, inv.currency, isPrivacyMode)}</div>
                               {isUsd && (
@@ -572,7 +505,7 @@ export const InvestmentsView: React.FC = () => {
                             </div>
                           </td>
 
-                          <td className="py-2 px-3 text-right tabular-nums">
+                          <td className="py-3 px-3 text-right tabular-nums">
                             <div className={isPrivacyMode ? 'privacy-blur' : ''}>
                               <span
                                 className={`font-semibold ${
@@ -597,7 +530,7 @@ export const InvestmentsView: React.FC = () => {
                             </div>
                           </td>
 
-                          <td className="py-2 px-3 text-center">
+                          <td className="py-3 px-3 text-center">
                             <ChevronRight className="w-3.5 h-3.5 text-ink-soft group-hover:text-ink inline transition-colors" />
                           </td>
                         </tr>
@@ -608,7 +541,7 @@ export const InvestmentsView: React.FC = () => {
               </div>
             </>
           )}
-        </div>
+        </section>
 
         {/* COMPACT DETAIL INSPECTION DRAWER */}
         <AnimatePresence mode="wait">
@@ -619,7 +552,7 @@ export const InvestmentsView: React.FC = () => {
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 10, scale: 0.985 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="rounded-panel bg-sheet p-4 sm:p-5 w-full lg:w-80 space-y-3 shrink-0"
+              className="rounded-panel bg-sheet p-4 sm:p-5 w-full lg:w-80 space-y-3.5 shrink-0 lg:sticky lg:top-24"
             >
               {/* Drawer Header */}
               <div className="flex items-start justify-between gap-2 pb-2 border-b border-rule">
@@ -627,7 +560,7 @@ export const InvestmentsView: React.FC = () => {
                   <span className="text-xs font-medium text-ink-soft">
                     Position Details
                   </span>
-                  <h3 className="font-serif text-xl font-bold text-ink truncate">
+                  <h3 className="text-lg font-semibold text-ink truncate">
                     {selectedAsset.name}
                   </h3>
                   <div className="flex items-center gap-1.5 text-xs text-ink-soft">
@@ -643,7 +576,7 @@ export const InvestmentsView: React.FC = () => {
 
                 <button
                   onClick={() => setSelectedAsset(null)}
-                  className="p-1 text-ink-soft hover:text-ink rounded-control hover:bg-ink/[0.06] cursor-pointer shrink-0"
+                  className="w-8 h-8 flex items-center justify-center text-ink-soft hover:text-ink rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] cursor-pointer shrink-0"
                   title="Close drawer"
                 >
                   <X className="w-4 h-4" />
@@ -652,7 +585,7 @@ export const InvestmentsView: React.FC = () => {
 
               {/* Financial Telemetry */}
               <div className="space-y-1.5 text-xs">
-                <div className="flex items-center justify-between px-2.5 py-2 rounded-[16px] bg-ink/[0.04]">
+                <div className="flex items-center justify-between px-3 py-2.5 rounded-[14px] bg-ink/[0.04]">
                   <span className="text-xs font-medium text-ink-soft">Current Value</span>
                   <div className="text-right ">
                     <span className="font-semibold text-ink tabular-nums">
@@ -671,14 +604,14 @@ export const InvestmentsView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between px-2.5 py-2 rounded-[16px] bg-ink/[0.04]">
+                <div className="flex items-center justify-between px-3 py-2.5 rounded-[14px] bg-ink/[0.04]">
                   <span className="text-xs font-medium text-ink-soft">Cost Basis</span>
                   <span className="font-semibold text-ink tabular-nums">
                     {formatMasked(selectedAsset.amountInvested || 0, selectedAsset.currency, isPrivacyMode)}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between px-2.5 py-2 rounded-[16px] bg-ink/[0.04]">
+                <div className="flex items-center justify-between px-3 py-2.5 rounded-[14px] bg-ink/[0.04]">
                   <span className="text-xs font-medium text-ink-soft">Unrealized Return</span>
                   {(() => {
                     const cost = selectedAsset.amountInvested || 0;
@@ -709,7 +642,7 @@ export const InvestmentsView: React.FC = () => {
                 </div>
 
                 {selectedAsset.units !== undefined && selectedAsset.units !== null && (
-                  <div className="flex items-center justify-between px-2.5 py-2 rounded-[16px] bg-ink/[0.04]">
+                  <div className="flex items-center justify-between px-3 py-2.5 rounded-[14px] bg-ink/[0.04]">
                     <span className="text-xs font-medium text-ink-soft">Units / Lots</span>
                     <span className="font-semibold text-ink tabular-nums">
                       {selectedAsset.units}
@@ -732,7 +665,7 @@ export const InvestmentsView: React.FC = () => {
                     setTransferInitialMode('bank_to_investment');
                     setIsTransferOpen(true);
                   }}
-                  className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-center gap-1.5 h-10 px-3 rounded-full bg-ink hover:opacity-90 text-paper text-[13px] font-semibold transition-opacity cursor-pointer"
                 >
                   <TrendingUp className="w-3.5 h-3.5" />
                   <span>Fund from Bank Account</span>
@@ -744,7 +677,7 @@ export const InvestmentsView: React.FC = () => {
                       setEditingInvestment(selectedAsset);
                       setIsAddInvestmentOpen(true);
                     }}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/10 text-ink text-xs font-medium border border-rule transition-colors cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-medium transition-colors cursor-pointer"
                   >
                     <Edit2 className="w-3 h-3 text-ink-soft" />
                     <span>Edit Asset</span>
@@ -753,7 +686,7 @@ export const InvestmentsView: React.FC = () => {
                   <button
                     onClick={() => openDeleteConfirm(selectedAsset)}
                     disabled={isDeleting}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full bg-ink/[0.04] hover:bg-expense/10 text-expense text-xs font-medium border border-rule transition-colors cursor-pointer disabled:opacity-50"
+                    className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-full bg-expense/10 hover:bg-expense/15 text-expense text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="w-3 h-3" />
                     <span>{deletingId === selectedAsset.id ? 'Cancel' : 'Delete'}</span>
@@ -791,7 +724,7 @@ export const InvestmentsView: React.FC = () => {
                             value={refundAccountId}
                             disabled={isDeleting}
                             onChange={(e) => setRefundAccountId(e.target.value)}
-                            className="w-full h-8.5 bg-sheet border border-rule focus:border-rule rounded-control px-2 text-xs font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
+                            className="w-full h-10 bg-sheet border border-transparent focus:border-accent rounded-[12px] px-3 text-xs font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
                           >
                             {bankCashAccounts.map((acc) => (
                               <option key={acc.id} value={acc.id}>

@@ -9,6 +9,7 @@ import {
   Loader2,
   Plus,
   Wallet,
+  Banknote,
   Tag,
   Calendar,
   FileText,
@@ -20,7 +21,10 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { ReceiptCameraOverlay } from '../ReceiptCameraOverlay';
 import { useFinance } from '../../context/FinanceContext';
+import { learnedCategoryFor } from '../../lib/categoryMemory';
+import { consumePendingSharedImage, setPendingSharedImage, subscribePendingSharedImage } from '../../lib/launchActions';
 import {
   formatIdr,
   EXPENSE_CATEGORIES,
@@ -31,7 +35,6 @@ import { api } from '../../lib/api';
 import { learnMerchantCategory } from '../../lib/localReceiptOcr';
 import {
   compressReceiptImage,
-  compressVideoFrame,
   isSupportedImageBlob,
   type CompressedReceiptImage,
 } from '../../lib/imageUtils';
@@ -53,6 +56,7 @@ export const AddExpenseModal: React.FC = () => {
     expenseCategories,
     incomeCategories,
     setIsCategoryModalOpen,
+    transactions,
   } = useFinance();
 
   const cameraInputId = 'wt-receipt-camera-input';
@@ -64,6 +68,9 @@ export const AddExpenseModal: React.FC = () => {
   const [category, setCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
   const [date, setDate] = useState<string>(getLocalDateString());
   const [notes, setNotes] = useState<string>('');
+  // Category picked from the user's own history for this merchant (shown as a small hint).
+  const [categoryFromHistory, setCategoryFromHistory] = useState(false);
+  const categoryTouchedRef = useRef(false);
   const [error, setError] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -172,6 +179,8 @@ export const AddExpenseModal: React.FC = () => {
         lastEditingTxIdRef.current = currentEditingId;
         clearScanState();
         setIsScannerExpanded(!editingTransaction && Boolean(transactionInitialScanOpen));
+        setCategoryFromHistory(false);
+        categoryTouchedRef.current = Boolean(editingTransaction);
 
         if (editingTransaction) {
           const txType = editingTransaction.type === 'income' ? 'income' : 'expense';
@@ -259,8 +268,15 @@ export const AddExpenseModal: React.FC = () => {
         if (result.amount && result.amount > 0) {
           setAmount(String(Math.round(result.amount)));
         }
-        if (result.category) {
+        // Prefer the category the user used before for this merchant over the AI's guess.
+        const learned = learnedCategoryFor(result.notes, transactions, categoriesToMatch, 'expense');
+        if (learned) {
+          setCategory(learned);
+          setCategoryFromHistory(learned !== result.category);
+          categoryTouchedRef.current = false;
+        } else if (result.category) {
           setCategory(result.category);
+          setCategoryFromHistory(false);
         }
         if (result.date && /^\d{4}-\d{2}-\d{2}$/.test(result.date)) {
           setDate(result.date);
@@ -279,7 +295,7 @@ export const AddExpenseModal: React.FC = () => {
         setScanStatus('error');
       }
     },
-    [expenseCategories, getSelectableAccountsForType, accountId, user?.email]
+    [expenseCategories, getSelectableAccountsForType, accountId, user?.email, transactions]
   );
 
   const processReceiptBlob = useCallback(
@@ -328,6 +344,34 @@ export const AddExpenseModal: React.FC = () => {
     [isSubmitting, runReceiptExtraction]
   );
 
+  // An image shared to the app (Android "Share" menu or the installed PWA) is scanned right away.
+  const sharedScanInFlightRef = useRef<Blob | null>(null);
+  useEffect(() => {
+    if (!isAddExpenseOpen || editingTransaction) return;
+    const runPending = () => {
+      const blob = consumePendingSharedImage();
+      if (!blob) return;
+      sharedScanInFlightRef.current = blob;
+      setIsScannerExpanded(true);
+      void processReceiptBlob(blob).finally(() => {
+        if (sharedScanInFlightRef.current === blob) sharedScanInFlightRef.current = null;
+      });
+    };
+    runPending();
+    return subscribePendingSharedImage(runPending);
+  }, [isAddExpenseOpen, editingTransaction, processReceiptBlob]);
+
+  // If the app re-renders this modal from scratch mid-scan (e.g. right after login),
+  // hand the shared image back so the new instance scans it instead of losing it.
+  useEffect(
+    () => () => {
+      const blob = sharedScanInFlightRef.current;
+      sharedScanInFlightRef.current = null;
+      if (blob) setPendingSharedImage(blob);
+    },
+    []
+  );
+
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.currentTarget.files?.[0];
     if (file) {
@@ -335,68 +379,24 @@ export const AddExpenseModal: React.FC = () => {
     }
   };
 
-  const handleCameraButtonClick = async () => {
+  const handleCameraButtonClick = () => {
     if (isSubmitting) return;
     setScanError('');
-
-    // Try live camera preview first on non-mobile or when getUserMedia is supported cleanly;
-    // fall back immediately to native camera/file picker if unavailable or blocked.
-    if (
-      !isTouchMobile &&
-      typeof navigator !== 'undefined' &&
-      navigator.mediaDevices &&
-      typeof navigator.mediaDevices.getUserMedia === 'function'
-    ) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
-          audio: false,
-        });
-        mediaStreamRef.current = stream;
-        setIsLiveCameraReady(false);
-        setIsLiveCameraOpen(true);
-        return;
-      } catch {
-        stopLiveCamera();
-        // Fall back to file/camera input cleanly
-      }
+    // In-app camera with live receipt frame detection; native camera picker when unsupported.
+    if (typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function') {
+      setIsLiveCameraOpen(true);
+      return;
     }
-
     cameraInputRef.current?.click();
   };
 
-  // Attach MediaStream once the live camera video element mounts
-  useEffect(() => {
-    if (isLiveCameraOpen && videoRef.current && mediaStreamRef.current) {
-      const video = videoRef.current;
-      video.srcObject = mediaStreamRef.current;
-      void video.play().catch(() => {});
-    }
-  }, [isLiveCameraOpen]);
-
-  const handleSnapLiveCamera = () => {
-    const video = videoRef.current;
-    if (!video || !video.videoWidth || !video.videoHeight) return;
-
-    let compressed: CompressedReceiptImage;
-    try {
-      compressed = compressVideoFrame(video);
-    } catch {
-      stopLiveCamera();
-      setScanError('Failed to capture photo from camera.');
-      setScanStatus('error');
-      return;
-    }
-
-    stopLiveCamera();
-
-    const requestGen = ++scanGenerationRef.current;
-    lastCompressedImageRef.current = compressed;
-    setScanPreviewUrl(compressed.previewDataUrl);
-    if (requestGen === scanGenerationRef.current) {
-      void runReceiptExtraction(compressed);
-    }
-  };
+  const handleLiveCameraCapture = useCallback(
+    (blob: Blob) => {
+      setIsLiveCameraOpen(false);
+      void processReceiptBlob(blob);
+    },
+    [processReceiptBlob]
+  );
 
   // Ensure camera stream stops if modal closes or component unmounts
   useEffect(() => {
@@ -1123,29 +1123,16 @@ export const AddExpenseModal: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
-                      {isTouchMobile ? (
-                        <label
-                          htmlFor={cameraInputId}
-                          title="Take photo with camera"
-                          className={`h-7 px-2 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors cursor-pointer select-none ${
-                            isSubmitting ? 'opacity-50 pointer-events-none' : ''
-                          }`}
-                        >
-                          <Camera className="w-3 h-3 shrink-0" />
-                          <span>Camera</span>
-                        </label>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={isSubmitting}
-                          onClick={handleCameraButtonClick}
-                          title="Take photo with camera"
-                          className="h-7 px-2 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                          <Camera className="w-3 h-3 shrink-0" />
-                          <span>Camera</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={handleCameraButtonClick}
+                        title="Take photo with camera"
+                        className="h-7 px-2 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <Camera className="w-3 h-3 shrink-0" />
+                        <span>Camera</span>
+                      </button>
                       <label
                         htmlFor={uploadInputId}
                         title="Upload image or payment screenshot"
@@ -1244,11 +1231,12 @@ export const AddExpenseModal: React.FC = () => {
             </div>
           )}
 
-          {/* Hero Amount Card */}
-          <div className="p-3.5 rounded-[18px] bg-ink/[0.04] space-y-2.5">
+          {/* Amount (same field size as Account / Category / Date) */}
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs text-ink-soft">
-              <label htmlFor="tx-amount-input" className="font-medium text-ink">
-                {type === 'expense' ? 'Expense Amount' : 'Income Amount'}
+              <label htmlFor="tx-amount-input" className="font-medium text-ink flex items-center gap-1">
+                <Banknote className="w-3 h-3 text-ink-soft" />
+                <span>{type === 'expense' ? 'Expense Amount' : 'Income Amount'}</span>
               </label>
               {amount && !isNaN(Number(amount)) && Number(amount) > 0 && (
                 <span
@@ -1264,7 +1252,7 @@ export const AddExpenseModal: React.FC = () => {
             </div>
 
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-soft select-none">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-ink-soft select-none">
                 Rp
               </span>
               <input
@@ -1276,18 +1264,18 @@ export const AddExpenseModal: React.FC = () => {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="50,000"
-                className={`w-full bg-sheet border rounded-[14px] pl-8.5 pr-3 py-2.5 text-2xl font-medium text-ink placeholder:text-ink-soft focus:outline-none tabular-nums transition-colors disabled:opacity-60 ${
+                className={`w-full h-11 bg-ink/[0.04] border rounded-[14px] pl-9 pr-3 text-base font-semibold text-ink placeholder:text-ink-soft placeholder:font-normal focus:outline-none tabular-nums transition-colors disabled:opacity-60 ${
                   isInsufficientBalance || isExceedingRefundableDebt
-                    ? 'border-rule focus:border-rule'
-                    : 'border-rule focus:border-accent'
+                    ? 'border-expense/60 focus:border-expense'
+                    : 'border-transparent focus:border-accent'
                 }`}
                 required
                 autoFocus={!isTouchMobile && !transactionInitialScanOpen}
               />
             </div>
 
-            {/* Quick Add Chips */}
-            <div className="flex flex-wrap gap-1">
+            {/* Quick Add Chips (one scrollable row on narrow screens) */}
+            <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-0.5 px-0.5">
               {[10000, 50000, 100000, 250000, 500000, 1000000, 5000000].map(
                 (inc) => (
                   <button
@@ -1295,7 +1283,7 @@ export const AddExpenseModal: React.FC = () => {
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => handleQuickAdd(inc)}
-                    className="px-2.5 h-7 rounded-full bg-sheet hover:bg-ink/[0.06] text-xs font-medium text-ink-soft transition-colors cursor-pointer tabular-nums disabled:opacity-40"
+                    className="shrink-0 px-2.5 h-7 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-xs font-medium text-ink-soft transition-colors cursor-pointer tabular-nums disabled:opacity-40"
                   >
                     +{inc >= 1000000 ? `${inc / 1000000}M` : `${inc / 1000}k`}
                   </button>
@@ -1401,6 +1389,11 @@ export const AddExpenseModal: React.FC = () => {
               <label className="font-medium text-ink flex items-center gap-1">
                 <Tag className="w-3 h-3 text-ink-soft" />
                 <span>Category</span>
+                {categoryFromHistory && (
+                  <span className="ml-1 px-1.5 py-0.5 rounded-full bg-accent/15 text-accent text-[10px] font-semibold">
+                    Dari riwayat
+                  </span>
+                )}
               </label>
 
               <button
@@ -1416,7 +1409,11 @@ export const AddExpenseModal: React.FC = () => {
             <select
               value={category}
               disabled={isSubmitting}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                categoryTouchedRef.current = true;
+                setCategoryFromHistory(false);
+                setCategory(e.target.value);
+              }}
               className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
             >
               {categoryOptions.map((cat) => (
@@ -1454,6 +1451,15 @@ export const AddExpenseModal: React.FC = () => {
                 value={notes}
                 disabled={isSubmitting}
                 onChange={(e) => setNotes(e.target.value)}
+                onBlur={() => {
+                  // Typed a merchant you used before? Reuse its category unless you picked one yourself.
+                  if (categoryTouchedRef.current || editingTransaction) return;
+                  const learned = learnedCategoryFor(notes, transactions, categoryOptions, type);
+                  if (learned && learned !== category) {
+                    setCategory(learned);
+                    setCategoryFromHistory(true);
+                  }
+                }}
                 placeholder={
                   type === 'income'
                     ? 'Salary, bonus...'
@@ -1541,62 +1547,15 @@ export const AddExpenseModal: React.FC = () => {
           </div>
         )}
 
-        {/* Live Camera Capture Overlay (Desktop/WebView Webcam with Native File Fallback) */}
+        {/* Full-screen in-app camera with live receipt frame + auto crop */}
         {isLiveCameraOpen && (
-          <div className="absolute inset-0 z-30 bg-sheet flex flex-col">
-            <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10">
-              <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-                <Camera className="w-4 h-4 text-ink" />
-                <span>Snap Bill or Receipt</span>
-              </div>
-              <button
-                type="button"
-                onClick={stopLiveCamera}
-                aria-label="Close camera"
-                className="w-7 h-7 rounded-control bg-sheet hover:bg-sheet text-ink flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="relative flex-1 bg-black flex items-center justify-center overflow-hidden">
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                onLoadedMetadata={() => setIsLiveCameraReady(true)}
-                className="w-full h-full object-contain"
-              />
-              {!isLiveCameraReady && (
-                <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-ink-soft">
-                  <Loader2 className="w-4 h-4 animate-spin text-ink" />
-                  <span>Starting camera...</span>
-                </div>
-              )}
-            </div>
-
-            <div className="px-4 py-3 bg-sheet border-t border-white/10 flex items-center justify-between gap-2">
-              <label
-                htmlFor={uploadInputId}
-                onClick={() => stopLiveCamera()}
-                className="h-8 px-3 rounded-control bg-sheet hover:bg-sheet text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer select-none"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Choose File</span>
-              </label>
-
-              <button
-                type="button"
-                disabled={!isLiveCameraReady}
-                onClick={handleSnapLiveCamera}
-                className="h-8 px-4 rounded-control bg-accent hover:opacity-90 text-xs font-semibold text-on-accent flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <Camera className="w-3.5 h-3.5" />
-                <span>Capture & Scan</span>
-              </button>
-            </div>
-          </div>
+          <ReceiptCameraOverlay
+            onCapture={handleLiveCameraCapture}
+            onClose={stopLiveCamera}
+            onUnavailable={() => {}}
+            uploadInputId={uploadInputId}
+            nativeCameraInputId={cameraInputId}
+          />
         )}
 
         {/* Accessible sr-only file inputs outside <form> for reliable activation across Android, iOS & desktop */}

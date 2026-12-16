@@ -14,6 +14,7 @@ import {
   CreditCard,
   Lock,
   Tag,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import {
@@ -28,6 +29,10 @@ import {
   isTransactionLocked,
 } from '../lib/formatters';
 import { Transaction } from '../types';
+
+const FILTER_FIELD =
+  'w-full h-10 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[12px] text-[13px] text-ink placeholder:text-ink-soft focus:outline-none transition-colors';
+const FILTER_LABEL = 'block text-[11px] font-medium text-ink-soft px-0.5';
 
 export const ExpensesView: React.FC = () => {
   const {
@@ -64,6 +69,7 @@ export const ExpensesView: React.FC = () => {
   const [selectedMonth, setSelectedMonth] = useState<string>(() => getTodayStr().slice(5, 7));
   const [selectedDate, setSelectedDate] = useState<string>(''); // YYYY-MM-DD
   const [datePreset, setDatePreset] = useState<'all' | 'today' | 'this_month' | 'this_year' | 'custom'>('this_month');
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const MONTH_OPTIONS = [
     { value: '01', label: 'January' },
@@ -166,6 +172,57 @@ export const ExpensesView: React.FC = () => {
     selectedYear !== 'all' ||
     selectedMonth !== 'all' ||
     selectedDate !== '';
+
+  // Filters beyond search + period presets (badge on the mobile "Filter" button).
+  const advancedFilterCount =
+    (selectedAccountFilter !== 'all' ? 1 : 0) +
+    (selectedTypeFilter !== 'all' ? 1 : 0) +
+    (selectedCategoryFilter !== 'all' ? 1 : 0) +
+    (selectedDate ? 1 : 0);
+
+  const TYPE_FILTER_LABELS: Record<string, string> = {
+    expense: 'Expenses',
+    cc_debt: 'CC Debt',
+    income: 'Income',
+    transfer: 'Transfers',
+    bank_to_investment: 'Investment funding',
+  };
+
+  const activeFilterChips: { key: string; label: string; clear: () => void }[] = [
+    ...(searchQuery.trim() ? [{ key: 'q', label: `“${searchQuery.trim()}”`, clear: () => setSearchQuery('') }] : []),
+    ...(selectedAccountFilter !== 'all'
+      ? [{
+          key: 'acc',
+          label: accounts.find((a) => a.id === selectedAccountFilter)?.name || 'Account',
+          clear: () => setSelectedAccountFilter('all'),
+        }]
+      : []),
+    ...(selectedTypeFilter !== 'all'
+      ? [{
+          key: 'type',
+          label: TYPE_FILTER_LABELS[selectedTypeFilter] || selectedTypeFilter,
+          clear: () => {
+            setSelectedTypeFilter('all');
+            setSelectedCategoryFilter('all');
+          },
+        }]
+      : []),
+    ...(selectedCategoryFilter !== 'all'
+      ? [{ key: 'cat', label: selectedCategoryFilter, clear: () => setSelectedCategoryFilter('all') }]
+      : []),
+    ...(selectedDate
+      ? [{ key: 'date', label: formatDate(selectedDate), clear: () => { setSelectedDate(''); setDatePreset('custom'); } }]
+      : datePreset === 'custom' && (selectedYear !== 'all' || selectedMonth !== 'all')
+      ? [{
+          key: 'period',
+          label: [
+            selectedMonth !== 'all' ? MONTH_OPTIONS.find((m) => m.value === selectedMonth)?.label : '',
+            selectedYear !== 'all' ? selectedYear : '',
+          ].filter(Boolean).join(' '),
+          clear: () => applyPreset('all'),
+        }]
+      : []),
+  ];
 
   const handleResetFilters = () => {
     setSearchQuery('');
@@ -272,32 +329,23 @@ export const ExpensesView: React.FC = () => {
   return (
     <div className="space-y-5 animate-in fade-in pb-12 min-w-0">
       {/* Header & Main CTAs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="sr-only">
-              Transactions
-            </h2>
-            <span className="text-[13px] text-ink-soft">
-              {filteredTransactions.length} entries
-            </span>
-          </div>
-          <p className="sr-only">
-            Income, expenses, and liquidity movements
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
+      <div className="space-y-2.5 min-w-0">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <h2 className="sr-only">Transactions</h2>
+          <p className="sr-only">Income, expenses, and liquidity movements</p>
+          <span className="text-[13px] text-ink-soft">{filteredTransactions.length} entries</span>
           <button
             onClick={() => {
               setIsCategoryModalOpen(true);
             }}
-            className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-sheet text-ink-soft hover:text-ink text-[13px] font-semibold transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 h-8 rounded-full text-ink-soft hover:text-ink hover:bg-ink/5 text-[13px] font-medium transition-colors cursor-pointer"
           >
             <Tag className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Add Category</span>
+            <span>Add Category</span>
           </button>
+        </div>
 
+        <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 min-w-0">
           <button
             onClick={() => {
               setEditingTransaction(null);
@@ -326,157 +374,137 @@ export const ExpensesView: React.FC = () => {
 
       {/* FILTER & CONTROL PANEL */}
       <div className="space-y-3 min-w-0">
-        {/* Search & Dropdown Primary Filters */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 min-w-0">
-          <div className="relative col-span-2 sm:col-span-1 min-w-0">
-            <Search className="w-4 h-4 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search memo or notes..."
-              className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] pl-9 pr-8 py-2.5 text-[13px] text-ink placeholder:text-ink-soft focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-soft hover:text-ink cursor-pointer"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-
-          <div className="min-w-0">
-            <select
-              value={selectedAccountFilter}
-              onChange={(e) => setSelectedAccountFilter(e.target.value)}
-              className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
-            >
-              <option value="all">All Accounts</option>
-              {accounts.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.name} ({acc.type.replace('_', ' ')})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="min-w-0">
-            <select
-              value={selectedTypeFilter}
-              onChange={(e) => {
-                setSelectedTypeFilter(e.target.value);
-                setSelectedCategoryFilter('all');
-              }}
-              className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
-            >
-              <option value="all">All Types</option>
-              <option value="expense">Expenses (-)</option>
-              <option value="cc_debt">Credit Card Debt (CC DEBT)</option>
-              <option value="income">Income (+)</option>
-              <option value="transfer">Account Transfers</option>
-              <option value="bank_to_investment">Investment Funding</option>
-            </select>
-          </div>
-
-          <div className="col-span-2 sm:col-span-1 min-w-0">
-            <select
-              value={selectedCategoryFilter}
-              onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-              className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
-            >
-              <option value="all">
-                {selectedTypeFilter === 'income'
-                  ? 'All Income Categories'
-                  : selectedTypeFilter === 'expense'
-                  ? 'All Expense Categories'
-                  : 'All Categories'}
-              </option>
-              {availableCategories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Date, Month & Year Filters */}
-        <div className="space-y-2 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
-            {/* Quick Period Presets */}
-            <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-0.5 p-1 rounded-full bg-ink/5 min-w-0 w-full sm:w-auto">
-              <span className="hidden mx-1.5 sm:flex items-center gap-1 shrink-0 text-ink-soft">
-                <Calendar className="w-3.5 h-3.5" />
-              </span>
-              <button
-                type="button"
-                onClick={() => applyPreset('all')}
-                className={`px-1 sm:px-3.5 h-8 rounded-full text-xs sm:text-[13px] whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
-                  datePreset === 'all' && selectedYear === 'all' && selectedMonth === 'all' && !selectedDate
-                    ? 'bg-sheet text-ink font-semibold shadow-sm'
-                    : 'text-ink-soft hover:text-ink hover:bg-ink/5'
-                }`}
-              >
-                All time
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset('today')}
-                className={`px-1 sm:px-3.5 h-8 rounded-full text-xs sm:text-[13px] whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
-                  datePreset === 'today' || (selectedDate && selectedDate === getTodayStr())
-                    ? 'bg-sheet text-ink font-semibold shadow-sm'
-                    : 'text-ink-soft hover:text-ink hover:bg-ink/5'
-                }`}
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset('this_month')}
-                className={`px-1 sm:px-3.5 h-8 rounded-full text-xs sm:text-[13px] whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
-                  datePreset === 'this_month'
-                    ? 'bg-sheet text-ink font-semibold shadow-sm'
-                    : 'text-ink-soft hover:text-ink hover:bg-ink/5'
-                }`}
-              >
-                This month
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset('this_year')}
-                className={`px-1 sm:px-3.5 h-8 rounded-full text-xs sm:text-[13px] whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
-                  datePreset === 'this_year'
-                    ? 'bg-sheet text-ink font-semibold shadow-sm'
-                    : 'text-ink-soft hover:text-ink hover:bg-ink/5'
-                }`}
-              >
-                This year
-              </button>
+        <div className="rounded-panel bg-sheet p-3 sm:p-4 space-y-3 min-w-0">
+          {/* Search + filter toggle */}
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search memo or notes..."
+                className={`${FILTER_FIELD} pl-9 pr-8`}
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-soft hover:text-ink cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
-
-            {/* Clear all filters shortcut if active */}
-            {isAnyFilterActive && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="text-[13px] text-ink-soft hover:text-ink hover:underline font-medium flex items-center gap-0.5 cursor-pointer shrink-0"
-              >
-                <X className="w-3 h-3" />
-                <span>Reset</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setShowMoreFilters((v) => !v)}
+              aria-expanded={showMoreFilters}
+              className={`lg:hidden relative flex items-center gap-1.5 h-10 px-3.5 rounded-[12px] text-[13px] font-medium transition-colors cursor-pointer shrink-0 ${
+                showMoreFilters || advancedFilterCount > 0
+                  ? 'bg-accent/15 text-ink'
+                  : 'bg-ink/[0.04] text-ink-soft hover:text-ink'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              <span>Filter</span>
+              {advancedFilterCount > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-on-accent text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {advancedFilterCount}
+                </span>
+              )}
+            </button>
           </div>
 
-          {/* Granular Year, Month, and Exact Date Pickers */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 min-w-0">
-            <div className="min-w-0">
+          {/* Quick Period Presets */}
+          <div className="grid grid-cols-4 gap-0.5 p-1 rounded-full bg-ink/[0.04] min-w-0">
+            {(
+              [
+                ['all', 'All time', datePreset === 'all' && selectedYear === 'all' && selectedMonth === 'all' && !selectedDate],
+                ['today', 'Today', datePreset === 'today' || (!!selectedDate && selectedDate === getTodayStr())],
+                ['this_month', 'This month', datePreset === 'this_month'],
+                ['this_year', 'This year', datePreset === 'this_year'],
+              ] as const
+            ).map(([preset, label, active]) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => applyPreset(preset)}
+                className={`h-8 rounded-full text-xs sm:text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
+                  active ? 'bg-sheet text-ink font-semibold shadow-sm' : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Detailed filters: collapsible on mobile, always shown on desktop */}
+          <div className={`${showMoreFilters ? 'grid' : 'hidden'} lg:grid grid-cols-2 lg:grid-cols-6 gap-2 min-w-0`}>
+            <label className="min-w-0 space-y-1 lg:col-span-1">
+              <span className={FILTER_LABEL}>Account</span>
+              <select
+                value={selectedAccountFilter}
+                onChange={(e) => setSelectedAccountFilter(e.target.value)}
+                className={`${FILTER_FIELD} px-3 cursor-pointer`}
+              >
+                <option value="all">All Accounts</option>
+                {accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name} ({acc.type.replace('_', ' ')})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="min-w-0 space-y-1 lg:col-span-1">
+              <span className={FILTER_LABEL}>Type</span>
+              <select
+                value={selectedTypeFilter}
+                onChange={(e) => {
+                  setSelectedTypeFilter(e.target.value);
+                  setSelectedCategoryFilter('all');
+                }}
+                className={`${FILTER_FIELD} px-3 cursor-pointer`}
+              >
+                <option value="all">All Types</option>
+                <option value="expense">Expenses (-)</option>
+                <option value="cc_debt">Credit Card Debt (CC DEBT)</option>
+                <option value="income">Income (+)</option>
+                <option value="transfer">Account Transfers</option>
+                <option value="bank_to_investment">Investment Funding</option>
+              </select>
+            </label>
+
+            <label className="col-span-2 lg:col-span-1 min-w-0 space-y-1">
+              <span className={FILTER_LABEL}>Category</span>
+              <select
+                value={selectedCategoryFilter}
+                onChange={(e) => setSelectedCategoryFilter(e.target.value)}
+                className={`${FILTER_FIELD} px-3 cursor-pointer`}
+              >
+                <option value="all">
+                  {selectedTypeFilter === 'income'
+                    ? 'All Income Categories'
+                    : selectedTypeFilter === 'expense'
+                    ? 'All Expense Categories'
+                    : 'All Categories'}
+                </option>
+                {availableCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="min-w-0 space-y-1">
+              <span className={FILTER_LABEL}>Year</span>
               <select
                 aria-label="Filter by Year"
                 value={selectedYear}
                 onChange={(e) => handleYearChange(e.target.value)}
-                className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
+                className={`${FILTER_FIELD} px-3 cursor-pointer`}
               >
                 <option value="all">All years</option>
                 {availableYears.map((yr) => (
@@ -485,14 +513,15 @@ export const ExpensesView: React.FC = () => {
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
 
-            <div className="min-w-0">
+            <label className="min-w-0 space-y-1">
+              <span className={FILTER_LABEL}>Month</span>
               <select
                 aria-label="Filter by Month"
                 value={selectedMonth}
                 onChange={(e) => handleMonthChange(e.target.value)}
-                className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
+                className={`${FILTER_FIELD} px-3 cursor-pointer`}
               >
                 <option value="all">All months</option>
                 {MONTH_OPTIONS.map((m) => (
@@ -501,31 +530,61 @@ export const ExpensesView: React.FC = () => {
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
 
-            <div className="col-span-2 sm:col-span-1 flex items-center gap-1.5 min-w-0">
-              <input
-                aria-label="Specific Date"
-                type="date"
-                value={selectedDate}
-                onChange={(e) => handleDateChange(e.target.value)}
-                className="w-full bg-sheet border border-transparent focus:border-accent rounded-[14px] px-3 py-2.5 text-[13px] text-ink focus:outline-none cursor-pointer"
-              />
-              {selectedDate && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedDate('');
-                    setDatePreset('custom');
-                  }}
-                  className="p-1 text-ink-soft hover:text-ink hover:bg-ink/5 rounded-control cursor-pointer shrink-0"
-                  title="Clear specific date"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+            <label className="col-span-2 lg:col-span-1 min-w-0 space-y-1">
+              <span className={FILTER_LABEL}>Specific date</span>
+              <div className="relative">
+                <input
+                  aria-label="Specific Date"
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => handleDateChange(e.target.value)}
+                  className={`${FILTER_FIELD} px-3 cursor-pointer ${selectedDate ? 'pr-9' : ''}`}
+                />
+                {selectedDate && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setSelectedDate('');
+                      setDatePreset('custom');
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-ink-soft hover:text-ink rounded-control cursor-pointer"
+                    title="Clear specific date"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </label>
           </div>
+
+          {/* Active filters summary */}
+          {activeFilterChips.length > 0 && (
+            <div className="flex items-center justify-between gap-2 pt-0.5 min-w-0">
+              <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0">
+                {activeFilterChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.clear}
+                    className="shrink-0 inline-flex items-center gap-1 h-7 pl-2.5 pr-2 rounded-full bg-ink/[0.05] text-xs text-ink hover:bg-ink/10 transition-colors cursor-pointer"
+                  >
+                    <span className="max-w-[140px] truncate">{chip.label}</span>
+                    <X className="w-3 h-3 text-ink-soft" />
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="text-xs text-ink-soft hover:text-ink font-medium shrink-0 cursor-pointer"
+              >
+                Reset all
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Filtered Summary Figures (Compact Strip) */}

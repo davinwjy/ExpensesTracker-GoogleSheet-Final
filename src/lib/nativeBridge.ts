@@ -1,0 +1,108 @@
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+
+/**
+ * Small native plugins that live in the Android app itself
+ * (android/app/src/main/java/com/wealthtrack/app). On the web they are unavailable and
+ * every helper here returns a safe "not available" result.
+ */
+
+interface SharedImagePayload {
+  base64?: string;
+  mimeType?: string;
+}
+
+interface ShareIntentPlugin {
+  takePending(): Promise<SharedImagePayload>;
+  addListener(
+    eventName: 'shareReceived',
+    listener: (data: SharedImagePayload) => void
+  ): Promise<PluginListenerHandle>;
+}
+
+interface BiometricPlugin {
+  isAvailable(): Promise<{ available: boolean; status?: number }>;
+  authenticate(options: {
+    title?: string;
+    subtitle?: string;
+    cancelText?: string;
+  }): Promise<{ success: boolean; code?: number; message?: string }>;
+}
+
+const ShareIntent = registerPlugin<ShareIntentPlugin>('WTShareIntent');
+const Biometric = registerPlugin<BiometricPlugin>('WTBiometric');
+
+export const isNativeAndroid = (): boolean =>
+  Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+
+const hasPlugin = (name: string) => isNativeAndroid() && Capacitor.isPluginAvailable(name);
+
+export async function takeNativeSharedImage(): Promise<SharedImagePayload | null> {
+  if (!hasPlugin('WTShareIntent')) return null;
+  try {
+    const data = await ShareIntent.takePending();
+    return data?.base64 ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function onNativeShare(
+  listener: (data: SharedImagePayload) => void
+): Promise<PluginListenerHandle | null> {
+  if (!hasPlugin('WTShareIntent')) return null;
+  try {
+    return await ShareIntent.addListener('shareReceived', (data) => {
+      if (data?.base64) listener(data);
+    });
+  } catch {
+    return null;
+  }
+}
+
+// ---- Fingerprint / biometric unlock ----
+
+const BIOMETRIC_PREF_KEY = 'wt_biometric_unlock_v1';
+
+export async function isBiometricAvailable(): Promise<boolean> {
+  if (!hasPlugin('WTBiometric')) return false;
+  try {
+    const res = await Biometric.isAvailable();
+    return Boolean(res?.available);
+  } catch {
+    return false;
+  }
+}
+
+export async function authenticateBiometric(): Promise<boolean> {
+  if (!hasPlugin('WTBiometric')) return false;
+  try {
+    const res = await Biometric.authenticate({
+      title: 'Buka WealthTrack',
+      subtitle: 'Sentuh sensor sidik jari',
+      cancelText: 'Pakai PIN',
+    });
+    return Boolean(res?.success);
+  } catch {
+    return false;
+  }
+}
+
+/** Per-user choice, stored on this device only. */
+export function isBiometricUnlockEnabled(userId: string | undefined | null): boolean {
+  if (!userId) return false;
+  try {
+    return localStorage.getItem(`${BIOMETRIC_PREF_KEY}:${userId}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setBiometricUnlockEnabled(userId: string | undefined | null, enabled: boolean): void {
+  if (!userId) return;
+  try {
+    if (enabled) localStorage.setItem(`${BIOMETRIC_PREF_KEY}:${userId}`, '1');
+    else localStorage.removeItem(`${BIOMETRIC_PREF_KEY}:${userId}`);
+  } catch {
+    // ignore
+  }
+}

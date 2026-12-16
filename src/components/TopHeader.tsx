@@ -28,8 +28,15 @@ import {
   KeyRound,
   ScanLine,
   Wallet,
+  Fingerprint,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import {
+  authenticateBiometric,
+  isBiometricAvailable,
+  isBiometricUnlockEnabled,
+  setBiometricUnlockEnabled,
+} from '../lib/nativeBridge';
 import { useFinance } from '../context/FinanceContext';
 import { isUserAdmin } from '../lib/admin';
 import { useNavItems } from './Sidebar';
@@ -91,6 +98,69 @@ export const PageHeading: React.FC = () => {
 interface TopHeaderProps {
   onOpenMobileMenu: () => void;
 }
+
+/** "Buka dengan sidik jari" switch; only rendered in the Android app on devices with a sensor. */
+const BiometricUnlockToggle: React.FC<{ userId?: string }> = ({ userId }) => {
+  const [available, setAvailable] = useState(false);
+  const [enabled, setEnabled] = useState(() => isBiometricUnlockEnabled(userId));
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void isBiometricAvailable().then((ok) => {
+      if (!cancelled) setAvailable(ok);
+    });
+    setEnabled(isBiometricUnlockEnabled(userId));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  if (!available || !userId) return null;
+
+  const toggle = async () => {
+    if (busy) return;
+    if (enabled) {
+      setBiometricUnlockEnabled(userId, false);
+      setEnabled(false);
+      return;
+    }
+    // Confirm the finger once before turning it on.
+    setBusy(true);
+    const ok = await authenticateBiometric();
+    setBusy(false);
+    if (ok) {
+      setBiometricUnlockEnabled(userId, true);
+      setEnabled(true);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={enabled}
+      onClick={() => void toggle()}
+      className="w-full flex items-center justify-between px-3 py-2 text-[13px] text-ink hover:bg-ink/5 rounded-control cursor-pointer transition-colors"
+    >
+      <span className="flex items-center gap-2.5">
+        <Fingerprint className="w-4 h-4 text-ink-soft shrink-0" />
+        <span className="font-medium">Buka dengan sidik jari</span>
+      </span>
+      <span
+        className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${
+          enabled ? 'bg-accent' : 'bg-ink/15'
+        } ${busy ? 'opacity-60' : ''}`}
+      >
+        <span
+          className={`absolute top-0.5 h-4 w-4 rounded-full bg-paper shadow transition-transform ${
+            enabled ? 'translate-x-4' : 'translate-x-0.5'
+          }`}
+        />
+      </span>
+    </button>
+  );
+};
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenMobileMenu,
@@ -529,6 +599,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                       <span className="font-medium">Change 4-Digit PIN</span>
                     </span>
                   </button>
+
+                  <BiometricUnlockToggle userId={user?.id} />
                 </div>
 
                 <div className="border-t border-rule my-1" />

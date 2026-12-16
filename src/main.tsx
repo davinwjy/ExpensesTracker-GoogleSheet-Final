@@ -15,7 +15,8 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     });
     if ('caches' in window) {
       caches.keys().then((keys) => {
-        for (const key of keys) {
+        // Keep an image shared to the app (share target) until the app reads it.
+        for (const key of keys.filter((k) => k !== 'wealthtrack-share')) {
           caches.delete(key).catch(() => {});
         }
       });
@@ -26,7 +27,7 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     if (lastVersion !== UI_CACHE_VERSION && 'caches' in window) {
       localStorage.setItem('wt_ui_cache_version', UI_CACHE_VERSION);
       caches.keys().then((keys) => {
-        Promise.all(keys.map((k) => caches.delete(k))).then(() => {
+        Promise.all(keys.filter((k) => k !== 'wealthtrack-share').map((k) => caches.delete(k))).then(() => {
           navigator.serviceWorker.getRegistrations().then((regs) => {
             Promise.all(regs.map((r) => r.update().catch(() => {}))).then(() => {
               if (!sessionStorage.getItem('wt_sw_updated')) {

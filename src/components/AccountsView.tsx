@@ -39,42 +39,43 @@ export const AccountsView: React.FC = () => {
   const liquidAccounts = [...bankAccounts, ...cashAccounts];
   const creditFacilities = [...creditCards, ...paylaterAccounts];
 
-  return (
-    <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-12 min-w-0">
-      {/* Header & Main CTAs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="sr-only">
-              Accounts & Wallets
-            </h2>
-            <span className="text-[13px] text-ink-soft">
-              {accounts.length} total
-            </span>
-          </div>
-          <p className="sr-only">
-            Banks, cash wallets, credit cards, and paylater facilities
-          </p>
-        </div>
+  const openTransfer = () => {
+    setTransferInitialMode('account_to_account');
+    setIsTransferOpen(true);
+  };
+  const openInvest = () => {
+    setTransferInitialMode('bank_to_investment');
+    setIsTransferOpen(true);
+  };
+  const openEdit = (acc: (typeof accounts)[number]) => {
+    setEditingAccount(acc);
+    setIsAddAccountOpen(true);
+  };
+  const money = (value: number) => formatMasked(value, 'IDR', isPrivacyMode);
+  const blur = isPrivacyMode ? 'privacy-blur' : '';
 
-        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
+  return (
+    <div className="space-y-4 animate-in fade-in pb-12 min-w-0">
+      <h2 className="sr-only">Accounts & Wallets</h2>
+      <p className="sr-only">Banks, cash wallets, credit cards, and paylater facilities</p>
+
+      {/* Header & Main CTAs */}
+      <div className="space-y-2.5 min-w-0">
+        <span className="block text-[13px] text-ink-soft">{accounts.length} accounts</span>
+        <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 min-w-0">
           <button
             onClick={() => {
               setEditingAccount(null);
               setIsAddAccountOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-sheet hover:bg-ink/[0.06] text-ink text-xs font-medium border border-rule transition-colors cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-sheet text-ink hover:bg-ink/[0.06] text-[13px] font-semibold transition-colors cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-ink shrink-0" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Add Account</span>
           </button>
-
           <button
-            onClick={() => {
-              setTransferInitialMode('account_to_account');
-              setIsTransferOpen(true);
-            }}
-            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-accent hover:opacity-90 text-on-accent font-medium text-xs transition-colors cursor-pointer"
+            onClick={openTransfer}
+            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-ink text-paper hover:opacity-90 text-[13px] font-bold transition-opacity cursor-pointer"
           >
             <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Transfer</span>
@@ -82,352 +83,216 @@ export const AccountsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Overview Statistics Strip */}
-      <div className="p-4 sm:p-5 rounded-panel bg-sheet">
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-y-2 md:gap-y-0">
-          {/* Net Liquid Cash */}
-          <div className="col-span-2 md:col-span-1 pb-2 md:pb-0 md:pr-4 border-b md:border-b-0 md:border-r border-accent/30 flex items-center justify-between md:block gap-2 min-w-0">
-            <div className="min-w-0">
-              <span className="text-xs font-medium text-ink block truncate">
-                Net Liquid Cash
-              </span>
-              <span className="text-xs text-ink-soft block truncate md:hidden">
-                Assets minus debt
-              </span>
-            </div>
-            <p className={`text-base sm:text-lg font-semibold text-ink tabular-nums md:mt-0.5 shrink-0 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatMasked(totalLiquid, 'IDR', isPrivacyMode)}
-            </p>
-            <span className="hidden md:block text-xs text-ink-soft mt-0.5 truncate">
-              Assets minus debt liabilities
-            </span>
-          </div>
-
-          {/* Banks & Cash */}
-          <div className="pr-3 md:px-4 border-r border-rule min-w-0">
-            <div className="flex items-center justify-between gap-1.5 text-xs font-medium text-ink">
-              <span className="truncate">
-                Banks & Cash <span className="text-ink-soft font-normal">({liquidAccounts.length})</span>
-              </span>
+      {/* Hero: Net Liquid Cash */}
+      <section className="rounded-panel bg-hero text-on-hero p-5 sm:p-6 flex flex-col gap-4 min-w-0">
+        <div>
+          <span className="text-[13px] font-semibold opacity-90">Net Liquid Cash</span>
+          <p className={`mt-1.5 text-[30px] sm:text-4xl font-medium tabular-nums leading-none break-words ${blur}`}>
+            {money(totalLiquid)}
+          </p>
+          <span className="block mt-2 text-xs opacity-75">Banks & cash minus card and PayLater debt</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 min-w-0">
+          <div className="rounded-[16px] bg-white/15 px-3 py-2.5 min-w-0">
+            <span className="flex items-center gap-1.5 text-xs opacity-85">
               <Landmark className="w-3.5 h-3.5 shrink-0" />
-            </div>
-            <p className={`text-sm sm:text-base font-semibold text-ink tabular-nums mt-0.5 truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatMasked(totalBankBalance + totalCashBalance, 'IDR', isPrivacyMode)}
-            </p>
-          </div>
-
-          {/* CC & Paylater Debt */}
-          <div className="pl-3 md:pl-4 min-w-0">
-            <div className="flex items-center justify-between gap-1.5 text-xs font-medium text-warn">
-              <span className="truncate">
-                CC & Paylater <span className="text-ink-soft font-normal">({creditFacilities.length})</span>
-              </span>
-              <CreditCard className="w-3.5 h-3.5 shrink-0" />
-            </div>
-            <p className={`text-sm sm:text-base font-semibold text-warn tabular-nums mt-0.5 truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatMasked(totalCcDebt + totalPaylaterDebt, 'IDR', isPrivacyMode)}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Liquid Ledgers (Banks & Cash) — Compact Hairline List */}
-      <div className="rounded-panel bg-sheet p-4 sm:p-5 overflow-hidden min-w-0">
-        <div className="flex items-center justify-between gap-2 px-3.5 py-2 sm:px-4 border-b border-rule">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Landmark className="w-3.5 h-3.5 text-ink shrink-0" />
-            <h3 className="font-serif text-xl font-bold text-ink truncate">
-              Banks & Cash
-            </h3>
-            <span className="text-xs text-ink-soft shrink-0">
-              · {liquidAccounts.length}
+              <span className="truncate">Banks & Cash · {liquidAccounts.length}</span>
+            </span>
+            <span className={`block mt-1 text-[15px] font-semibold tabular-nums truncate ${blur}`}>
+              {money(totalBankBalance + totalCashBalance)}
             </span>
           </div>
-          <span className={`text-xs tabular-nums font-semibold text-ink shrink-0 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-            {formatMasked(totalBankBalance + totalCashBalance, 'IDR', isPrivacyMode)}
-          </span>
-        </div>
-
-        {liquidAccounts.length === 0 ? (
-          <div className="py-6 px-4 text-center text-xs text-ink-soft">
-            No bank or cash accounts added yet.
+          <div className="rounded-[16px] bg-white/15 px-3 py-2.5 min-w-0">
+            <span className="flex items-center gap-1.5 text-xs opacity-85">
+              <CreditCard className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Debt · {creditFacilities.length}</span>
+            </span>
+            <span className={`block mt-1 text-[15px] font-semibold tabular-nums truncate ${blur}`}>
+              {money(totalCcDebt + totalPaylaterDebt)}
+            </span>
           </div>
-        ) : (
-          <div className="divide-y divide-rule">
-            {liquidAccounts.map((acc) => {
-              const accentColor = acc.color || '#1d64e8';
+        </div>
+      </section>
 
-              return (
-                <div
-                  key={acc.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4 sm:py-2 hover:bg-ink/[0.06] transition-colors min-w-0"
-                >
-                  {/* Top / Left: Icon + Name + Balance (on mobile, balance sits cleanly opposite name) */}
-                  <div className="flex items-center justify-between gap-2.5 min-w-0 flex-1">
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start min-w-0">
+        {/* Banks & Cash */}
+        <section className="rounded-panel bg-sheet p-4 sm:p-5 min-w-0">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-rule">
+            <div className="flex items-center gap-2 min-w-0">
+              <h3 className="text-[15px] font-semibold text-ink truncate">Banks & Cash</h3>
+              <span className="px-1.5 h-5 rounded-full bg-ink/[0.06] text-[11px] font-semibold text-ink-soft flex items-center tabular-nums">
+                {liquidAccounts.length}
+              </span>
+            </div>
+            <span className={`text-[13px] tabular-nums font-semibold text-ink shrink-0 ${blur}`}>
+              {money(totalBankBalance + totalCashBalance)}
+            </span>
+          </div>
+
+          {liquidAccounts.length === 0 ? (
+            <div className="py-8 text-center text-xs text-ink-soft">No bank or cash accounts added yet.</div>
+          ) : (
+            <div className="divide-y divide-rule">
+              {liquidAccounts.map((acc) => {
+                const accentColor = acc.color || '#1d64e8';
+                return (
+                  <div key={acc.id} className="py-3 space-y-2.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className="w-7 h-7 sm:w-6 sm:h-6 rounded-control flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: `${accentColor}20`, color: accentColor }}
+                        className="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: `${accentColor}22`, color: accentColor }}
                       >
-                        {acc.type === 'bank' ? (
-                          <Landmark className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                        ) : (
-                          <Coins className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                        )}
+                        {acc.type === 'bank' ? <Landmark className="w-4 h-4" /> : <Coins className="w-4 h-4" />}
                       </div>
-
-                      <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center sm:gap-2">
-                        <span className="text-[13px] sm:text-xs font-semibold text-ink truncate">
-                          {acc.name}
-                        </span>
-                        <div className="flex items-center gap-1.5 text-xs text-ink-soft truncate">
-                          <span className="hidden sm:inline text-ink-soft" aria-hidden="true">
-                            ·
-                          </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-ink truncate">{acc.name}</p>
+                        <p className="text-xs text-ink-soft truncate">
                           <span className="capitalize">{acc.type}</span>
-                          {acc.accountNumber && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="truncate">{acc.accountNumber}</span>
-                            </>
-                          )}
-                        </div>
+                          {acc.accountNumber ? ` · ${acc.accountNumber}` : ''}
+                        </p>
                       </div>
+                      <span className={`text-sm tabular-nums font-semibold text-ink whitespace-nowrap shrink-0 ${blur}`}>
+                        {money(acc.balance)}
+                      </span>
                     </div>
 
-                    {/* Mobile-only Balance */}
-                    <span className={`sm:hidden text-[13px] tabular-nums font-semibold text-ink whitespace-nowrap shrink-0 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                      {formatMasked(acc.balance, 'IDR', isPrivacyMode)}
-                    </span>
-                  </div>
-
-                  {/* Bottom on Mobile / Right on Desktop: Desktop Balance + Action Buttons */}
-                  <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-9 sm:pl-0 shrink-0">
-                    <span className={`hidden sm:inline text-sm tabular-nums font-semibold text-ink whitespace-nowrap ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                      {formatMasked(acc.balance, 'IDR', isPrivacyMode)}
-                    </span>
-
-                    <div className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-1 w-full sm:w-auto">
+                    <div className="flex items-center gap-1.5 pl-12">
                       <button
-                        onClick={() => {
-                          setTransferInitialMode('account_to_account');
-                          setIsTransferOpen(true);
-                        }}
-                        className="py-1.5 px-3 sm:py-1 rounded-full bg-ink/[0.04] hover:bg-ink/[0.06] text-ink border border-rule transition-colors cursor-pointer flex items-center justify-center gap-1 text-xs sm:text-xs font-medium"
+                        onClick={openTransfer}
+                        className="flex-1 sm:flex-none h-8 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         title="Transfer funds"
                       >
-                        <ArrowRightLeft className="w-3 h-3 text-ink shrink-0" />
+                        <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
                         <span>Transfer</span>
                       </button>
-
                       <button
-                        onClick={() => {
-                          setTransferInitialMode('bank_to_investment');
-                          setIsTransferOpen(true);
-                        }}
-                        className="py-1.5 px-3 sm:py-1 rounded-full bg-ink/[0.04] hover:bg-ink/[0.06] text-ink border border-rule transition-colors cursor-pointer flex items-center justify-center gap-1 text-xs sm:text-xs font-medium"
+                        onClick={openInvest}
+                        className="flex-1 sm:flex-none h-8 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         title="Fund investment"
                       >
-                        <TrendingUp className="w-3 h-3 text-ink shrink-0" />
+                        <TrendingUp className="w-3.5 h-3.5 shrink-0" />
                         <span>Invest</span>
                       </button>
-
                       <button
-                        onClick={() => {
-                          setEditingAccount(acc);
-                          setIsAddAccountOpen(true);
-                        }}
-                        className="py-1.5 px-3 sm:p-1.5 rounded-full bg-ink/[0.04] sm:bg-transparent text-ink-soft sm:text-ink-soft hover:text-ink hover:bg-ink/[0.06] border border-rule sm:border-0 transition-colors cursor-pointer flex items-center justify-center gap-1 text-xs sm:text-xs font-medium"
+                        onClick={() => openEdit(acc)}
+                        className="w-8 h-8 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink-soft hover:text-ink flex items-center justify-center transition-colors cursor-pointer shrink-0"
                         title="Edit account"
+                        aria-label={`Edit ${acc.name}`}
                       >
-                        <Edit2 className="w-3 h-3 shrink-0" />
-                        <span className="sm:hidden">Edit</span>
+                        <Edit2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
-      {/* Credit Cards & PayLater Section — Compact Rows */}
-      {creditFacilities.length > 0 && (
-        <div className="rounded-panel bg-sheet p-4 sm:p-5 overflow-hidden min-w-0">
-          <div className="flex items-center justify-between gap-2 px-3.5 py-2 sm:px-4 border-b border-rule">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <CreditCard className="w-3.5 h-3.5 text-warn shrink-0" />
-              <h3 className="font-serif text-xl font-bold text-ink truncate">
-                Credit Cards & PayLater
-              </h3>
-              <span className="text-xs text-ink-soft shrink-0">
-                · {creditFacilities.length}
+        {/* Credit Cards & PayLater */}
+        {creditFacilities.length > 0 && (
+          <section className="rounded-panel bg-sheet p-4 sm:p-5 min-w-0">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-rule">
+              <div className="flex items-center gap-2 min-w-0">
+                <h3 className="text-[15px] font-semibold text-ink truncate">Cards & PayLater</h3>
+                <span className="px-1.5 h-5 rounded-full bg-ink/[0.06] text-[11px] font-semibold text-ink-soft flex items-center tabular-nums">
+                  {creditFacilities.length}
+                </span>
+              </div>
+              <span className={`text-[13px] tabular-nums font-semibold text-warn shrink-0 ${blur}`}>
+                {money(totalCcDebt + totalPaylaterDebt)} debt
               </span>
             </div>
-            <span className={`text-xs tabular-nums font-semibold text-warn shrink-0 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatMasked(totalCcDebt + totalPaylaterDebt, 'IDR', isPrivacyMode)} debt
-            </span>
-          </div>
 
-          <div className="divide-y divide-rule">
-            {creditFacilities.map((facility) => {
-              const isPaylater = facility.type === 'paylater';
-              const accentColor = facility.color || (isPaylater ? '#1d64e8' : '#f59e0b');
-              const limit = facility.creditLimit || 1;
-              const debt = facility.balance || 0;
-              const available = Math.max(0, limit - debt);
-              const utilization = Math.min(100, Math.round((debt / limit) * 100));
+            <div className="divide-y divide-rule">
+              {creditFacilities.map((facility) => {
+                const isPaylater = facility.type === 'paylater';
+                const accentColor = facility.color || (isPaylater ? '#1d64e8' : '#f59e0b');
+                const limit = facility.creditLimit || 1;
+                const debt = facility.balance || 0;
+                const available = Math.max(0, limit - debt);
+                const utilization = Math.min(100, Math.round((debt / limit) * 100));
 
-              return (
-                <div
-                  key={facility.id}
-                  className="px-3.5 py-2.5 sm:px-4 hover:bg-ink/[0.06] transition-colors space-y-2 sm:space-y-1.5 min-w-0"
-                >
-                  {/* Row 1: Identity + Available Credit (+ Desktop Actions) */}
-                  <div className="flex items-center justify-between gap-2.5 min-w-0">
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                return (
+                  <div key={facility.id} className="py-3 space-y-2.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className="w-7 h-7 sm:w-6 sm:h-6 rounded-control flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: `${accentColor}20`, color: accentColor }}
+                        className="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: `${accentColor}22`, color: accentColor }}
                       >
-                        <CreditCard className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                        <CreditCard className="w-4 h-4" />
                       </div>
-
-                      <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center sm:gap-2">
-                        <span className="text-[13px] sm:text-xs font-semibold text-ink truncate">
-                          {facility.name}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-ink truncate">{facility.name}</p>
+                        <p className="text-xs text-ink-soft truncate">
+                          {isPaylater ? 'PayLater' : facility.cardNetwork || 'Card'}
+                          {facility.last4Digits ? ` · ••${facility.last4Digits}` : ''}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className={`block text-sm tabular-nums font-semibold text-ink whitespace-nowrap ${blur}`}>
+                          {money(available)}
                         </span>
-                        <div className="flex items-center gap-1.5 text-xs sm:text-xs text-ink-soft truncate">
-                          <span className="hidden sm:inline text-ink-soft" aria-hidden="true">
-                            ·
-                          </span>
-                          <span>
-                            {isPaylater
-                              ? 'PayLater'
-                              : facility.cardNetwork || 'Card'}
-                          </span>
-                          {facility.last4Digits && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>••{facility.last4Digits}</span>
-                            </>
-                          )}
-                          <span className="hidden sm:inline" aria-hidden="true">·</span>
-                          <span className="hidden sm:inline whitespace-nowrap">
-                            Bill {facility.billingDate || 25} / Due {facility.dueDate || 10}
-                          </span>
-                        </div>
+                        <span className="block text-[11px] text-ink-soft leading-tight">available</span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div className="text-right">
-                        <span className={`text-[13px] sm:text-sm tabular-nums font-semibold text-ink whitespace-nowrap block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                          {formatMasked(available, 'IDR', isPrivacyMode)}
+                    <div className="pl-12 space-y-1.5">
+                      <div className="h-1.5 bg-ink/10 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            utilization > 70 ? 'bg-expense' : utilization > 40 ? 'bg-warn' : 'bg-accent'
+                          }`}
+                          style={{ width: `${utilization}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs text-ink-soft tabular-nums">
+                        <span className="truncate">
+                          <span className={`text-warn font-semibold ${blur}`}>{money(debt)}</span>
+                          <span className="mx-1">of</span>
+                          <span className={blur}>{money(limit)}</span>
                         </span>
-                        <span className="text-xs text-ink-soft sm:ml-1 block sm:inline leading-none">
-                          avail
+                        <span className={`shrink-0 ${utilization > 70 ? 'text-expense font-semibold' : ''}`}>
+                          {utilization}% used
                         </span>
                       </div>
-
-                      {/* Desktop Inline Actions */}
-                      <button
-                        onClick={() => {
-                          setPayBillCard(facility);
-                          setIsPayBillOpen(true);
-                        }}
-                        className={`hidden sm:inline-flex px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                          isPaylater
-                            ? 'bg-accent/10 hover:bg-accent/20 text-accent border-accent/30'
-                            : 'bg-warn/10 hover:bg-warn/20 text-warn border-rule'
-                        }`}
-                      >
-                        Pay Bill
-                      </button>
-
-                      <button
-                        onClick={() => {
-                          setEditingAccount(facility);
-                          setIsAddAccountOpen(true);
-                        }}
-                        className="hidden sm:inline-flex p-1.5 rounded-control text-ink-soft hover:text-ink hover:bg-ink/[0.06] transition-colors cursor-pointer"
-                        title="Edit facility parameters"
-                      >
-                        <Edit2 className="w-3 h-3" />
-                      </button>
                     </div>
-                  </div>
 
-                  {/* Row 2: Utilization Progress Bar + Used/Limit Stats */}
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 pl-9 sm:pl-8 text-xs min-w-0">
-                    <div className="w-full sm:flex-1 h-1.5 sm:h-1 bg-ink/10 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full transition-all ${
-                          utilization > 70
-                            ? 'bg-expense'
-                            : utilization > 40
-                            ? 'bg-warn'
-                            : 'bg-accent'
-                        }`}
-                        style={{ width: `${utilization}%` }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0 text-ink-soft tabular-nums">
-                      <span>
-                        <span className={`text-warn font-semibold ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                          {formatMasked(debt, 'IDR', isPrivacyMode)}
-                        </span>
-                        <span className="mx-1">/</span>
-                        <span className={isPrivacyMode ? 'privacy-blur' : ''}>
-                          {formatMasked(limit, 'IDR', isPrivacyMode)}
-                        </span>
+                    <div className="flex items-center justify-between gap-2 pl-12 min-w-0">
+                      <span className="text-xs text-ink-soft truncate">
+                        Bill {facility.billingDate || 25} · Due {facility.dueDate || 10}
                       </span>
-                      <span className={utilization > 70 ? 'text-expense font-semibold' : ''}>
-                        {utilization}% used
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          onClick={() => {
+                            setPayBillCard(facility);
+                            setIsPayBillOpen(true);
+                          }}
+                          className={`h-8 px-3.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                            isPaylater
+                              ? 'bg-accent/15 hover:bg-accent/25 text-accent'
+                              : 'bg-warn/15 hover:bg-warn/25 text-warn'
+                          }`}
+                        >
+                          Pay Bill
+                        </button>
+                        <button
+                          onClick={() => openEdit(facility)}
+                          className="w-8 h-8 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink-soft hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
+                          title="Edit facility parameters"
+                          aria-label={`Edit ${facility.name}`}
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-
-                  {/* Row 3 (Mobile Only): Billing/Due Dates + Pay Bill & Edit Buttons */}
-                  <div className="flex sm:hidden items-center justify-between gap-2 pl-9 pt-0.5 min-w-0">
-                    <span className="text-xs text-ink-soft truncate">
-                      Bill {facility.billingDate || 25} · Due {facility.dueDate || 10}
-                    </span>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        onClick={() => {
-                          setPayBillCard(facility);
-                          setIsPayBillOpen(true);
-                        }}
-                        className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                          isPaylater
-                            ? 'bg-accent/10 hover:bg-accent/20 text-accent border-accent/30'
-                            : 'bg-warn/10 hover:bg-warn/20 text-warn border-rule'
-                        }`}
-                      >
-                        Pay Bill
-                      </button>
-
-                      <button
-                        onClick={() => {
-                          setEditingAccount(facility);
-                          setIsAddAccountOpen(true);
-                        }}
-                        className="p-1.5 rounded-control bg-ink/[0.04] text-ink-soft border border-rule transition-colors cursor-pointer"
-                        title="Edit facility parameters"
-                      >
-                        <Edit2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+                );
+              })}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 };

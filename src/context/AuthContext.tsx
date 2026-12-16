@@ -69,6 +69,8 @@ interface AuthContextType {
   logout: () => void;
   quickDemoLogin: () => Promise<void>;
   verifyPin: (inputPin: string) => boolean;
+  /** Unlocks after a successful fingerprint check (only when a PIN is set). */
+  unlockWithBiometric: () => boolean;
   savePin: (newPin: string) => Promise<void>;
   lockApp: () => void;
   openChangePin: () => void;
@@ -294,6 +296,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [savedPin]
   );
 
+  const unlockWithBiometric = useCallback((): boolean => {
+    if (!/^\d{4}$/.test(savedPin)) return false;
+    setIsPinLocked(false);
+    lastActivityRef.current = Date.now();
+    return true;
+  }, [savedPin]);
+
   const savePin = useCallback(
     async (newPin: string): Promise<void> => {
       const cleanPin = String(newPin || '').trim();
@@ -412,6 +421,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         quickDemoLogin,
         verifyPin,
+        unlockWithBiometric,
         savePin,
         lockApp,
         openChangePin,

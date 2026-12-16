@@ -24,6 +24,32 @@ export default defineConfig(() => {
           orientation: 'portrait-primary',
           start_url: './',
           scope: './',
+          // Share an image (struk / bukti transfer) from any app straight into the scanner.
+          share_target: {
+            action: './share-target',
+            method: 'POST',
+            enctype: 'multipart/form-data',
+            params: {
+              files: [{ name: 'image', accept: ['image/*'] }],
+            },
+          },
+          // Long-press the installed app icon for these shortcuts.
+          shortcuts: [
+            {
+              name: 'Scan struk',
+              short_name: 'Scan',
+              description: 'Scan struk atau bukti transfer',
+              url: './?action=scan',
+              icons: [{ src: './pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Tambah pengeluaran',
+              short_name: 'Tambah',
+              description: 'Catat pengeluaran baru',
+              url: './?action=add',
+              icons: [{ src: './pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
           icons: [
             {
               src: './pwa-192x192.png',
@@ -46,6 +72,8 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          // Handles POSTs from the share target (see public/share-target-sw.js).
+          importScripts: ['share-target-sw.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/^\/api/],

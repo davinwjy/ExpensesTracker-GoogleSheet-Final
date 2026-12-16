@@ -374,14 +374,22 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children }) => {
     };
   }, [isRefreshing, isAnyModalOpen, pullDistance, performSync]);
 
-  const rotationDeg = Math.min(180, (pullDistance / THRESHOLD) * 180);
+  // Arrow points down while pulling and flips up once releasing will sync (never sideways).
+  const rotationDeg = pullDistance >= THRESHOLD ? 180 : 0;
   const showPill = pullDistance > 10 || isRefreshing;
+
+  // Show the pill just below the sticky header so it never covers the title or header buttons.
+  const headerBottom =
+    showPill && typeof document !== 'undefined'
+      ? Math.max(0, Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0))
+      : 0;
 
   return (
     <div ref={containerRef} className="relative w-full">
       {/* Floating Pull-to-Refresh Indicator Pill */}
       <div
-        className={`fixed top-3 left-1/2 -translate-x-1/2 z-50 transition-all duration-200 pointer-events-none ${
+        style={{ top: headerBottom + 10 }}
+        className={`fixed left-1/2 -translate-x-1/2 z-50 transition-[opacity,transform] duration-200 pointer-events-none ${
           showPill
             ? 'opacity-100 translate-y-0 scale-100'
             : 'opacity-0 -translate-y-4 scale-95 pointer-events-none'
@@ -398,7 +406,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children }) => {
             <FileSpreadsheet className="w-4 h-4 text-ink animate-pulse flex-shrink-0" />
           ) : (
             <div
-              className="transition-transform duration-100 flex-shrink-0"
+              className="transition-transform duration-200 flex-shrink-0"
               style={{ transform: `rotate(${rotationDeg}deg)` }}
             >
               <ArrowDown className="w-4 h-4 text-ink" />
@@ -414,15 +422,8 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children }) => {
         </div>
       </div>
 
-      {/* Main Content with subtle natural downward translation while pulling */}
-      <div
-        style={{
-          transform: pullDistance > 0 ? `translate3d(0, ${pullDistance * 0.35}px, 0)` : 'none',
-          transition: isPulling ? 'none' : 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-        }}
-      >
-        {children}
-      </div>
+      {/* Content stays put while pulling; only the pill moves, so cards never shift. */}
+      {children}
     </div>
   );
 };
