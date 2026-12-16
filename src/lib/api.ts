@@ -18,6 +18,7 @@ import { localDb } from './localDb';
 import { firebaseAuth } from './firebase';
 import { saveAdminEmails } from './admin';
 import { scanReceiptLocally } from './localReceiptOcr';
+import { getGeminiApiKey, scanReceiptWithGeminiKey } from './geminiDirect';
 import { appsScriptService, getStoredAppsScriptUrl } from './appsScriptService';
 import { cleanCategories, normalizeReceiptResult, ReceiptScanRejected } from './receiptPrompt';
 
@@ -848,7 +849,8 @@ export const api = {
   },
 
   // AI Receipt & Payment Proof Scanner.
-  // Order: Express server Gemini (when a server exists and has a key) -> the user's Apps Script Gemini
+  // Order: Express server Gemini (when a server exists and has a key) -> the user's own Gemini key ->
+  // the user's Apps Script Gemini
   // (key kept in Script Properties) -> on-device OCR as the last resort (offline / no AI configured).
   async scanReceiptImage(data: {
     imageBase64: string;
@@ -895,9 +897,28 @@ export const api = {
       }
     }
 
-    // 2. The user's Google Apps Script, which calls Gemini with the key stored in Script Properties.
+    const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+
+    // 2. The user's own Gemini API key, called straight from the app (no server or Apps Script needed).
+    const geminiKey = getGeminiApiKey();
+    if (geminiKey && isOnline) {
+      try {
+        const raw = await scanReceiptWithGeminiKey(geminiKey, {
+          imageBase64: payload.imageBase64,
+          mimeType: payload.mimeType,
+          categories,
+          todayDate: payload.todayDate,
+        });
+        return { result: { ...normalizeReceiptResult(raw, categories, payload.todayDate), source: 'ai' } };
+      } catch (err: any) {
+        if (err instanceof ReceiptScanRejected) throw err;
+        aiUnavailableReason = String(err?.message || '') || 'AI Scan dengan Gemini API key gagal.';
+      }
+    }
+
+    // 3. The user's Google Apps Script, which calls Gemini with the key stored in Script Properties.
     const scriptUrl = getStoredAppsScriptUrl(userEmail);
-    if (scriptUrl && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    if (scriptUrl && isOnline) {
       try {
         const raw = await appsScriptService.scanReceipt(scriptUrl, {
           imageBase64: payload.imageBase64,
@@ -914,10 +935,13 @@ export const api = {
           : message || 'AI Scan lewat Apps Script gagal.';
       }
     } else if (!aiUnavailableReason) {
-      aiUnavailableReason = scriptUrl ? 'Sedang offline.' : 'AI Scan belum diatur (hubungkan Google Sheet + GEMINI_API_KEY).';
+      aiUnavailableReason =
+        !isOnline && (scriptUrl || geminiKey)
+          ? 'Sedang offline.'
+          : 'AI Scan belum diatur. Isi Gemini API key di menu AI Scan.';
     }
 
-    // 3. On-device OCR fallback.
+    // 4. On-device OCR fallback.
     const local = await scanReceiptLocally({
       imageDataUrl: getLocalDataUrl(),
       categories,

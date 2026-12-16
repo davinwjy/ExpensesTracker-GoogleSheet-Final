@@ -68,12 +68,13 @@ interface FinanceContextType {
 
   // Google Apps Script Storage & Sync
   appsScriptUrl: string;
-  setAppsScriptUrl: (url: string) => Promise<void>;
+  /** Connects the sheet. sheetWasEmpty: the sheet had no data yet (nothing was loaded from it). */
+  setAppsScriptUrl: (url: string) => Promise<{ sheetWasEmpty: boolean }>;
   disconnectAppsScript: () => Promise<void>;
   isAppsScriptConnected: boolean;
   isAppsScriptSyncing: boolean;
   syncAppsScriptNow: () => Promise<void>;
-  pushAllDataToGoogleSheet: () => Promise<{ success: boolean; pushedCount: { expenses: number; accounts: number; investments: number; budgets: number } }>;
+  pushAllDataToGoogleSheet: (targetScriptUrl?: string) => Promise<{ success: boolean; pushedCount: { expenses: number; accounts: number; investments: number; budgets: number } }>;
 
   // Legacy Google Sheets OAuth Props
   spreadsheetId: string;
@@ -536,11 +537,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     }
 
-    if (!saved) return;
+    if (!saved) return { sheetWasEmpty: false };
 
     await appsScriptService.initStructure(saved);
     const fresh = await appsScriptService.readAllData(saved);
-    if (fresh.accounts.length > 0 || fresh.transactions.length > 0 || fresh.investments.length > 0 || fresh.budgets.length > 0) {
+    const sheetHasData =
+      fresh.accounts.length > 0 || fresh.transactions.length > 0 || fresh.investments.length > 0 || fresh.budgets.length > 0;
+    if (sheetHasData) {
       setAccounts(fresh.accounts);
       setTransactions(fresh.transactions);
       setInvestments(fresh.investments);
@@ -552,6 +555,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const nextStats = computeStats(fresh.accounts, fresh.transactions, fresh.investments, usdIdrRate);
       setStats(nextStats);
     }
+    return { sheetWasEmpty: !sheetHasData };
   }, [user?.id, user?.email, settings, usdIdrRate]);
 
   // Automatically restore or backfill Apps Script URL when user logs in
@@ -891,8 +895,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
   }, [user?.id, user?.email, settings, isFirebase, showNotification]);
 
-  const pushAllDataToGoogleSheet = useCallback(async () => {
-    if (!appsScriptUrl && !spreadsheetId) {
+  const pushAllDataToGoogleSheet = useCallback(async (targetScriptUrl?: string) => {
+    const scriptUrl = targetScriptUrl || appsScriptUrl;
+    if (!scriptUrl && !spreadsheetId) {
       throw new Error('Belum ada Google Sheet / Apps Script yang terhubung.');
     }
 
@@ -964,8 +969,18 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       b.updatedAt || new Date().toISOString(),
     ]);
 
-    if (appsScriptUrl) {
-      await appsScriptService.bulkUploadData(appsScriptUrl, {
+    const counts = {
+      expenses: expensesRows.length,
+      accounts: accountsRows.length,
+      investments: investmentsRows.length,
+      budgets: budgetsRows.length,
+    };
+    if (counts.expenses + counts.accounts + counts.investments + counts.budgets === 0) {
+      return { success: true, pushedCount: counts };
+    }
+
+    if (scriptUrl) {
+      await appsScriptService.bulkUploadData(scriptUrl, {
         expenses: expensesRows,
         accounts: accountsRows,
         investments: investmentsRows,
@@ -989,16 +1004,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     }
 
-    const counts = {
-      expenses: expensesRows.length,
-      accounts: accountsRows.length,
-      investments: investmentsRows.length,
-      budgets: budgetsRows.length,
-    };
-
     showNotification({
-      title: 'Migrasi ke Google Sheet Berhasil',
-      message: `${counts.expenses} Transaksi, ${counts.accounts} Akun, ${counts.investments} Investasi, ${counts.budgets} Budget berhasil di-push ke Google Sheet!`,
+      title: 'Existing data copied to Google Sheet',
+      message: `${counts.expenses} transactions, ${counts.accounts} accounts, ${counts.investments} investments and ${counts.budgets} budgets copied.`,
       type: 'success',
       durationMs: 5000,
     });

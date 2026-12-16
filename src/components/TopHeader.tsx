@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Menu,
@@ -30,6 +31,7 @@ import {
   Wallet,
   Fingerprint,
   MessageSquareText,
+  Download,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -41,6 +43,9 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import { isUserAdmin } from '../lib/admin';
 import { useNavItems } from './Sidebar';
+import { AiScanKeyModal } from './Modals/AiScanKeyModal';
+import { buildFinanceWorkbook, exportFileName, saveWorkbook } from '../lib/dataExport';
+import { getGeminiApiKey } from '../lib/geminiDirect';
 
 const pageMeta: Record<
   string,
@@ -198,11 +203,41 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     isSheetsSyncing,
     setIsMobileAppModalOpen,
     setIsHoldingTypesModalOpen,
+    transactions,
+    accounts,
+    investments,
+    budgets,
+    showNotification,
   } = useFinance();
 
   const navItems = useNavItems();
   const [isNewMenuOpen, setIsNewMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isAiScanKeyOpen, setIsAiScanKeyOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const hasGeminiKey = isUserMenuOpen ? Boolean(getGeminiApiKey()) : false;
+
+  const handleExport = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const bytes = buildFinanceWorkbook({ transactions, accounts, investments, budgets });
+      const how = await saveWorkbook(bytes, exportFileName());
+      setIsUserMenuOpen(false);
+      showNotification({
+        title: 'Export ready',
+        message:
+          how === 'shared'
+            ? 'Choose where to save it, or open it with Google Sheets.'
+            : 'The Excel file was downloaded. Open it in Excel or upload it to Google Sheets.',
+        type: 'success',
+      });
+    } catch (err: any) {
+      showNotification({ title: 'Export failed', message: err?.message || 'Could not create the file.', type: 'error' });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const newMenuRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -582,11 +617,50 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                           : 'bg-ink/5 text-ink-soft'
                       }`}
                     >
-                      {isAppsScriptConnected || isSheetsConnected ? 'Connected' : 'Connect'}
+                      {isAppsScriptConnected || isSheetsConnected ? 'Connected' : 'Optional'}
                     </span>
                   </button>
 
-                  {/* Manual Data Sync */}
+                  {/* Export everything to an Excel file. Hidden once a Google Sheet is connected:
+                      the data already lives in that sheet. */}
+                  {!(isAppsScriptConnected || isSheetsConnected) && (
+                  <button
+                    onClick={handleExport}
+                    disabled={isExporting}
+                    className="w-full flex items-center justify-between px-3 py-2 text-[13px] text-ink hover:bg-ink/5 rounded-control cursor-pointer transition-colors disabled:opacity-60"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Download className="w-4 h-4 text-ink-soft shrink-0" />
+                      <span className="font-medium">Export Data</span>
+                    </span>
+                    <span className="text-xs text-ink-soft">{isExporting ? 'Preparing…' : '.xlsx'}</span>
+                  </button>
+                  )}
+
+                  {/* Gemini key for AI Scan */}
+                  <button
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      setIsAiScanKeyOpen(true);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 text-[13px] text-ink hover:bg-ink/5 rounded-control cursor-pointer transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <ScanLine className="w-4 h-4 text-ink-soft shrink-0" />
+                      <span className="font-medium">AI Scan</span>
+                    </span>
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded-control font-medium ${
+                        hasGeminiKey ? 'bg-income/10 text-income' : 'bg-ink/5 text-ink-soft'
+                      }`}
+                    >
+                      {hasGeminiKey ? 'On' : 'Set up'}
+                    </span>
+                  </button>
+
+                  {/* Manual sync: only meaningful with a Google Sheet (or the self-hosted server).
+                      Firebase-only accounts already sync in realtime. */}
+                  {(isAppsScriptConnected || isSheetsConnected || !isFirebase) && (
                   <button
                     onClick={handleMenuSync}
                     disabled={isSyncingActive}
@@ -601,9 +675,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                       <span className="font-medium">Sync Data Now</span>
                     </span>
                     <span className="text-xs text-ink-soft">
-                      {isSyncingActive ? 'Syncing...' : 'Cloud & Sheet'}
+                      {isSyncingActive ? 'Syncing...' : isAppsScriptConnected || isSheetsConnected ? 'Google Sheet' : 'Server'}
                     </span>
                   </button>
+                  )}
 
                   {/* Change 4-Digit PIN */}
                   <button
@@ -640,6 +715,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </div>
         </div>
       </div>
+      {createPortal(
+        <AiScanKeyModal isOpen={isAiScanKeyOpen} onClose={() => setIsAiScanKeyOpen(false)} />,
+        document.body
+      )}
     </header>
   );
 };

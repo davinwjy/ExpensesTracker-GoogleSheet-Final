@@ -34,9 +34,14 @@ interface WidgetPlugin {
   clear(): Promise<void>;
 }
 
+interface FileSharePlugin {
+  share(options: { base64: string; fileName: string; mimeType: string; title?: string }): Promise<{ ok: boolean }>;
+}
+
 const ShareIntent = registerPlugin<ShareIntentPlugin>('WTShareIntent');
 const HomeWidget = registerPlugin<WidgetPlugin>('WTWidget');
 const Biometric = registerPlugin<BiometricPlugin>('WTBiometric');
+const FileShare = registerPlugin<FileSharePlugin>('WTFileShare');
 
 export const isNativeAndroid = (): boolean =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
@@ -142,4 +147,16 @@ export async function clearHomeWidget(): Promise<void> {
   } catch {
     // ignore
   }
+}
+
+/** Opens Android's share sheet for a file. Returns false when the native plugin is missing (web, old APK). */
+export async function shareNativeFile(options: {
+  base64: string;
+  fileName: string;
+  mimeType: string;
+  title?: string;
+}): Promise<boolean> {
+  if (!hasPlugin('WTFileShare')) return false;
+  await FileShare.share(options);
+  return true;
 }

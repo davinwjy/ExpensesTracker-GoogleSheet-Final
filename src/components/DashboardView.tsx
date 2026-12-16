@@ -20,7 +20,6 @@ import {
   isTransactionLocked,
   isMasterCategory,
 } from '../lib/formatters';
-import { GoogleSheetConnectBanner } from './GoogleSheetConnectBanner';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -138,8 +137,6 @@ export const DashboardView: React.FC = () => {
 
   return (
     <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-10 min-w-0">
-      {/* GOOGLE APPS SCRIPT CONNECT BANNER (WITH 3-STEP GUIDE) */}
-      <GoogleSheetConnectBanner />
 
       {/* NET WORTH OVERVIEW: hero card + bento metric tiles */}
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
