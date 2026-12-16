@@ -15,6 +15,7 @@ export interface ExchangeRateResult {
 const STORAGE_KEY_AUTO = 'wealthtrack_rate_auto_update';
 const STORAGE_KEY_LAST = 'wealthtrack_rate_last_updated';
 const STORAGE_KEY_SOURCE = 'wealthtrack_rate_source';
+const STORAGE_KEY_RATE = 'wealthtrack_rate_value';
 
 export const exchangeRateService = {
   /**
@@ -114,15 +115,23 @@ export const exchangeRateService = {
     localStorage.setItem(STORAGE_KEY_AUTO, String(enabled));
   },
 
-  getLastRateInfo(): { timestamp: string | null; source: string } {
+  /**
+   * Last known rate together with the time it was fetched. The timestamp only counts when the
+   * rate itself is stored too, so a fresh timestamp can never sit next to a stale/default rate.
+   */
+  getLastRateInfo(): { timestamp: string | null; source: string; rate: number | null } {
+    const rate = Number(localStorage.getItem(STORAGE_KEY_RATE));
+    const hasRate = Number.isFinite(rate) && rate > 0;
     return {
-      timestamp: localStorage.getItem(STORAGE_KEY_LAST),
+      timestamp: hasRate ? localStorage.getItem(STORAGE_KEY_LAST) : null,
       source: localStorage.getItem(STORAGE_KEY_SOURCE) || 'Google Finance',
+      rate: hasRate ? rate : null,
     };
   },
 
-  saveLastRateInfo(info: { source: string; timestamp: string }): void {
+  saveLastRateInfo(info: { source: string; timestamp: string; rate?: number }): void {
     localStorage.setItem(STORAGE_KEY_LAST, info.timestamp);
     localStorage.setItem(STORAGE_KEY_SOURCE, info.source);
+    if (info.rate && info.rate > 0) localStorage.setItem(STORAGE_KEY_RATE, String(info.rate));
   },
 };

@@ -12,6 +12,7 @@ import {
   Target,
   X,
   ScanLine,
+  MessageSquareText,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 
@@ -27,6 +28,7 @@ export const MobileNav: React.FC = () => {
     setEditingTransaction,
     isMobileQuickMenuOpen: isQuickMenuOpen,
     setIsMobileQuickMenuOpen: setIsQuickMenuOpen,
+    setIsQuickChatOpen,
   } = useFinance();
 
   const leftNavTabs = [
@@ -63,19 +65,21 @@ export const MobileNav: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] inset-x-4 z-50 p-4 bg-sheet border border-rule rounded-panel shadow-lg space-y-2.5 max-w-sm mx-auto"
+            className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] inset-x-4 z-50 p-3.5 bg-sheet border border-rule rounded-panel shadow-lg space-y-3 max-w-sm mx-auto"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-rule">
+            <div className="flex items-center justify-between">
               <span className="text-[13px] font-semibold text-ink">Quick Actions</span>
               <button
                 onClick={() => setIsQuickMenuOpen(false)}
-                className="p-1 text-ink-soft hover:text-ink rounded-control cursor-pointer"
+                aria-label="Close quick actions"
+                className="w-7 h-7 -mr-1 flex items-center justify-center text-ink-soft hover:text-ink rounded-full hover:bg-ink/5 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-1.5">
+            {/* Fast capture: scan or chat */}
+            <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => {
                   setIsQuickMenuOpen(false);
@@ -84,121 +88,112 @@ export const MobileNav: React.FC = () => {
                   setTransactionInitialScanOpen(true);
                   setIsAddExpenseOpen(true);
                 }}
-                className="w-full flex items-center gap-3 p-2.5 rounded-control bg-accent/10 hover:bg-accent/15 text-ink transition-colors cursor-pointer"
+                className="flex flex-col items-start gap-2 p-3 rounded-[16px] bg-hero text-on-hero text-left hover:opacity-95 transition-opacity cursor-pointer min-w-0"
               >
-                <div className="w-8 h-8 rounded-control bg-accent text-on-accent flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-[10px] bg-white/15 flex items-center justify-center">
                   <ScanLine className="w-4 h-4" />
-                </div>
-                <div className="text-left min-w-0">
-                  <p className="text-[13px] font-semibold text-ink">Scan Bill / Payment</p>
-                  <p className="text-xs text-ink-soft truncate">Camera, upload, or paste screenshot</p>
-                </div>
+                </span>
+                <span className="min-w-0 w-full">
+                  <span className="block text-[13px] font-semibold leading-tight">Scan Bill</span>
+                </span>
               </button>
 
               <button
                 onClick={() => {
                   setIsQuickMenuOpen(false);
-                  setEditingTransaction(null);
-                  setTransactionInitialType('expense');
-                  setTransactionInitialScanOpen(false);
-                  setIsAddExpenseOpen(true);
+                  setIsQuickChatOpen(true);
                 }}
-                className="w-full flex items-center gap-3 p-2.5 rounded-control hover:bg-ink/5 text-ink transition-colors cursor-pointer"
+                className="flex flex-col items-start gap-2 p-3 rounded-[16px] bg-accent/10 hover:bg-accent/15 text-ink text-left transition-colors cursor-pointer min-w-0"
               >
-                <div className="w-8 h-8 rounded-control bg-ink/5 text-ink-soft flex items-center justify-center shrink-0">
-                  <Receipt className="w-4 h-4" />
-                </div>
-                <div className="text-left min-w-0">
-                  <p className="text-[13px] font-semibold text-ink">Record Expense</p>
-                  <p className="text-xs text-ink-soft truncate">Deduct from bank or cash</p>
-                </div>
-              </button>
-
-              <button
-                onClick={() => {
-                  setIsQuickMenuOpen(false);
-                  setEditingTransaction(null);
-                  setTransactionInitialType('income');
-                  setTransactionInitialScanOpen(false);
-                  setIsAddExpenseOpen(true);
-                }}
-                className="w-full flex items-center gap-3 p-2.5 rounded-control hover:bg-ink/5 text-ink transition-colors cursor-pointer"
-              >
-                <div className="w-8 h-8 rounded-control bg-income/10 text-income flex items-center justify-center shrink-0">
-                  <ArrowDownRight className="w-4 h-4" />
-                </div>
-                <div className="text-left min-w-0">
-                  <p className="text-[13px] font-semibold text-ink">Record Income</p>
-                  <p className="text-xs text-ink-soft truncate">Salary, bonus, freelance deposit</p>
-                </div>
-              </button>
-
-              <button
-                onClick={() => {
-                  setIsQuickMenuOpen(false);
-                  setTransferInitialMode('bank_to_investment');
-                  setIsTransferOpen(true);
-                }}
-                className="w-full flex items-center gap-3 p-2.5 rounded-control hover:bg-ink/5 text-ink transition-colors cursor-pointer"
-              >
-                <div className="w-8 h-8 rounded-control bg-ink/5 text-ink-soft flex items-center justify-center shrink-0">
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-                <div className="text-left min-w-0">
-                  <p className="text-[13px] font-semibold text-ink">Bank to Investment</p>
-                  <p className="text-xs text-ink-soft truncate">Directly fund stocks, crypto, USD</p>
-                </div>
-              </button>
-
-              <button
-                onClick={() => {
-                  setIsQuickMenuOpen(false);
-                  setTransferInitialMode('account_to_account');
-                  setIsTransferOpen(true);
-                }}
-                className="w-full flex items-center gap-3 p-2.5 rounded-control hover:bg-ink/5 text-ink transition-colors cursor-pointer"
-              >
-                <div className="w-8 h-8 rounded-control bg-ink/5 text-ink-soft flex items-center justify-center shrink-0">
-                  <ArrowRightLeft className="w-4 h-4" />
-                </div>
-                <div className="text-left min-w-0">
-                  <p className="text-[13px] font-semibold text-ink">Account Transfer</p>
-                  <p className="text-xs text-ink-soft truncate">Transfer between accounts</p>
-                </div>
+                <span className="w-8 h-8 rounded-[10px] bg-accent text-on-accent flex items-center justify-center">
+                  <MessageSquareText className="w-4 h-4" />
+                </span>
+                <span className="min-w-0 w-full">
+                  <span className="block text-[13px] font-semibold leading-tight">Log via Chat</span>
+                </span>
               </button>
             </div>
 
-            {/* 1-Tap Workspace Shortcuts for Budgeting & Analytics */}
-            <div className="pt-2 border-t border-rule grid grid-cols-2 gap-1.5">
-              <button
-                onClick={() => {
-                  setIsQuickMenuOpen(false);
-                  setActiveTab('budgeting');
-                }}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-control text-[13px] font-semibold border transition-colors cursor-pointer ${
-                  activeTab === 'budgeting'
-                    ? 'bg-accent/10 text-accent border-accent/30'
-                    : 'text-ink border-rule hover:bg-ink/5'
-                }`}
-              >
-                <Target className="w-3.5 h-3.5 shrink-0" />
-                <span>Budgeting</span>
-              </button>
+            {/* Manual entries */}
+            <div className="grid grid-cols-4 gap-1">
+              {[
+                {
+                  label: 'Expense',
+                  icon: Receipt,
+                  tone: 'bg-expense/10 text-expense',
+                  onClick: () => {
+                    setEditingTransaction(null);
+                    setTransactionInitialType('expense');
+                    setTransactionInitialScanOpen(false);
+                    setIsAddExpenseOpen(true);
+                  },
+                },
+                {
+                  label: 'Income',
+                  icon: ArrowDownRight,
+                  tone: 'bg-income/10 text-income',
+                  onClick: () => {
+                    setEditingTransaction(null);
+                    setTransactionInitialType('income');
+                    setTransactionInitialScanOpen(false);
+                    setIsAddExpenseOpen(true);
+                  },
+                },
+                {
+                  label: 'Invest',
+                  icon: TrendingUp,
+                  tone: 'bg-ink/[0.06] text-ink',
+                  onClick: () => {
+                    setTransferInitialMode('bank_to_investment');
+                    setIsTransferOpen(true);
+                  },
+                },
+                {
+                  label: 'Transfer',
+                  icon: ArrowRightLeft,
+                  tone: 'bg-ink/[0.06] text-ink',
+                  onClick: () => {
+                    setTransferInitialMode('account_to_account');
+                    setIsTransferOpen(true);
+                  },
+                },
+              ].map(({ label, icon: Icon, tone, onClick }) => (
+                <button
+                  key={label}
+                  onClick={() => {
+                    setIsQuickMenuOpen(false);
+                    onClick();
+                  }}
+                  className="flex flex-col items-center gap-1.5 py-2 rounded-[14px] hover:bg-ink/5 transition-colors cursor-pointer"
+                >
+                  <span className={`w-11 h-11 rounded-[14px] flex items-center justify-center ${tone}`}>
+                    <Icon className="w-[18px] h-[18px]" />
+                  </span>
+                  <span className="text-[11px] font-medium text-ink">{label}</span>
+                </button>
+              ))}
+            </div>
 
-              <button
-                onClick={() => {
-                  setIsQuickMenuOpen(false);
-                  setActiveTab('stats');
-                }}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-control text-[13px] font-semibold border transition-colors cursor-pointer ${
-                  activeTab === 'stats'
-                    ? 'bg-accent/10 text-accent border-accent/30'
-                    : 'text-ink border-rule hover:bg-ink/5'
-                }`}
-              >
-                <PieChart className="w-3.5 h-3.5 shrink-0" />
-                <span>Analytics</span>
-              </button>
+            {/* Workspace shortcuts */}
+            <div className="grid grid-cols-2 gap-1.5 pt-2.5 border-t border-rule">
+              {[
+                { tab: 'budgeting' as const, label: 'Budgeting', icon: Target },
+                { tab: 'stats' as const, label: 'Analytics', icon: PieChart },
+              ].map(({ tab, label, icon: Icon }) => (
+                <button
+                  key={tab}
+                  onClick={() => {
+                    setIsQuickMenuOpen(false);
+                    setActiveTab(tab);
+                  }}
+                  className={`h-9 flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    activeTab === tab ? 'bg-accent/12 text-accent' : 'bg-ink/[0.04] text-ink hover:bg-ink/[0.08]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{label}</span>
+                </button>
+              ))}
             </div>
           </motion.div>
         )}

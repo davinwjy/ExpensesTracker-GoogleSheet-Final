@@ -419,7 +419,8 @@ export const firestoreService = {
     await deleteDoc(doc(firestoreDb, 'budgets', budgetId));
   },
 
-  async saveSettings(settings: UserSettings): Promise<void> {
+  /** Merge-writes only the given fields, so a stale local copy can't overwrite newer values (e.g. the rate). */
+  async saveSettings(settings: Partial<UserSettings> & { userId: string }): Promise<void> {
     if (!firestoreDb) throw new Error('Firestore not ready');
     await setDoc(doc(firestoreDb, 'settings', settings.userId), sanitizeForFirestore(settings), { merge: true });
   },

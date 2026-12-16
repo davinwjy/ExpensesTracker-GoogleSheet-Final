@@ -27,7 +27,9 @@ import {
   INCOME_CATEGORIES,
   sortTransactionsNewestFirst,
   isTransactionLocked,
+  isSpendingTransaction,
 } from '../lib/formatters';
+import { matchesSearch, parseSearchQuery } from '../lib/searchQuery';
 import { Transaction } from '../types';
 
 const FILTER_FIELD =
@@ -235,15 +237,15 @@ export const ExpensesView: React.FC = () => {
     setDatePreset('all');
   };
 
+  // Smart search: text + amount filters such as "> 100rb", "50k", "100rb-250rb"
+  const parsedSearch = parseSearchQuery(searchQuery);
+
   // Filter transactions (Sorted newest date first)
   const filteredTransactions = sortTransactionsNewestFirst(
     transactions.filter((tx) => {
       // Search
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchCat = tx.category.toLowerCase().includes(q);
-        const matchNotes = tx.notes ? tx.notes.toLowerCase().includes(q) : false;
-        if (!matchCat && !matchNotes) return false;
+        if (!matchesSearch(tx, parsedSearch)) return false;
       }
 
       // Account filter
@@ -281,14 +283,9 @@ export const ExpensesView: React.FC = () => {
     })
   );
 
-  // Calculate totals for filtered list (Exclude credit card usage from expenses; paybill from bank/cash counts as expense)
+  // Card purchases count when made; card bill payments are debt settlement, not new spending
   const totalFilteredExpense = filteredTransactions
-    .filter((t) => {
-      if (t.type !== 'expense') return false;
-      const acc = accounts.find((a) => a.id === t.accountId);
-      if (acc && (acc.type === 'credit_card' || acc.type === 'paylater')) return false;
-      return true;
-    })
+    .filter((t) => isSpendingTransaction(t))
     .reduce((sum, t) => sum + t.amount, 0);
 
   const totalFilteredIncome = filteredTransactions
@@ -383,7 +380,7 @@ export const ExpensesView: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search memo or notes..."
+                placeholder="Cari catatan, kategori, atau > 100rb"
                 className={`${FILTER_FIELD} pl-9 pr-8`}
               />
               {searchQuery && (

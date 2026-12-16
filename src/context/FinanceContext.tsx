@@ -113,6 +113,8 @@ interface FinanceContextType {
   setIsMobileMenuOpen: (v: boolean) => void;
   isMobileQuickMenuOpen: boolean;
   setIsMobileQuickMenuOpen: (v: boolean) => void;
+  isQuickChatOpen: boolean;
+  setIsQuickChatOpen: (v: boolean) => void;
   announcement: SystemAnnouncement | null;
   refreshAnnouncement: () => Promise<void>;
   refreshData: () => Promise<void>;
@@ -332,7 +334,24 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return null;
   });
   const [settings, setSettings] = useState<UserSettings | null>(() => cachedSnapshot?.settings || null);
-  const [usdIdrRate, setUsdIdrRate] = useState<number>(() => cachedSnapshot?.usdIdrRate || 15850);
+  // The rate and the time it was fetched always travel together; pick whichever stored pair is newest.
+  const initialRateInfo = React.useMemo(() => {
+    const local = exchangeRateService.getLastRateInfo();
+    const snapTs = cachedSnapshot?.rateLastUpdated || null;
+    const snapRate = cachedSnapshot?.usdIdrRate || null;
+    const localIsNewer =
+      local.rate && local.timestamp && (!snapTs || Date.parse(local.timestamp) >= Date.parse(snapTs));
+    if (localIsNewer) {
+      return { rate: local.rate as number, timestamp: local.timestamp, source: local.source };
+    }
+    return {
+      rate: snapRate || local.rate || 15850,
+      timestamp: snapRate && snapTs ? snapTs : null,
+      source: cachedSnapshot?.rateSource || local.source,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [usdIdrRate, setUsdIdrRate] = useState<number>(() => initialRateInfo.rate);
   const usdIdrRateRef = useRef<number>(usdIdrRate);
   useEffect(() => {
     usdIdrRateRef.current = usdIdrRate;
@@ -341,12 +360,46 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // Idempotency tracking ref to prevent duplicate transaction submissions in-flight
   const recentIdempotencyKeysRef = useRef<Map<string, number>>(new Map());
 
-  const [rateSource, setRateSource] = useState<string>(() => {
-    return cachedSnapshot?.rateSource || exchangeRateService.getLastRateInfo().source;
-  });
-  const [rateLastUpdated, setRateLastUpdated] = useState<string | null>(() => {
-    return cachedSnapshot?.rateLastUpdated || exchangeRateService.getLastRateInfo().timestamp;
-  });
+  const [rateSource, setRateSource] = useState<string>(() => initialRateInfo.source);
+  const [rateLastUpdated, setRateLastUpdated] = useState<string | null>(() => initialRateInfo.timestamp);
+  const rateLastUpdatedRef = useRef<string | null>(rateLastUpdated);
+  const rateSourceRef = useRef<string>(rateSource);
+  useEffect(() => {
+    rateLastUpdatedRef.current = rateLastUpdated;
+  }, [rateLastUpdated]);
+  useEffect(() => {
+    rateSourceRef.current = rateSource;
+  }, [rateSource]);
+
+  /**
+   * Applies the rate from loaded settings only when it is at least as new as the one we already have.
+   * Settings without a rate timestamp (defaults, cached placeholders) never replace a fetched rate.
+   */
+  const applyIncomingRate = useCallback(
+    (incoming?: Partial<UserSettings> | null): { rate: number; timestamp: string | null; source: string } => {
+      const incomingRate = Number(incoming?.usdIdrRate) || 0;
+      const incomingTs = incoming?.rateLastUpdated || null;
+      const currentRate = usdIdrRateRef.current;
+      const currentTs = rateLastUpdatedRef.current;
+      const isNewer =
+        incomingRate > 0 &&
+        ((incomingTs && (!currentTs || Date.parse(incomingTs) >= Date.parse(currentTs))) ||
+          (!incomingTs && !currentTs));
+      if (isNewer) {
+        const source = incoming?.rateSource || rateSourceRef.current;
+        usdIdrRateRef.current = incomingRate;
+        rateLastUpdatedRef.current = incomingTs;
+        rateSourceRef.current = source;
+        setUsdIdrRate(incomingRate);
+        setRateLastUpdated(incomingTs);
+        setRateSource(source);
+        if (incomingTs) exchangeRateService.saveLastRateInfo({ rate: incomingRate, timestamp: incomingTs, source });
+        return { rate: incomingRate, timestamp: incomingTs, source };
+      }
+      return { rate: currentRate || incomingRate || 15850, timestamp: currentTs, source: rateSourceRef.current };
+    },
+    []
+  );
   const [isRateAutoUpdate, setIsRateAutoUpdateState] = useState<boolean>(() => {
     return exchangeRateService.getAutoUpdateEnabled();
   });
@@ -479,7 +532,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (settings) {
         const nextSettings: UserSettings = { ...settings, appsScriptUrl: saved };
         setSettings(nextSettings);
-        firestoreService.saveSettings(nextSettings).catch(() => {});
+        firestoreService.saveSettings({ userId: user.id, appsScriptUrl: saved }).catch(() => {});
       }
     }
 
@@ -696,7 +749,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     applyTheme(newTheme);
     if (user) {
       if (isFirebase && settings) {
-        firestoreService.saveSettings({ ...settings, theme: newTheme });
+        firestoreService.saveSettings({ userId: settings.userId || user.id, theme: newTheme }).catch(() => {});
       } else {
         api.updateSettings({ theme: newTheme }).catch(() => {});
       }
@@ -794,6 +847,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [payBillCard, setPayBillCard] = useState<Account | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileQuickMenuOpen, setIsMobileQuickMenuOpen] = useState(false);
+  const [isQuickChatOpen, setIsQuickChatOpen] = useState(false);
   const [isBudgetSyncing, setIsBudgetSyncing] = useState(false);
 
   // Popup Notification State
@@ -818,7 +872,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const nextSettings: UserSettings = { ...settings, appsScriptUrl: '' };
       setSettings(nextSettings);
       if (isFirebase) {
-        firestoreService.saveSettings(nextSettings).catch(() => {});
+        firestoreService.saveSettings({ userId: settings.userId, appsScriptUrl: '' }).catch(() => {});
       }
     }
     if (user?.id && user?.email !== 'demo@wealthtrack.pro') {
@@ -963,6 +1017,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Ref trackers to guarantee zero stale closure issues in hardware/gesture back handlers
   const isMobileQuickMenuOpenRef = useRef(false);
+  const isQuickChatOpenRef = useRef(false);
   const isMobileMenuOpenRef = useRef(false);
   const isAddExpenseOpenRef = useRef(false);
   const isTransferOpenRef = useRef(false);
@@ -980,6 +1035,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const lastBackPressTimeRef = useRef<number>(0);
 
   useEffect(() => { isMobileQuickMenuOpenRef.current = isMobileQuickMenuOpen; }, [isMobileQuickMenuOpen]);
+  useEffect(() => { isQuickChatOpenRef.current = isQuickChatOpen; }, [isQuickChatOpen]);
   useEffect(() => { isMobileMenuOpenRef.current = isMobileMenuOpen; }, [isMobileMenuOpen]);
   useEffect(() => { isAddExpenseOpenRef.current = isAddExpenseOpen; }, [isAddExpenseOpen]);
   useEffect(() => { isTransferOpenRef.current = isTransferOpen; }, [isTransferOpen]);
@@ -997,6 +1053,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const isAnyModalOpen =
     isMobileQuickMenuOpen ||
+    isQuickChatOpen ||
     isMobileMenuOpen ||
     isAddExpenseOpen ||
     isTransferOpen ||
@@ -1022,6 +1079,10 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // 1. If any modal / quick action / drawer is open, close it first
     if (isMobileQuickMenuOpenRef.current) {
       setIsMobileQuickMenuOpen(false);
+      return true;
+    }
+    if (isQuickChatOpenRef.current) {
+      setIsQuickChatOpen(false);
       return true;
     }
     if (isMobileMenuOpenRef.current) {
@@ -1292,10 +1353,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
       }
 
-      const rate = data.settings?.usdIdrRate || usdIdrRateRef.current || 15850;
-      setUsdIdrRate(rate);
-      if (data.settings?.rateSource) setRateSource(data.settings.rateSource);
-      if (data.settings?.rateLastUpdated) setRateLastUpdated(data.settings.rateLastUpdated);
+      const rateInfo = applyIncomingRate(data.settings);
+      const rate = rateInfo.rate;
       if (data.settings?.autoUpdateRate !== undefined) {
         setIsRateAutoUpdateState(data.settings.autoUpdateRate);
         exchangeRateService.setAutoUpdateEnabled(data.settings.autoUpdateRate);
@@ -1313,14 +1372,14 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         budgets: data.budgets && data.budgets.length > 0 ? data.budgets : budgetsRef.current,
         settings: data.settings,
         usdIdrRate: rate,
-        rateSource: data.settings?.rateSource,
-        rateLastUpdated: data.settings?.rateLastUpdated,
+        rateSource: rateInfo.source,
+        rateLastUpdated: rateInfo.timestamp || undefined,
         stats: computed,
       });
     });
 
     return () => unsubscribe();
-  }, [isFirebase, user, appsScriptUrl, spreadsheetId]);
+  }, [isFirebase, user, appsScriptUrl, spreadsheetId, applyIncomingRate]);
 
   // 2. STANDARD SERVER / LOCAL REFRESH (when not Firebase)
   const refreshData = useCallback(async () => {
@@ -1356,11 +1415,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
       setStats(statsRes);
       setSettings(setRes.settings);
-      if (setRes.settings?.usdIdrRate) {
-        setUsdIdrRate(setRes.settings.usdIdrRate);
-      }
-      if (setRes.settings?.rateSource) setRateSource(setRes.settings.rateSource);
-      if (setRes.settings?.rateLastUpdated) setRateLastUpdated(setRes.settings.rateLastUpdated);
+      const rateInfo = applyIncomingRate(setRes.settings);
       if (setRes.settings?.autoUpdateRate !== undefined) {
         setIsRateAutoUpdateState(setRes.settings.autoUpdateRate);
         exchangeRateService.setAutoUpdateEnabled(setRes.settings.autoUpdateRate);
@@ -1421,7 +1476,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         holdingTypes: htRes?.holdingTypes,
         stats: statsRes,
         settings: setRes.settings,
-        usdIdrRate: setRes.settings?.usdIdrRate,
+        usdIdrRate: rateInfo.rate,
+        rateSource: rateInfo.source,
+        rateLastUpdated: rateInfo.timestamp || undefined,
       });
     } catch (err) {
       console.error('Failed to load finance data:', err);
@@ -2935,7 +2992,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       };
       setSettings(nextSettings);
       if (isFirebase && user) {
-        await firestoreService.saveSettings(nextSettings).catch(() => {});
+        await firestoreService.saveSettings({ userId: user.id, customCategories: nextCustom }).catch(() => {});
       } else {
         await api.updateSettings({ customCategories: nextCustom } as any).catch(() => {});
       }
@@ -2961,7 +3018,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       };
       setSettings(nextSettings);
       if (isFirebase && user) {
-        await firestoreService.saveSettings(nextSettings).catch(() => {});
+        await firestoreService.saveSettings({ userId: user.id, customCategories: nextCustom }).catch(() => {});
       } else {
         await api.updateSettings({ customCategories: nextCustom } as any).catch(() => {});
       }
@@ -3527,9 +3584,15 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const src = res.source;
       const ts = res.timestamp;
 
+      usdIdrRateRef.current = newRate;
+      rateLastUpdatedRef.current = ts;
+      rateSourceRef.current = src;
       setUsdIdrRate(newRate);
       setRateSource(src);
       setRateLastUpdated(ts);
+      // Persist immediately so the next app start uses this rate even before the cloud responds.
+      offlineSyncManager.saveSnapshot({ usdIdrRate: newRate, rateSource: src, rateLastUpdated: ts });
+      setSettings((prev) => (prev ? { ...prev, usdIdrRate: newRate, rateSource: src, rateLastUpdated: ts } : prev));
 
       // Recompute stats with new rate
       setStats((prevStats) => {
@@ -3538,15 +3601,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
 
       if (isFirebase && user) {
-        if (settings) {
-          await firestoreService.saveSettings({
-            ...settings,
-            usdIdrRate: newRate,
-            rateSource: src,
-            rateLastUpdated: ts,
-            autoUpdateRate: isRateAutoUpdate,
-          });
-        }
+        await firestoreService.saveSettings({
+          userId: user.id,
+          usdIdrRate: newRate,
+          rateSource: src,
+          rateLastUpdated: ts,
+          autoUpdateRate: isRateAutoUpdate,
+        });
       } else {
         await api.updateSettings({
           usdIdrRate: newRate,
@@ -3563,7 +3624,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } finally {
       setIsRateFetching(false);
     }
-  }, [accounts, transactions, investments, isFirebase, user, settings, isRateAutoUpdate]);
+  }, [accounts, transactions, investments, isFirebase, user, isRateAutoUpdate]);
 
   // Auto update every 12 hours from Google Finance / market feeds
   useEffect(() => {
@@ -3606,11 +3667,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsRateAutoUpdateState(enabled);
     exchangeRateService.setAutoUpdateEnabled(enabled);
 
-    if (isFirebase && user && settings) {
-      await firestoreService.saveSettings({
-        ...settings,
-        autoUpdateRate: enabled,
-      });
+    if (isFirebase && user) {
+      await firestoreService.saveSettings({ userId: user.id, autoUpdateRate: enabled });
     } else {
       await api.updateSettings({ autoUpdateRate: enabled });
     }
@@ -3622,10 +3680,15 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const updateRate = async (newRate: number, source: string = 'Manual Custom') => {
     const ts = new Date().toISOString();
+    usdIdrRateRef.current = newRate;
+    rateLastUpdatedRef.current = ts;
+    rateSourceRef.current = source;
     setUsdIdrRate(newRate);
     setRateSource(source);
     setRateLastUpdated(ts);
-    exchangeRateService.saveLastRateInfo({ source, timestamp: ts });
+    exchangeRateService.saveLastRateInfo({ source, timestamp: ts, rate: newRate });
+    offlineSyncManager.saveSnapshot({ usdIdrRate: newRate, rateSource: source, rateLastUpdated: ts });
+    setSettings((prev) => (prev ? { ...prev, usdIdrRate: newRate, rateSource: source, rateLastUpdated: ts } : prev));
 
     setStats((prevStats) => {
       if (!prevStats && accounts.length === 0 && investments.length === 0) return prevStats;
@@ -3633,14 +3696,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
 
     if (isFirebase && user) {
-      if (settings) {
-        await firestoreService.saveSettings({
-          ...settings,
-          usdIdrRate: newRate,
-          rateSource: source,
-          rateLastUpdated: ts,
-        });
-      }
+      await firestoreService.saveSettings({
+        userId: user.id,
+        usdIdrRate: newRate,
+        rateSource: source,
+        rateLastUpdated: ts,
+      });
       return;
     }
 
@@ -3782,6 +3843,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setIsMobileMenuOpen,
         isMobileQuickMenuOpen,
         setIsMobileQuickMenuOpen,
+        isQuickChatOpen,
+        setIsQuickChatOpen,
         announcement,
         refreshAnnouncement,
         refreshData,

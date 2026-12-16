@@ -11,7 +11,7 @@ import {
   MousePointer,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
-import { formatMasked } from '../../lib/formatters';
+import { formatMasked, isSpendingTransaction } from '../../lib/formatters';
 
 export function formatCompactIdr(amount: number): string {
   const abs = Math.abs(amount);
@@ -249,10 +249,9 @@ export const IncomeInvestmentTracker: React.FC = () => {
         }
       }
 
-      // Check Expenses (Exclude credit card usage; only count bank/cash expenses & CC bill payments)
-      if (tx.type === 'expense') {
-        const acc = accounts.find((a) => a.id === tx.accountId);
-        if (!acc || (acc.type !== 'credit_card' && acc.type !== 'paylater')) {
+      // Check Expenses: card purchases count when made; card bill payments are not counted again
+      if (isSpendingTransaction(tx)) {
+        {
           const amt = tx.amount || 0;
           if (y === selectedYear && m >= 0 && m < 12) {
             months[m].expense += amt;

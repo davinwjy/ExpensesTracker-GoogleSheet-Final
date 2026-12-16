@@ -17,8 +17,10 @@ import { AuthModal } from './components/AuthModal';
 import { GlobalNotificationPopup } from './components/GlobalNotificationPopup';
 import { OfflineSyncBanner } from './components/OfflineSyncBanner';
 import { PullToRefresh } from './components/PullToRefresh';
+import { useHomeWidgetSync } from './hooks/useHomeWidgetSync';
 import { useLaunchActions } from './hooks/useLaunchActions';
 import { AddExpenseModal } from './components/Modals/AddExpenseModal';
+import { QuickChatSheet } from './components/Modals/QuickChatSheet';
 import { TransferModal } from './components/Modals/TransferModal';
 import { AccountModal } from './components/Modals/AccountModal';
 import { InvestmentModal } from './components/Modals/InvestmentModal';
@@ -91,6 +93,8 @@ const MainAppContent: React.FC = () => {
 
   // Home-screen shortcuts and images shared to the app open the Add Expense modal once unlocked.
   useLaunchActions(isAuthenticated && !authLoading && !isPinChecking && hasPin && !isPinLocked && !isChangePinOpen);
+  // Android home screen widget: today / month spending and budget left.
+  useHomeWidgetSync(isAuthenticated && !authLoading);
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     try {
@@ -228,6 +232,7 @@ const MainAppContent: React.FC = () => {
 
       {/* Global Modals */}
       <AddExpenseModal />
+      <QuickChatSheet />
       <TransferModal />
       <AccountModal />
       <InvestmentModal />

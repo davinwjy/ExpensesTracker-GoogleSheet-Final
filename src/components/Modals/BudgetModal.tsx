@@ -11,7 +11,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
-import { EXPENSE_CATEGORIES, formatIdr } from '../../lib/formatters';
+import { EXPENSE_CATEGORIES, formatIdr, isSpendingTransaction } from '../../lib/formatters';
 
 const PRESET_AMOUNTS = [
   { label: '500k', value: 500000 },
@@ -71,7 +71,7 @@ export const BudgetModal: React.FC = () => {
 
     if (activeCat) {
       transactions.forEach((tx) => {
-        if (tx.type !== 'expense' || !tx.date) return;
+        if (!isSpendingTransaction(tx) || !tx.date) return;
         if ((tx.category || '').trim().toLowerCase() !== activeCat) return;
         const cleanDate = tx.date.trim();
         if (cleanDate.startsWith(prevMonthStr)) {

@@ -4,6 +4,7 @@ import {
   Check,
   RotateCcw,
   AlertCircle,
+  CopyCheck,
   ArrowDownRight,
   ArrowUpRight,
   Loader2,
@@ -23,7 +24,10 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { ReceiptCameraOverlay } from '../ReceiptCameraOverlay';
 import { useFinance } from '../../context/FinanceContext';
+import type { Transaction } from '../../types';
+import { findLikelyDuplicate } from '../../lib/duplicateCheck';
 import { learnedCategoryFor } from '../../lib/categoryMemory';
+import { keywordCategoryFor } from '../../lib/categoryKeywords';
 import { consumePendingSharedImage, setPendingSharedImage, subscribePendingSharedImage } from '../../lib/launchActions';
 import {
   formatIdr,
@@ -69,8 +73,17 @@ export const AddExpenseModal: React.FC = () => {
   const [date, setDate] = useState<string>(getLocalDateString());
   const [notes, setNotes] = useState<string>('');
   // Category picked from the user's own history for this merchant (shown as a small hint).
-  const [categoryFromHistory, setCategoryFromHistory] = useState(false);
+  // Why the category was picked for the user: their own history, or keyword rules.
+  const [categoryHint, setCategoryHint] = useState<'' | 'history' | 'keyword'>('');
   const categoryTouchedRef = useRef(false);
+  // "Sepertinya sudah dicatat": a matching transaction found on save, and whether the user chose to save anyway.
+  const [duplicateMatch, setDuplicateMatch] = useState<Transaction | null>(null);
+  const duplicateConfirmedRef = useRef(false);
+  // Editing the amount, date, note, account or type invalidates the warning and the "save anyway" choice.
+  useEffect(() => {
+    setDuplicateMatch(null);
+    duplicateConfirmedRef.current = false;
+  }, [amount, date, notes, accountId, type]);
   const [error, setError] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -179,8 +192,10 @@ export const AddExpenseModal: React.FC = () => {
         lastEditingTxIdRef.current = currentEditingId;
         clearScanState();
         setIsScannerExpanded(!editingTransaction && Boolean(transactionInitialScanOpen));
-        setCategoryFromHistory(false);
+        setCategoryHint('');
         categoryTouchedRef.current = Boolean(editingTransaction);
+        setDuplicateMatch(null);
+        duplicateConfirmedRef.current = false;
 
         if (editingTransaction) {
           const txType = editingTransaction.type === 'income' ? 'income' : 'expense';
@@ -272,11 +287,11 @@ export const AddExpenseModal: React.FC = () => {
         const learned = learnedCategoryFor(result.notes, transactions, categoriesToMatch, 'expense');
         if (learned) {
           setCategory(learned);
-          setCategoryFromHistory(learned !== result.category);
+          setCategoryHint(learned !== result.category ? 'history' : '');
           categoryTouchedRef.current = false;
         } else if (result.category) {
           setCategory(result.category);
-          setCategoryFromHistory(false);
+          setCategoryHint('');
         }
         if (result.date && /^\d{4}-\d{2}-\d{2}$/.test(result.date)) {
           setDate(result.date);
@@ -812,6 +827,23 @@ export const AddExpenseModal: React.FC = () => {
       }
     }
 
+    // The user explicitly chose "Tetap simpan": give this entry its own key so the data layer's
+    // exact-duplicate guard does not silently drop it.
+    const forceSaveKey =
+      !editingTransaction && duplicateConfirmedRef.current
+        ? `confirmed_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+        : undefined;
+    if (!editingTransaction && !duplicateConfirmedRef.current) {
+      const dup = findLikelyDuplicate({ type, amount: parsedAmount, date, notes, accountId }, transactions);
+      if (dup) {
+        setDuplicateMatch(dup);
+        setIsSubmitting(false);
+        document.getElementById('expense-modal-form')?.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+    }
+    duplicateConfirmedRef.current = false;
+
     try {
       if (editingTransaction) {
         await updateTransaction(editingTransaction.id, {
@@ -830,6 +862,7 @@ export const AddExpenseModal: React.FC = () => {
           category,
           date,
           notes,
+          ...(forceSaveKey ? { idempotencyKey: forceSaveKey } : {}),
         });
       }
 
@@ -939,6 +972,45 @@ export const AddExpenseModal: React.FC = () => {
           onSubmit={handleSubmit}
           className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 overscroll-contain"
         >
+          {duplicateMatch && (
+            <div role="alert" className="p-3 rounded-[16px] bg-warn/10 border border-warn/30 space-y-2.5">
+              <div className="flex items-start gap-2">
+                <CopyCheck className="w-4 h-4 shrink-0 text-warn mt-0.5" />
+                <div className="min-w-0 text-xs text-ink">
+                  <p className="font-semibold">Sepertinya sudah dicatat</p>
+                  <p className="text-ink-soft mt-0.5">
+                    {formatIdr(duplicateMatch.amount)}
+                    {duplicateMatch.notes ? ` · ${duplicateMatch.notes}` : ''}
+                    {' · '}
+                    {accounts.find((a) => a.id === duplicateMatch.accountId)?.name || 'Account'}
+                    {' · '}
+                    {duplicateMatch.date === date ? 'tanggal yang sama' : duplicateMatch.date}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDuplicateMatch(null)}
+                  className="h-8 px-3 rounded-full bg-ink/[0.05] hover:bg-ink/10 text-xs font-medium text-ink cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    duplicateConfirmedRef.current = true;
+                    setDuplicateMatch(null);
+                    (document.getElementById('expense-modal-form') as HTMLFormElement | null)?.requestSubmit();
+                  }}
+                  className="h-8 px-3.5 rounded-full bg-ink text-paper text-xs font-semibold cursor-pointer"
+                >
+                  Tetap simpan
+                </button>
+              </div>
+            </div>
+          )}
+
           {error && (
             <div className="flex items-center gap-2 p-2.5 rounded-control bg-expense/10 border border-rule text-expense text-xs">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 text-expense" />
@@ -1389,9 +1461,9 @@ export const AddExpenseModal: React.FC = () => {
               <label className="font-medium text-ink flex items-center gap-1">
                 <Tag className="w-3 h-3 text-ink-soft" />
                 <span>Category</span>
-                {categoryFromHistory && (
+                {categoryHint && (
                   <span className="ml-1 px-1.5 py-0.5 rounded-full bg-accent/15 text-accent text-[10px] font-semibold">
-                    Dari riwayat
+                    {categoryHint === 'history' ? 'Dari riwayat' : 'Saran otomatis'}
                   </span>
                 )}
               </label>
@@ -1411,7 +1483,7 @@ export const AddExpenseModal: React.FC = () => {
               disabled={isSubmitting}
               onChange={(e) => {
                 categoryTouchedRef.current = true;
-                setCategoryFromHistory(false);
+                setCategoryHint('');
                 setCategory(e.target.value);
               }}
               className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
@@ -1455,9 +1527,18 @@ export const AddExpenseModal: React.FC = () => {
                   // Typed a merchant you used before? Reuse its category unless you picked one yourself.
                   if (categoryTouchedRef.current || editingTransaction) return;
                   const learned = learnedCategoryFor(notes, transactions, categoryOptions, type);
-                  if (learned && learned !== category) {
-                    setCategory(learned);
-                    setCategoryFromHistory(true);
+                  if (learned) {
+                    if (learned !== category) {
+                      setCategory(learned);
+                      setCategoryHint('history');
+                    }
+                    return;
+                  }
+                  // No history yet: fall back to keywords ("laundry" -> Personal Care, "PLN" -> Bills).
+                  const suggested = keywordCategoryFor(notes, categoryOptions, type);
+                  if (suggested && suggested !== category) {
+                    setCategory(suggested);
+                    setCategoryHint('keyword');
                   }
                 }}
                 placeholder={

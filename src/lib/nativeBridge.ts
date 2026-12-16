@@ -28,7 +28,13 @@ interface BiometricPlugin {
   }): Promise<{ success: boolean; code?: number; message?: string }>;
 }
 
+interface WidgetPlugin {
+  update(data: Record<string, string | number | boolean>): Promise<{ ok: boolean }>;
+  clear(): Promise<void>;
+}
+
 const ShareIntent = registerPlugin<ShareIntentPlugin>('WTShareIntent');
+const HomeWidget = registerPlugin<WidgetPlugin>('WTWidget');
 const Biometric = registerPlugin<BiometricPlugin>('WTBiometric');
 
 export const isNativeAndroid = (): boolean =>
@@ -102,6 +108,26 @@ export function setBiometricUnlockEnabled(userId: string | undefined | null, ena
   try {
     if (enabled) localStorage.setItem(`${BIOMETRIC_PREF_KEY}:${userId}`, '1');
     else localStorage.removeItem(`${BIOMETRIC_PREF_KEY}:${userId}`);
+  } catch {
+    // ignore
+  }
+}
+
+/** Pushes the latest summary to the home screen widget (Android app only). */
+export async function updateHomeWidget(data: Record<string, string | number | boolean>): Promise<void> {
+  if (!hasPlugin('WTWidget')) return;
+  try {
+    await HomeWidget.update(data);
+  } catch {
+    // widget refresh is best-effort
+  }
+}
+
+/** Resets the widget to its "open the app" state, e.g. after signing out. */
+export async function clearHomeWidget(): Promise<void> {
+  if (!hasPlugin('WTWidget')) return;
+  try {
+    await HomeWidget.clear();
   } catch {
     // ignore
   }

@@ -277,6 +277,39 @@ export function isMasterCategory(
   return findCanonicalMasterCategory(category, masterCategories) !== null;
 }
 
+/**
+ * True for money that was actually spent, counted when the purchase happens:
+ * bank/cash expenses and credit card / PayLater purchases (cc_debt), each under
+ * its own category. Paying a card bill only settles debt already counted, so it
+ * is left out, as are transfers, investment funding and balance adjustments.
+ */
+export function isSpendingTransaction(tx: {
+  type?: string;
+  category?: string;
+  toAccountId?: string;
+  toInvestmentId?: string;
+}): boolean {
+  if (tx.type !== 'expense' && tx.type !== 'cc_debt') return false;
+  // Card bill payments and transfers point at another account or investment
+  if (tx.toAccountId || tx.toInvestmentId) return false;
+  const cat = (tx.category || '').trim().toLowerCase();
+  if (
+    cat.startsWith('transfer') ||
+    cat.startsWith('credit card payment') ||
+    cat.startsWith('credit card bill') ||
+    cat.startsWith('tagihan kartu kredit') ||
+    cat.startsWith('paylater payment') ||
+    cat.startsWith('paylater bill') ||
+    cat.startsWith('funded ') ||
+    cat.startsWith('investment:') ||
+    cat.startsWith('penyesuaian saldo')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/** Inverse of isSpendingTransaction, kept for existing callers (accounts no longer matter). */
 export function isExcludedSystemExpenseTransaction(
   tx: {
     type?: string;
@@ -285,34 +318,9 @@ export function isExcludedSystemExpenseTransaction(
     toAccountId?: string;
     toInvestmentId?: string;
   },
-  accounts: Array<{ id: string; type: string }> = []
+  _accounts: Array<{ id: string; type: string }> = []
 ): boolean {
-  // Only genuine expense entries belong on expense/budget charts (exclude transfer, bank_to_investment, cc_debt, income)
-  if (tx.type !== 'expense') return true;
-  // Exclude transfers or bill settlements that target another account or investment
-  if (tx.toAccountId || tx.toInvestmentId) return true;
-  // Exclude transactions charged directly on credit card or PayLater accounts
-  const sourceAcc = accounts.find((a) => a.id === tx.accountId);
-  if (sourceAcc && (sourceAcc.type === 'credit_card' || sourceAcc.type === 'paylater')) {
-    return true;
-  }
-  const cat = (tx.category || '').trim().toLowerCase();
-  if (
-    !cat ||
-    cat.startsWith('transfer') ||
-    cat.startsWith('credit card payment') ||
-    cat.startsWith('credit card bill') ||
-    cat.startsWith('tagihan kartu kredit') ||
-    cat.startsWith('paylater payment') ||
-    cat.startsWith('paylater bill') ||
-    cat.startsWith('paylater') ||
-    cat.startsWith('funded ') ||
-    cat.startsWith('investment:') ||
-    cat === 'admin / settlement fee'
-  ) {
-    return true;
-  }
-  return false;
+  return !isSpendingTransaction(tx);
 }
 
 

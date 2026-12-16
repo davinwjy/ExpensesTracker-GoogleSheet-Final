@@ -1,5 +1,5 @@
 import { Account, Transaction, Investment, DashboardStats } from '../types';
-import { isExcludedSystemExpenseTransaction } from './formatters';
+import { isSpendingTransaction } from './formatters';
 
 export function computeStats(
   accounts: Account[],
@@ -61,14 +61,8 @@ export function computeStats(
   const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const thisMonthTxs = transactions.filter((t) => t.date && t.date.startsWith(currentMonthPrefix));
 
-  const isActualExpense = (t: Transaction) => {
-    if (t.type !== 'expense') return false;
-    const acc = accounts.find((a) => a.id === t.accountId);
-    if (acc && (acc.type === 'credit_card' || acc.type === 'paylater')) {
-      return false; // Exclude credit card usage from expenses; paybill from bank/cash will count as expense
-    }
-    return true;
-  };
+  // Card purchases count when made, by category; paying the card bill is not counted again.
+  const isActualExpense = (t: Transaction) => isSpendingTransaction(t);
 
   const isActualIncome = (t: Transaction) => {
     if (t.type !== 'income') return false;
@@ -93,7 +87,7 @@ export function computeStats(
 
   const expenseByCategory: Record<string, number> = {};
   thisMonthTxs
-    .filter((t) => isActualExpense(t) && !isExcludedSystemExpenseTransaction(t, accounts))
+    .filter(isActualExpense)
     .forEach((t) => {
       const cat = (t.category || 'Other Expense').trim();
       expenseByCategory[cat] = (expenseByCategory[cat] || 0) + t.amount;

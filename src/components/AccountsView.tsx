@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   CreditCard,
   Plus,
@@ -7,9 +7,12 @@ import {
   Edit2,
   Landmark,
   Coins,
+  Scale,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
-import { formatMasked } from '../lib/formatters';
+import { formatDate, formatMasked } from '../lib/formatters';
+import { getReconcileRecords } from '../lib/reconcile';
+import { ReconcileModal } from './Modals/ReconcileModal';
 
 export const AccountsView: React.FC = () => {
   const {
@@ -52,6 +55,13 @@ export const AccountsView: React.FC = () => {
     setIsAddAccountOpen(true);
   };
   const money = (value: number) => formatMasked(value, 'IDR', isPrivacyMode);
+  const [reconcileId, setReconcileId] = useState<string | null>(null);
+  // Re-read the per-device "last reconciled" dates whenever the modal closes.
+  const reconcileRecords = React.useMemo(() => getReconcileRecords(), [reconcileId]);
+  const reconciledLabel = (id: string) =>
+    reconcileRecords[id]
+      ? `Dicocokkan ${formatDate(reconcileRecords[id].date).replace(/^Today$/, 'hari ini').replace(/^Yesterday$/, 'kemarin')}`
+      : '';
   const blur = isPrivacyMode ? 'privacy-blur' : '';
 
   return (
@@ -149,6 +159,7 @@ export const AccountsView: React.FC = () => {
                         <p className="text-xs text-ink-soft truncate">
                           <span className="capitalize">{acc.type}</span>
                           {acc.accountNumber ? ` · ${acc.accountNumber}` : ''}
+                          {reconciledLabel(acc.id) ? ` · ${reconciledLabel(acc.id)}` : ''}
                         </p>
                       </div>
                       <span className={`text-sm tabular-nums font-semibold text-ink whitespace-nowrap shrink-0 ${blur}`}>
@@ -172,6 +183,15 @@ export const AccountsView: React.FC = () => {
                       >
                         <TrendingUp className="w-3.5 h-3.5 shrink-0" />
                         <span>Invest</span>
+                      </button>
+                      <button
+                        onClick={() => setReconcileId(acc.id)}
+                        className="w-8 sm:w-auto h-8 sm:px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink-soft sm:text-ink hover:text-ink text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                        title="Cocokkan dengan saldo asli"
+                        aria-label={`Cocokkan saldo ${acc.name}`}
+                      >
+                        <Scale className="w-3.5 h-3.5 shrink-0" />
+                        <span className="hidden sm:inline">Cocokkan</span>
                       </button>
                       <button
                         onClick={() => openEdit(acc)}
@@ -227,6 +247,7 @@ export const AccountsView: React.FC = () => {
                         <p className="text-xs text-ink-soft truncate">
                           {isPaylater ? 'PayLater' : facility.cardNetwork || 'Card'}
                           {facility.last4Digits ? ` · ••${facility.last4Digits}` : ''}
+                          {reconciledLabel(facility.id) ? ` · ${reconciledLabel(facility.id)}` : ''}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
@@ -277,6 +298,14 @@ export const AccountsView: React.FC = () => {
                           Pay Bill
                         </button>
                         <button
+                          onClick={() => setReconcileId(facility.id)}
+                          className="w-8 h-8 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink-soft hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
+                          title="Cocokkan dengan tagihan asli"
+                          aria-label={`Cocokkan tagihan ${facility.name}`}
+                        >
+                          <Scale className="w-3.5 h-3.5" />
+                        </button>
+                        <button
                           onClick={() => openEdit(facility)}
                           className="w-8 h-8 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink-soft hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
                           title="Edit facility parameters"
@@ -293,6 +322,7 @@ export const AccountsView: React.FC = () => {
           </section>
         )}
       </div>
+      <ReconcileModal accountId={reconcileId} onClose={() => setReconcileId(null)} />
     </div>
   );
 };

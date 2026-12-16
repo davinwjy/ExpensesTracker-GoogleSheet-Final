@@ -30,7 +30,7 @@ export function merchantKey(notes: string | undefined | null): string {
     .trim();
 }
 
-function keysMatch(a: string, b: string): boolean {
+export function keysMatch(a: string, b: string): boolean {
   if (a === b) return true;
   // "indomaret" vs "indomaret point": same merchant when one is a word-prefix of the other.
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];

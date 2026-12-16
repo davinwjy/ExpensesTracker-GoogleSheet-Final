@@ -1,4 +1,5 @@
 import { ScannedReceiptResult } from '../types';
+import { CATEGORY_KEYWORD_RULES } from './categoryKeywords';
 
 type TesseractWorker = import('tesseract.js').Worker;
 
@@ -74,58 +75,6 @@ const PAYMENT_CHANNEL_FALLBACKS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /\bmandiri\b/i, label: 'Mandiri Payment' },
   { pattern: /\bshopee\b/i, label: 'Shopee' },
   { pattern: /\btokopedia\b/i, label: 'Tokopedia' },
-];
-
-const CATEGORY_KEYWORD_RULES: Array<{ targets: string[]; pattern: RegExp }> = [
-  {
-    targets: ['Personal Care', 'Perawatan', 'Laundry'],
-    pattern:
-      /\b(laun[do0]r[yi1]|l[o0]ndri|l[o0]undr[yi]|cuci|setrika|dry\s*clean|salon|barber|pangkas|spa|skincare|kosmetik|parfum|shampoo|sabun|toiletries|facial|haircut)\b/i,
-  },
-  {
-    targets: ['Groceries', 'Belanja Harian', 'Minimarket', 'Supermarket'],
-    pattern:
-      /\b(indomaret|alfamart|alfamidi|superindo|hypermart|transmart|ranch\s*market|lotte|minimarket|supermarket|grocery|groceries|sembako|beras|galon|aqua|le\s*minerale|sayur|buah)\b/i,
-  },
-  {
-    targets: ['Food & Dining', 'Food', 'Dining', 'Makan'],
-    pattern:
-      /\b(k[a4]nt[i1l]n|k[a4]nl[i1l]n|canteen|cafeteria|food\s*court|foodcourt|pujasera|warteg|kedai|depot|rumah\s*makan|kuliner|waroeng|angkringan|lapo|cafe|caf[e3]|c[o0]ffee|kopi|k[o0]pi|resto|restaurant|warung|bakery|roti|nasi|ayam|mie|bakmi|bakso|soto|sate|pempek|seblak|pecel|geprek|padang|gulai|rendang|martabak|dimsum|ramen|sushi|udon|pizza|burger|steak|grill|bbq|bento|gelato|dessert|ice\s*cream|gofood|grabfood|shopeefood|starbucks|mcdonald|kfc|hokben|solaria|mixue|fore|kenangan|janji\s*jiwa|makan|minum|boba|tea|jus|juice|es\s*teh|snack|kue|cake|pastry|donut|catering|eatery|kitchen|bistro|diner|dine)\b/i,
-  },
-  {
-    targets: ['Transportation', 'Transport', 'Transportasi'],
-    pattern:
-      /\b(grab|gojek|goride|gocar|bluebird|blue\s*bird|taxi|taksi|pertamina|spbu|shell|bensin|bbm|pertalite|pertamax|solar|tol|toll|parkir|parking|kai|kereta|tiket|pesawat|garuda|citilink|airasia|transjakarta|mrt|krl)\b/i,
-  },
-  {
-    targets: ['Bills & Utilities', 'Bills', 'Utilities', 'Tagihan'],
-    pattern:
-      /\b(pln|listrik|token|kwh|pdam|wifi|indihome|biznet|myrepublic|first\s*media|telkomsel|indosat|xl\s*axiata|tri|smartfren|pulsa|paket\s*data|bpjs|tagihan|internet|netflix|spotify|youtube|icloud|google\s*one)\b/i,
-  },
-  {
-    targets: ['Health & Fitness', 'Health', 'Kesehatan'],
-    pattern:
-      /\b(apotek|apotik|pharmacy|kimia\s*farma|k[\s-]?24|guardian|watsons|klinik|clinic|rumah\s*sakit|hospital|dokter|doctor|obat|vitamin|gym|fitness|pilates)\b/i,
-  },
-  {
-    targets: ['Housing & Rent', 'Housing', 'Rent'],
-    pattern:
-      /\b(sewa|rent|kost|kosan|kontrakan|apartemen|apartment|ipl|service\s*charge|tukang|perbaikan|service\s*ac)\b/i,
-  },
-  {
-    targets: ['Shopping', 'Belanja'],
-    pattern:
-      /\b(tokopedia|shopee|lazada|blibli|zalora|uniqlo|zara|matahari|ikea|ace\s*hardware|azko|mr\.?\s*diy|mall|store|outlet|fashion|apparel|elektronik)\b/i,
-  },
-  {
-    targets: ['Entertainment', 'Hiburan'],
-    pattern:
-      /\b(cinema|xxi|cgv|cinepolis|bioskop|tiket\s*nonton|game|steam|playstation|nintendo|karaoke|billiard|wisata)\b/i,
-  },
-  {
-    targets: ['Education', 'Pendidikan'],
-    pattern: /\b(gramedia|buku|book|kursus|course|udemy|coursera|sekolah|kuliah|spp|tuition)\b/i,
-  },
 ];
 
 const IGNORE_AMOUNT_LINE_REGEX =

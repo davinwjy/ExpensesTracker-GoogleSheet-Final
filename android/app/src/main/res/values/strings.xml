@@ -8,4 +8,13 @@
     <string name="shortcut_scan_long">Scan struk / bukti transfer</string>
     <string name="shortcut_add_short">Tambah</string>
     <string name="shortcut_add_long">Tambah pengeluaran</string>
+    <string name="widget_label">Ringkasan WealthTrack</string>
+    <string name="widget_description">Pengeluaran hari ini, bulan ini, sisa anggaran, dan tombol scan struk</string>
+    <string name="widget_title">WealthTrack</string>
+    <string name="widget_scan">Scan</string>
+    <string name="widget_scan_long">Scan struk</string>
+    <string name="widget_today">Hari ini</string>
+    <string name="widget_month">Bulan ini</string>
+    <string name="widget_open_short">Buka aplikasi</string>
+    <string name="widget_open_app">Buka aplikasi untuk memuat ringkasan</string>
 </resources>
