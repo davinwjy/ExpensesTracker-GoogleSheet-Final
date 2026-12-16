@@ -29,6 +29,7 @@ import { findLikelyDuplicate } from '../../lib/duplicateCheck';
 import { learnedCategoryFor } from '../../lib/categoryMemory';
 import { keywordCategoryFor } from '../../lib/categoryKeywords';
 import { consumePendingSharedImage, setPendingSharedImage, subscribePendingSharedImage } from '../../lib/launchActions';
+import { clearNativeSharedImage } from '../../lib/nativeBridge';
 import {
   formatIdr,
   EXPENSE_CATEGORIES,
@@ -369,7 +370,11 @@ export const AddExpenseModal: React.FC = () => {
       sharedScanInFlightRef.current = blob;
       setIsScannerExpanded(true);
       void processReceiptBlob(blob).finally(() => {
-        if (sharedScanInFlightRef.current === blob) sharedScanInFlightRef.current = null;
+        if (sharedScanInFlightRef.current === blob) {
+          sharedScanInFlightRef.current = null;
+          // The native share is kept until it is scanned; it can be dropped now.
+          void clearNativeSharedImage();
+        }
       });
     };
     runPending();

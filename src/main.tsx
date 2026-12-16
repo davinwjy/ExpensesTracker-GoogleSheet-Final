@@ -2,10 +2,22 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
+import { Capacitor } from '@capacitor/core';
 
 const UI_CACHE_VERSION = 'wealthtrack_ui_obsidian_v2026_11_18_v10';
 
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+// The Android app ships its web files inside the APK, so it needs no service worker.
+// A service worker there only reloads the page on start-up after an update, which
+// drops an image shared to the app while it was closed.
+const isNativeApp = Capacitor.isNativePlatform();
+if (isNativeApp && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((regs) => regs.forEach((r) => r.unregister().catch(() => {})))
+    .catch(() => {});
+}
+
+if (!isNativeApp && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   if (import.meta.env.DEV) {
     // In development/preview, unregister any stale service workers and clear caches so UI changes appear immediately
     navigator.serviceWorker.getRegistrations().then((registrations) => {

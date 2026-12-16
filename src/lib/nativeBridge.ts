@@ -13,6 +13,7 @@ interface SharedImagePayload {
 
 interface ShareIntentPlugin {
   takePending(): Promise<SharedImagePayload>;
+  clearPending(): Promise<void>;
   addListener(
     eventName: 'shareReceived',
     listener: (data: SharedImagePayload) => void
@@ -49,6 +50,16 @@ export async function takeNativeSharedImage(): Promise<SharedImagePayload | null
     return data?.base64 ? data : null;
   } catch {
     return null;
+  }
+}
+
+/** Tells the app the shared image has been handed to the scanner, so it is not offered again. */
+export async function clearNativeSharedImage(): Promise<void> {
+  if (!hasPlugin('WTShareIntent')) return;
+  try {
+    await ShareIntent.clearPending();
+  } catch {
+    // Older app builds without clearPending: nothing to clear.
   }
 }
 

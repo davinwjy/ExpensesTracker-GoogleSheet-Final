@@ -40,17 +40,26 @@ public class ShareIntentPlugin extends Plugin {
         super.handleOnNewIntent(intent);
         JSObject data = readSharedImage(intent);
         if (data != null) {
-            pending = null;
+            // Kept until the web app confirms it scanned it, in case the page reloads first.
+            pending = data;
             notifyListeners("shareReceived", data);
         }
     }
 
-    /** Returns the image shared when the app was launched, once. */
+    /**
+     * Returns the last shared image. It stays available until clearPending() is called,
+     * so a page reload right after a cold start (service worker update, login) does not lose it.
+     */
     @PluginMethod
     public void takePending(PluginCall call) {
-        JSObject result = pending != null ? pending : new JSObject();
+        call.resolve(pending != null ? pending : new JSObject());
+    }
+
+    /** Called by the web app once the shared image reached the scanner. */
+    @PluginMethod
+    public void clearPending(PluginCall call) {
         pending = null;
-        call.resolve(result);
+        call.resolve();
     }
 
     private JSObject readSharedImage(Intent intent) {
