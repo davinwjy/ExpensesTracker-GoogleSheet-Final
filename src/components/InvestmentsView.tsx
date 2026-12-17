@@ -17,6 +17,7 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatMasked } from '../lib/formatters';
 import { Investment } from '../types';
+import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
 
 export const InvestmentsView: React.FC = () => {
   const {
@@ -187,12 +188,9 @@ export const InvestmentsView: React.FC = () => {
       {/* HEADER & CTAs */}
       <div className="space-y-2.5 min-w-0">
         <span className="block text-[13px] text-ink-soft">{investments.length} assets</span>
-        <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 min-w-0">
-          <button
-            onClick={() => setIsHoldingTypesModalOpen(true)}
-            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-sheet text-ink hover:bg-ink/[0.06] text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Layers className="w-3.5 h-3.5 shrink-0" />
+        <div className={`${PAGE_ACTIONS} grid-cols-2`}>
+          <button type="button" onClick={() => setIsHoldingTypesModalOpen(true)} className={PAGE_BTN_SECONDARY}>
+            <Layers className={PAGE_BTN_ICON} />
             <span className="truncate">Asset Types</span>
           </button>
           <button
@@ -200,9 +198,9 @@ export const InvestmentsView: React.FC = () => {
               setTransferInitialMode('bank_to_investment');
               setIsTransferOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-ink text-paper hover:opacity-90 text-[13px] font-bold transition-opacity cursor-pointer whitespace-nowrap"
+            className={PAGE_BTN_PRIMARY}
           >
-            <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+            <TrendingUp className={PAGE_BTN_ICON} />
             <span className="truncate">Fund Investment</span>
           </button>
         </div>

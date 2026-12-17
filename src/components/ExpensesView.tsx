@@ -32,6 +32,7 @@ import {
 } from '../lib/formatters';
 import { matchesSearch, parseSearchQuery } from '../lib/searchQuery';
 import { Transaction } from '../types';
+import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
 
 const FILTER_FIELD =
   'w-full h-10 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[12px] text-[13px] text-ink placeholder:text-ink-soft focus:outline-none transition-colors';
@@ -354,40 +355,44 @@ export const ExpensesView: React.FC = () => {
           <h2 className="sr-only">Transactions</h2>
           <p className="sr-only">Income, expenses, and liquidity movements</p>
           <span className="text-[13px] text-ink-soft">{filteredTransactions.length} entries</span>
-          <button
-            onClick={() => {
-              setIsCategoryModalOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3 h-8 rounded-full text-ink-soft hover:text-ink hover:bg-ink/5 text-[13px] font-medium transition-colors cursor-pointer"
-          >
-            <Tag className="w-3.5 h-3.5 shrink-0" />
-            <span>Add Category</span>
-          </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 min-w-0">
-          <button
-            onClick={() => {
-              setEditingTransaction(null);
-              setTransactionInitialType('expense');
-              setIsAddExpenseOpen(true);
-            }}
-            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-ink hover:opacity-90 text-paper text-[13px] font-bold transition-opacity cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Add Expense</span>
+        <div className={`${PAGE_ACTIONS} grid-cols-3`}>
+          <button type="button" onClick={() => setIsCategoryModalOpen(true)} className={PAGE_BTN_SECONDARY}>
+            <Tag className={PAGE_BTN_ICON} />
+            <span className="truncate">
+              <span className="hidden sm:inline">Add </span>Category
+            </span>
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setEditingTransaction(null);
               setTransactionInitialType('income');
               setIsAddExpenseOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-sheet text-income hover:bg-income/10 text-[13px] font-bold transition-colors cursor-pointer"
+            className={PAGE_BTN_SECONDARY}
           >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Add Income</span>
+            <Plus className={PAGE_BTN_ICON} />
+            <span className="truncate">
+              <span className="hidden sm:inline">Add </span>Income
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditingTransaction(null);
+              setTransactionInitialType('expense');
+              setIsAddExpenseOpen(true);
+            }}
+            className={PAGE_BTN_PRIMARY}
+          >
+            <Plus className={PAGE_BTN_ICON} />
+            <span className="truncate">
+              <span className="hidden sm:inline">Add </span>Expense
+            </span>
           </button>
         </div>
       </div>

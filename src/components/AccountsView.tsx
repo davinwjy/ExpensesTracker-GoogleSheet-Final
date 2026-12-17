@@ -12,6 +12,7 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import { formatDate, formatMasked } from '../lib/formatters';
 import { getReconcileRecords } from '../lib/reconcile';
+import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
 import { ReconcileModal } from './Modals/ReconcileModal';
 
 export const AccountsView: React.FC = () => {
@@ -72,22 +73,20 @@ export const AccountsView: React.FC = () => {
       {/* Header & Main CTAs */}
       <div className="space-y-2.5 min-w-0">
         <span className="block text-[13px] text-ink-soft">{accounts.length} accounts</span>
-        <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 min-w-0">
+        <div className={`${PAGE_ACTIONS} grid-cols-2`}>
           <button
+            type="button"
             onClick={() => {
               setEditingAccount(null);
               setIsAddAccountOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-sheet text-ink hover:bg-ink/[0.06] text-[13px] font-semibold transition-colors cursor-pointer"
+            className={PAGE_BTN_SECONDARY}
           >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <Plus className={PAGE_BTN_ICON} />
             <span className="truncate">Add Account</span>
           </button>
-          <button
-            onClick={openTransfer}
-            className="flex items-center justify-center gap-1.5 px-4 h-10 rounded-full bg-ink text-paper hover:opacity-90 text-[13px] font-bold transition-opacity cursor-pointer"
-          >
-            <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
+          <button type="button" onClick={openTransfer} className={PAGE_BTN_PRIMARY}>
+            <ArrowRightLeft className={PAGE_BTN_ICON} />
             <span className="truncate">Transfer</span>
           </button>
         </div>

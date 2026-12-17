@@ -27,6 +27,7 @@ import {
   sortTransactionsNewestFirst,
 } from '../lib/formatters';
 import { BudgetProgress } from '../types';
+import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
 
 export const BudgetingView: React.FC = () => {
   const {
@@ -268,85 +269,71 @@ export const BudgetingView: React.FC = () => {
   return (
     <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-12 min-w-0">
       {/* Header & Main CTAs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="min-w-0">
-          <h2 className="sr-only">
-            Budgeting & Limits
-          </h2>
-          <p className="sr-only">
-            Compare against {prevMonthDisplay} and manage category limits
-          </p>
-        </div>
-
-        {/* Month Navigation & Action */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-sheet border border-rule rounded-control p-1">
+      <h2 className="sr-only">Budgeting & Limits</h2>
+      <p className="sr-only">Compare against {prevMonthDisplay} and manage category limits</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+        {/* Month switcher: same height and shape as the page buttons */}
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex-1 sm:flex-none flex items-center justify-between h-10 px-1 rounded-full bg-sheet border border-rule min-w-0">
             <button
+              type="button"
               onClick={handlePrevMonth}
-              className="p-1 rounded-control text-ink-soft hover:text-ink hover:bg-ink/[0.06] transition-colors cursor-pointer"
+              className="w-8 h-8 flex items-center justify-center rounded-full text-ink-soft hover:text-ink hover:bg-ink/[0.06] transition-colors cursor-pointer"
               title="Previous month"
+              aria-label="Previous month"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-
-            <div className="px-3 py-0.5 text-xs font-semibold text-ink min-w-[125px] text-center whitespace-nowrap">
+            <span className="px-2 text-[13px] font-semibold text-ink min-w-[120px] text-center whitespace-nowrap">
               {monthDisplay}
-            </div>
-
+            </span>
             <button
+              type="button"
               onClick={handleNextMonth}
-              className="p-1 rounded-control text-ink-soft hover:text-ink hover:bg-ink/[0.06] transition-colors cursor-pointer"
+              className="w-8 h-8 flex items-center justify-center rounded-full text-ink-soft hover:text-ink hover:bg-ink/[0.06] transition-colors cursor-pointer"
               title="Next month"
+              aria-label="Next month"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-
           {!isCurrentMonth && (
-            <button
-              onClick={handleResetCurrentMonth}
-              className="px-3 py-1.5 rounded-full bg-sheet hover:bg-ink/[0.06] text-ink-soft text-xs font-medium border border-rule cursor-pointer transition-colors whitespace-nowrap shrink-0"
-            >
-              Current Month
+            <button type="button" onClick={handleResetCurrentMonth} className={PAGE_BTN_SECONDARY}>
+              This month
             </button>
           )}
+        </div>
 
+        <div className={`${PAGE_ACTIONS} grid-cols-2`}>
           <button
             type="button"
             onClick={handleSaveBudgetsToSheet}
             disabled={isBudgetSyncing}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium text-xs border transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 ${
-              justSavedToSheet
-                ? 'bg-income/10 text-income border-rule '
-                : 'bg-sheet hover:bg-ink/[0.06] text-ink border-rule '
-            }`}
+            className={`${PAGE_BTN_SECONDARY} ${justSavedToSheet ? '!text-income' : ''}`}
             title="Push all current budget targets to your connected Google Sheet"
           >
             {isBudgetSyncing ? (
-              <RefreshCw className="w-3.5 h-3.5 animate-spin text-ink" />
+              <RefreshCw className={`${PAGE_BTN_ICON} animate-spin`} />
             ) : justSavedToSheet ? (
-              <Check className="w-3.5 h-3.5 text-income" />
+              <Check className={PAGE_BTN_ICON} />
             ) : (
-              <Save className="w-3.5 h-3.5 text-ink" />
+              <Save className={PAGE_BTN_ICON} />
             )}
-            <span>
-              {isBudgetSyncing
-                ? 'Syncing...'
-                : justSavedToSheet
-                ? 'Saved to Sheet'
-                : 'Save to Sheet'}
+            <span className="truncate">
+              {isBudgetSyncing ? 'Syncing...' : justSavedToSheet ? 'Saved to Sheet' : 'Save to Sheet'}
             </span>
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setEditingBudget(null);
               setIsBudgetModalOpen(true);
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent hover:opacity-90 text-on-accent font-medium text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className={PAGE_BTN_PRIMARY}
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Set Limit</span>
+            <Plus className={PAGE_BTN_ICON} />
+            <span className="truncate">Set Limit</span>
           </button>
         </div>
       </div>
