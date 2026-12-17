@@ -95,7 +95,7 @@ export const CategoryModal: React.FC = () => {
     ...incomeCategories.map((catName) => ({ name: catName, type: 'income' as const })),
   ];
   const similar = name.trim()
-    ? findSimilarCategory(name, { expense: expenseCategories, income: incomeCategories })
+    ? findSimilarCategory(name, { expense: expenseCategories, income: incomeCategories }, activeType)
     : null;
   const expenseSystemSet = new Set<string>([...EXPENSE_CATEGORIES]);
   const incomeSystemSet = new Set<string>([...INCOME_CATEGORIES]);
@@ -162,6 +162,7 @@ export const CategoryModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  if (activeType !== 'expense') setName('');
                   setActiveType('expense');
                   setError('');
                   setSuccess('');
@@ -177,6 +178,7 @@ export const CategoryModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  if (activeType !== 'income') setName('');
                   setActiveType('income');
                   setError('');
                   setSuccess('');

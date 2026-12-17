@@ -7,7 +7,7 @@
 export const CATEGORY_KEYWORD_RULES: Array<{ targets: string[]; pattern: RegExp }> = [
   {
     // First, so "beli kado mainan" or "hampers dari tokopedia" count as a gift.
-    targets: ['Gift', 'Gifts', 'Hadiah', 'Kado'],
+    targets: ['Gift', 'Gifts', 'Hadiah', 'Kado', 'Hampers', 'Parsel', 'Parcel', 'Bingkisan', 'Souvenir'],
     pattern: /\b(kado|hadiah|gift|gifts|angpao|angpau|hampers|parsel|parcel|bingkisan|souvenir|suvenir|sumbangan\s*nikahan|amplop\s*(nikahan|kondangan))\b/i,
   },
   {
@@ -79,7 +79,7 @@ export const INCOME_KEYWORD_RULES: Array<{ targets: string[]; pattern: RegExp }>
   { targets: ['Reimbursement', 'Reimburse'], pattern: /\b(reimburse|reimbursement|klaim|penggantian)\b/i },
   { targets: ['Debt Repayment', 'Piutang'], pattern: /\b(bayar\s*utang|bayar\s*hutang|pelunasan|piutang|balikin)\b/i },
   { targets: ['Investment Return / Dividends', 'Investment', 'Dividend'], pattern: /\b(dividen|dividend|bunga|imbal|kupon|profit\s*saham)\b/i },
-  { targets: ['Gift & Grants', 'Gift', 'Hadiah'], pattern: /\b(hadiah|angpao|angpau|kado|gift|hibah)\b/i },
+  { targets: ['Gift & Grants', 'Gift', 'Hadiah', 'Kado', 'Angpao', 'Angpau', 'Hibah', 'Grant'], pattern: /\b(hadiah|angpao|angpau|kado|gift|hibah)\b/i },
   { targets: ['Cashback & Refunds', 'Cashback', 'Refund'], pattern: /\b(cashback|refund|kembalian\s*dana|pengembalian)\b/i },
 ];
 

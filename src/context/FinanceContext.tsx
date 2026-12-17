@@ -3016,8 +3016,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       throw new Error('Please enter a category name');
     }
 
-    // Compared with both expense and income categories, so near-duplicates are never created.
-    const similar = findSimilarCategory(trimmed, { expense: expenseCategories, income: incomeCategories });
+    // Compared with the categories of the same kind, so near-duplicates are never created.
+    const similar = findSimilarCategory(trimmed, { expense: expenseCategories, income: incomeCategories }, type);
     if (similar) {
       throw new Error(similarCategoryMessage(trimmed, similar));
     }

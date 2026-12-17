@@ -1,6 +1,6 @@
 /**
- * Stops near-duplicate categories: a new name is compared with every expense AND income
- * category. Same name, a typo ("Groceris"), plural ("Gifts"), a shared main word
+ * Stops near-duplicate categories: a new name is compared with the categories of the same
+ * kind (an expense category can't be picked for income, so "Gift" may exist in both). Same name, a typo ("Groceris"), plural ("Gifts"), a shared main word
  * ("Food" vs "Food & Dining") or a known alias ("Kado" -> Gift) counts as similar.
  */
 import { CATEGORY_KEYWORD_RULES, INCOME_KEYWORD_RULES } from './categoryKeywords';
@@ -58,17 +58,15 @@ function typoAllowance(len: number): number {
 
 export function findSimilarCategory(
   input: string,
-  lists: { expense: string[]; income: string[] }
+  lists: { expense: string[]; income: string[] },
+  kind: CategoryKind
 ): SimilarCategory | null {
   const raw = normalize(input);
   if (!raw) return null;
   const newTokens = tokens(input);
   const newKey = newTokens.join(' ');
 
-  const all: SimilarCategory[] = [
-    ...lists.expense.map((name) => ({ name, kind: 'expense' as const })),
-    ...lists.income.map((name) => ({ name, kind: 'income' as const })),
-  ];
+  const all: SimilarCategory[] = lists[kind].map((name) => ({ name, kind }));
 
   // 1. Same name (ignoring case, punctuation, plural and filler words like "Other").
   for (const c of all) {
@@ -91,11 +89,8 @@ export function findSimilarCategory(
   }
 
   // 4. A known alias of an existing category ("Kado" -> Gift, "Gaji" -> Salary / Wage).
-  const aliasRules: Array<{ rules: typeof CATEGORY_KEYWORD_RULES; kind: CategoryKind }> = [
-    { rules: CATEGORY_KEYWORD_RULES, kind: 'expense' },
-    { rules: INCOME_KEYWORD_RULES, kind: 'income' },
-  ];
-  for (const { rules, kind } of aliasRules) {
+  const rules = kind === 'expense' ? CATEGORY_KEYWORD_RULES : INCOME_KEYWORD_RULES;
+  {
     for (const rule of rules) {
       const canonical = rule.targets[0];
       const target = lists[kind].find((n) => n === canonical);
