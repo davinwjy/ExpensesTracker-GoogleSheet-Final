@@ -19,7 +19,7 @@ import {
   Unsubscribe,
 } from 'firebase/firestore';
 import { firebaseAuth, firestoreDb } from './firebase';
-import { User, Account, Transaction, Investment, UserSettings, CategoryBudget } from '../types';
+import { User, Account, Transaction, Investment, UserSettings, CategoryBudget, CustomTransactionCategory } from '../types';
 import { isUserAdmin } from './admin';
 import { isEmailExplicitlyDisconnected } from './appsScriptService';
 
@@ -519,6 +519,41 @@ export const firestoreService = {
     } catch {
       return '';
     }
+  },
+
+  /**
+   * Custom categories saved on the account, so they survive a reinstall and Sheet mode.
+   * Returns null when the account has never saved any (lets the caller migrate the device's list).
+   */
+  async getUserCustomCategories(userId: string): Promise<CustomTransactionCategory[] | null> {
+    if (!firestoreDb || !userId) return null;
+    try {
+      const userSnap = await getDoc(doc(firestoreDb, 'users', userId));
+      const fromUser = userSnap.exists() ? (userSnap.data() as any)?.customCategories : undefined;
+      if (Array.isArray(fromUser)) return fromUser;
+      const settingsSnap = await getDoc(doc(firestoreDb, 'settings', userId));
+      const fromSettings = settingsSnap.exists() ? (settingsSnap.data() as any)?.customCategories : undefined;
+      return Array.isArray(fromSettings) ? fromSettings : null;
+    } catch {
+      return null;
+    }
+  },
+
+  async saveUserCustomCategories(userId: string, list: CustomTransactionCategory[]): Promise<void> {
+    if (!firestoreDb || !userId) return;
+    const now = new Date().toISOString();
+    await Promise.all([
+      setDoc(
+        doc(firestoreDb, 'users', userId),
+        sanitizeForFirestore({ id: userId, customCategories: list, updatedAt: now }),
+        { merge: true }
+      ),
+      setDoc(
+        doc(firestoreDb, 'settings', userId),
+        sanitizeForFirestore({ userId, customCategories: list }),
+        { merge: true }
+      ),
+    ]);
   },
 
   async saveUserGeminiKey(userId: string, key: string): Promise<void> {

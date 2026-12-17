@@ -17,6 +17,9 @@ import {
 } from '../types';
 import { api } from '../lib/api';
 import { localDb, DEFAULT_HOLDING_TYPES } from '../lib/localDb';
+import { categoryUsage, listWithoutCaseDuplicates } from '../lib/categoryUsage';
+import { pickDistinctColor } from '../lib/categoryColors';
+import { findSimilarCategory, similarCategoryMessage } from '../lib/categorySimilarity';
 import { useAuth } from './AuthContext';
 import { isFirebaseActive, syncFirestoreOnline } from '../lib/firebase';
 import { firestoreService } from '../lib/firestoreService';
@@ -796,45 +799,73 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return [];
   });
 
+  const customCategoriesKey = `wealthtrack_custom_categories_${user?.id || 'default'}`;
+  const applyCustomCategories = useCallback((list: CustomTransactionCategory[]) => {
+    list.forEach((cat) => {
+      if (cat.name && cat.color) CATEGORY_COLORS[cat.name] = cat.color;
+    });
+    setCustomCategories(list);
+  }, []);
+
+  // This device's list (or the settings copy when the device has none).
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(`wealthtrack_custom_categories_${user?.id || 'default'}`);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          parsed.forEach((cat: CustomTransactionCategory) => {
-            if (cat.name && cat.color) {
-              CATEGORY_COLORS[cat.name] = cat.color;
-            }
-          });
-          setCustomCategories(parsed);
-          return;
-        }
+      const parsed = JSON.parse(localStorage.getItem(customCategoriesKey) || 'null');
+      if (Array.isArray(parsed)) {
+        applyCustomCategories(parsed);
+        return;
       }
     } catch {}
     if (settings?.customCategories && Array.isArray(settings.customCategories)) {
-      settings.customCategories.forEach((cat) => {
-        if (cat.name && cat.color) {
-          CATEGORY_COLORS[cat.name] = cat.color;
-        }
-      });
-      setCustomCategories(settings.customCategories);
+      applyCustomCategories(settings.customCategories);
     }
-  }, [user?.id, settings?.customCategories]);
+  }, [customCategoriesKey, settings?.customCategories, applyCustomCategories]);
+
+  // The account's list wins, so categories come back after a reinstall or on another phone,
+  // also in Google Sheet mode (which never loads the Firestore settings).
+  useEffect(() => {
+    if (!isFirebase || !user?.id) return;
+    let cancelled = false;
+    firestoreService.getUserCustomCategories(user.id).then((remote) => {
+      if (cancelled) return;
+      if (remote) {
+        applyCustomCategories(remote);
+        try {
+          localStorage.setItem(customCategoriesKey, JSON.stringify(remote));
+        } catch {}
+        return;
+      }
+      // Never saved on the account yet: upload this device's list once.
+      let local: CustomTransactionCategory[] = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(customCategoriesKey) || 'null');
+        if (Array.isArray(parsed)) local = parsed;
+      } catch {}
+      if (local.length) firestoreService.saveUserCustomCategories(user.id, local).catch(() => {});
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isFirebase, user?.id, customCategoriesKey, applyCustomCategories]);
+
+  // Categories still used by transactions stay in the lists even if their custom entry was lost.
+  const usedCategories = React.useMemo(() => categoryUsage(transactions), [transactions]);
 
   const expenseCategories = React.useMemo(() => {
     const customExp = customCategories
       .filter((c) => c.type === 'expense')
       .map((c) => c.name);
-    return Array.from(new Set([...EXPENSE_CATEGORIES, ...customExp]));
-  }, [customCategories]);
+    const usedExp = usedCategories.filter((u) => u.kind === 'expense').map((u) => u.name);
+    return listWithoutCaseDuplicates([...EXPENSE_CATEGORIES, ...customExp, ...usedExp]);
+  }, [customCategories, usedCategories]);
 
   const incomeCategories = React.useMemo(() => {
     const customInc = customCategories
       .filter((c) => c.type === 'income')
       .map((c) => c.name);
-    return Array.from(new Set([...INCOME_CATEGORIES, ...customInc]));
-  }, [customCategories]);
+    const usedInc = usedCategories.filter((u) => u.kind === 'income').map((u) => u.name);
+    return listWithoutCaseDuplicates([...INCOME_CATEGORIES, ...customInc, ...usedInc]);
+  }, [customCategories, usedCategories]);
 
   // Modal states
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
@@ -2978,17 +3009,27 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   // ---------------- CUSTOM TRANSACTION CATEGORIES OPERATIONS ----------------
-  const addCustomCategory = async (name: string, type: 'expense' | 'income', color: string = '#10b981') => {
+  const addCustomCategory = async (name: string, type: 'expense' | 'income', pickedColor?: string) => {
     assertOnline('Adding a category');
     const trimmed = name.trim();
     if (!trimmed) {
       throw new Error('Please enter a category name');
     }
 
-    const existingList = type === 'expense' ? expenseCategories : incomeCategories;
-    if (existingList.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
-      throw new Error(`Category "${trimmed}" already exists in ${type === 'expense' ? 'Expense' : 'Income'} categories`);
+    // Compared with both expense and income categories, so near-duplicates are never created.
+    const similar = findSimilarCategory(trimmed, { expense: expenseCategories, income: incomeCategories });
+    if (similar) {
+      throw new Error(similarCategoryMessage(trimmed, similar));
     }
+
+    // No color chosen: take the one most unlike the colors other categories already use.
+    const color =
+      pickedColor ||
+      pickDistinctColor(
+        [...expenseCategories, ...incomeCategories]
+          .map((n) => customCategories.find((c) => c.name === n)?.color || CATEGORY_COLORS[n])
+          .filter(Boolean) as string[]
+      );
 
     const newCat: CustomTransactionCategory = {
       id: 'cat_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
@@ -3000,54 +3041,28 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     CATEGORY_COLORS[trimmed] = color;
 
-    const nextCustom = [...customCategories, newCat];
+    await persistCustomCategories([...customCategories, newCat]);
+  };
+
+  /** Saves the list on this device and on the account (Firestore even in Google Sheet mode). */
+  const persistCustomCategories = async (nextCustom: CustomTransactionCategory[]) => {
     setCustomCategories(nextCustom);
-
     try {
-      localStorage.setItem(
-        `wealthtrack_custom_categories_${user?.id || 'default'}`,
-        JSON.stringify(nextCustom)
-      );
+      localStorage.setItem(customCategoriesKey, JSON.stringify(nextCustom));
     } catch {}
-
-    if (settings) {
-      const nextSettings: UserSettings = {
-        ...settings,
-        customCategories: nextCustom,
-      };
-      setSettings(nextSettings);
-      if (isFirebase && user) {
-        await firestoreService.saveSettings({ userId: user.id, customCategories: nextCustom }).catch(() => {});
-      } else {
-        await api.updateSettings({ customCategories: nextCustom } as any).catch(() => {});
-      }
+    if (settings) setSettings({ ...settings, customCategories: nextCustom });
+    if (isFirebase && user) {
+      await firestoreService
+        .saveUserCustomCategories(user.id, nextCustom)
+        .catch((err) => console.warn('Saving categories to the account failed:', err));
+    } else {
+      await api.updateSettings({ customCategories: nextCustom } as any).catch(() => {});
     }
   };
 
   const deleteCustomCategory = async (id: string) => {
     assertOnline('Deleting a category');
-    const nextCustom = customCategories.filter((c) => c.id !== id);
-    setCustomCategories(nextCustom);
-
-    try {
-      localStorage.setItem(
-        `wealthtrack_custom_categories_${user?.id || 'default'}`,
-        JSON.stringify(nextCustom)
-      );
-    } catch {}
-
-    if (settings) {
-      const nextSettings: UserSettings = {
-        ...settings,
-        customCategories: nextCustom,
-      };
-      setSettings(nextSettings);
-      if (isFirebase && user) {
-        await firestoreService.saveSettings({ userId: user.id, customCategories: nextCustom }).catch(() => {});
-      } else {
-        await api.updateSettings({ customCategories: nextCustom } as any).catch(() => {});
-      }
-    }
+    await persistCustomCategories(customCategories.filter((c) => c.id !== id));
   };
 
   // ---------------- BUDGETING OPERATIONS ----------------

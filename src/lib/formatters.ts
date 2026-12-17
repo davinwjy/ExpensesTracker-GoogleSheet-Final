@@ -93,6 +93,7 @@ export const EXPENSE_CATEGORIES = [
   'Housing & Rent',
   'Personal Care',
   'Family & Kids',
+  'Gift',
   'Debt & Loans',
   'Other Expense',
 ] as const;
@@ -125,6 +126,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
   'Housing & Rent': '#7c8590',
   'Personal Care': '#9c6b5a',
   'Family & Kids': '#8fa14a',
+  'Gift': '#c46a8c',
   'Debt & Loans': '#a8453c',
   'Other Expense': '#9a9f94',
   'Other': '#9a9f94',

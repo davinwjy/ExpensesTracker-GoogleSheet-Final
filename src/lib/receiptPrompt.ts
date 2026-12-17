@@ -39,6 +39,7 @@ export const DEFAULT_EXPENSE_CATEGORIES = [
   'Housing & Rent',
   'Personal Care',
   'Family & Kids',
+  'Gift',
   'Debt & Loans',
   'Other Expense',
 ];

@@ -7,26 +7,12 @@ import {
   AlertCircle,
   Check,
   ShieldCheck,
-  Palette,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, CATEGORY_COLORS } from '../../lib/formatters';
 import { SheetGrabber } from '../SheetGrabber';
+import { findSimilarCategory, similarCategoryMessage } from '../../lib/categorySimilarity';
 
-const PRESET_COLORS = [
-  '#10b981', // emerald
-  '#3b82f6', // blue
-  '#f97316', // orange
-  '#ec4899', // pink
-  '#a855f7', // purple
-  '#06b6d4', // cyan
-  '#6366f1', // indigo
-  '#eab308', // yellow
-  '#f43f5e', // rose
-  '#14b8a6', // teal
-  '#84cc16', // lime
-  '#64748b', // slate
-];
 
 export const CategoryModal: React.FC = () => {
   const {
@@ -43,7 +29,6 @@ export const CategoryModal: React.FC = () => {
 
   const [activeType, setActiveType] = useState<'expense' | 'income'>('expense');
   const [name, setName] = useState('');
-  const [color, setColor] = useState('#10b981');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,7 +57,8 @@ export const CategoryModal: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      await addCustomCategory(trimmed, activeType, color);
+      // The color is picked automatically: the one most unlike the other categories.
+      await addCustomCategory(trimmed, activeType);
       showNotification({
         type: 'success',
         title: 'Category Added',
@@ -108,6 +94,9 @@ export const CategoryModal: React.FC = () => {
     ...expenseCategories.map((catName) => ({ name: catName, type: 'expense' as const })),
     ...incomeCategories.map((catName) => ({ name: catName, type: 'income' as const })),
   ];
+  const similar = name.trim()
+    ? findSimilarCategory(name, { expense: expenseCategories, income: incomeCategories })
+    : null;
   const expenseSystemSet = new Set<string>([...EXPENSE_CATEGORIES]);
   const incomeSystemSet = new Set<string>([...INCOME_CATEGORIES]);
 
@@ -214,40 +203,28 @@ export const CategoryModal: React.FC = () => {
                 placeholder={
                   activeType === 'expense'
                     ? 'e.g. Subscriptions, Coffee, Pet Care...'
-                    : 'e.g. Royalties, Consulting, Dividends...'
+                    : 'e.g. Royalties, Consulting, Scholarship...'
                 }
-                className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink placeholder:text-ink-soft focus:outline-none"
+                aria-invalid={!!similar}
+                aria-describedby={similar ? 'category-similar-hint' : undefined}
+                className={`w-full h-11 bg-ink/[0.04] border rounded-[14px] px-3 text-sm font-medium text-ink placeholder:text-ink-soft focus:outline-none ${
+                  similar ? 'border-expense' : 'border-transparent focus:border-accent'
+                }`}
                 required
                 autoFocus
               />
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-medium text-ink flex items-center gap-1 shrink-0">
-                <Palette className="w-3 h-3 text-ink-soft" />
-                <span>Color</span>
-              </label>
-              <div className="flex items-center gap-1 flex-wrap justify-end">
-                {PRESET_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setColor(c)}
-                    className={`w-5 h-5 rounded-control border transition-transform cursor-pointer ${
-                      color === c
-                        ? 'scale-110 border-rule ring-2 ring-accent/30'
-                        : 'border-transparent opacity-75 hover:opacity-100'
-                    }`}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </div>
+              {similar && (
+                <p id="category-similar-hint" className="flex items-start gap-1 text-xs text-expense leading-snug">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                  <span>{similarCategoryMessage(name, similar)}</span>
+                </p>
+              )}
             </div>
 
             <div className="flex items-center justify-end pt-0.5">
               <button
                 type="submit"
-                disabled={isSubmitting || !name.trim()}
+                disabled={isSubmitting || !name.trim() || !!similar}
                 className="h-9 px-3.5 rounded-full text-xs font-semibold flex items-center gap-1 bg-ink hover:opacity-90 text-paper cursor-pointer transition-all disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" />

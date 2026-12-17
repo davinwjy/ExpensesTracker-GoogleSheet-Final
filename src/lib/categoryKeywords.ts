@@ -6,6 +6,11 @@
 
 export const CATEGORY_KEYWORD_RULES: Array<{ targets: string[]; pattern: RegExp }> = [
   {
+    // First, so "beli kado mainan" or "hampers dari tokopedia" count as a gift.
+    targets: ['Gift', 'Gifts', 'Hadiah', 'Kado'],
+    pattern: /\b(kado|hadiah|gift|gifts|angpao|angpau|hampers|parsel|parcel|bingkisan|souvenir|suvenir|sumbangan\s*nikahan|amplop\s*(nikahan|kondangan))\b/i,
+  },
+  {
     targets: ['Personal Care', 'Perawatan', 'Laundry'],
     pattern:
       /\b(laun[do0]r[yi1]|l[o0]ndri|l[o0]undr[yi]|cuci|setrika|dry\s*clean|salon|barber|pangkas|spa|skincare|kosmetik|parfum|shampoo|sabun|toiletries|facial|haircut)\b/i,
