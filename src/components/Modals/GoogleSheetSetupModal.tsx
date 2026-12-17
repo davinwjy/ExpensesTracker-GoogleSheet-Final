@@ -254,9 +254,10 @@ export const GoogleSheetSetupModal: React.FC<GoogleSheetSetupModalProps> = ({ is
       aria-modal="true"
       aria-labelledby="gs-setup-title"
       onClick={handleBackdropClick}
-      className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/65 animate-in fade-in duration-150"
+      data-exit
+      className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/65 animate-in fade-in"
     >
-      <div className="relative w-full sm:max-w-md max-h-[92vh] flex flex-col bg-sheet border border-rule rounded-t-panel sm:rounded-panel text-ink shadow-lg">
+      <div className="relative w-full sm:max-w-md max-h-[92vh] flex flex-col bg-sheet border border-rule rounded-t-panel sm:rounded-panel text-ink shadow-lg animate-in slide-in-from-bottom-full sm:slide-in-from-bottom-0 sm:zoom-in-95">
         {/* Header */}
         <div className="flex items-center gap-2.5 pl-4 pr-2 py-2.5 border-b border-rule shrink-0">
           <div className="w-8 h-8 rounded-control bg-accent/15 text-accent flex items-center justify-center shrink-0">

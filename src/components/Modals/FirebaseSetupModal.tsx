@@ -26,6 +26,7 @@ import {
 import { firestoreService } from '../../lib/firestoreService';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinanceContext';
+import { SheetGrabber } from '../SheetGrabber';
 
 interface FirebaseSetupModalProps {
   isOpen: boolean;
@@ -106,16 +107,14 @@ export const FirebaseSetupModal: React.FC<FirebaseSetupModalProps> = ({ isOpen, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden">
+    <div data-exit className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden">
       {/* Backdrop */}
-      <div onClick={onClose} className="fixed inset-0 bg-black/80 transition-opacity" />
+      <div onClick={onClose} className="fixed inset-0 bg-black/80 animate-in fade-in" />
 
       {/* Modal Dialog Card */}
-      <div className="relative w-full max-w-xl bg-sheet border-t sm:border border-rule rounded-t sm:rounded-control flex flex-col max-h-[92vh] sm:max-h-[88vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
+      <div className="relative w-full max-w-xl bg-sheet border-t sm:border border-rule rounded-t sm:rounded-control flex flex-col max-h-[92vh] sm:max-h-[88vh] z-10 overflow-hidden animate-in slide-in-from-bottom-full sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
         {/* Mobile Drag Indicator */}
-        <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0 bg-ink/[0.04]">
-          <div className="w-10 h-1 rounded-full bg-ink/15" />
-        </div>
+        <SheetGrabber />
 
         {/* Header */}
         <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-rule bg-ink/[0.04] shrink-0">

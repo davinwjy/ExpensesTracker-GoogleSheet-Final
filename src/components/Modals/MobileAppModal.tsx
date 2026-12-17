@@ -15,6 +15,7 @@ import {
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { useAuth } from '../../context/AuthContext';
 import { defaultFirebaseConfig } from '../../lib/defaultFirebaseConfig';
+import { SheetGrabber } from '../SheetGrabber';
 
 interface MobileAppModalProps {
   isOpen: boolean;
@@ -58,16 +59,14 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({ isOpen, onClose 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden">
+    <div data-exit className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden">
       {/* Backdrop */}
-      <div onClick={onClose} className="fixed inset-0 bg-black/80 transition-opacity" />
+      <div onClick={onClose} className="fixed inset-0 bg-black/80 animate-in fade-in" />
 
       {/* Modal Dialog Card */}
-      <div className="relative w-full max-w-xl bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[92vh] sm:max-h-[88vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
+      <div className="relative w-full max-w-xl bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[92vh] sm:max-h-[88vh] z-10 overflow-hidden animate-in slide-in-from-bottom-full sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
         {/* Mobile Drag Indicator */}
-        <div className="sm:hidden flex justify-center pt-2 pb-1 shrink-0 bg-ink/[0.04]">
-          <div className="w-10 h-1 rounded-full bg-ink/15" />
-        </div>
+        <SheetGrabber />
 
         {/* Header */}
         <div className="p-3.5 sm:p-4 border-b border-rule bg-ink/[0.04] flex items-center justify-between shrink-0">

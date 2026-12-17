@@ -19,6 +19,7 @@ import {
 import { useFinance } from '../../context/FinanceContext';
 import { formatIdr, formatUsd, formatSameAccountTransferError } from '../../lib/formatters';
 import { InvestmentCategory } from '../../types';
+import { SheetGrabber } from '../SheetGrabber';
 
 const DEFAULT_CATEGORY_OPTIONS: { id: InvestmentCategory; label: string; badge: string; isUsd: boolean }[] = [
   { id: 'Saham', label: 'Indonesian Stocks', badge: 'IDR', isUsd: false },
@@ -396,20 +397,18 @@ export const TransferModal: React.FC = () => {
     <div
       role="dialog"
       aria-modal="true"
-      className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
+      data-exit className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
     >
       {/* Backdrop */}
       <div
         onClick={handleClose}
-        className="fixed inset-0 bg-black/60 transition-opacity"
+        className="fixed inset-0 bg-black/60 animate-in fade-in"
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-md bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
+      <div className="relative w-full max-w-md bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-full sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
         {/* Mobile Drag Handle */}
-        <div className="sm:hidden flex justify-center pt-1.5 pb-0.5 shrink-0">
-          <div className="w-10 h-1 rounded-full bg-ink/15" />
-        </div>
+        <SheetGrabber />
 
         {/* Compact Header */}
         <div className="flex items-center justify-between px-4 sm:px-5 pt-3 pb-2.5 border-b border-rule shrink-0">

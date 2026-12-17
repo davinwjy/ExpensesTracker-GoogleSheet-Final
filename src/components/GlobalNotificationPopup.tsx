@@ -80,10 +80,11 @@ export const GlobalNotificationPopup: React.FC = () => {
     <div
       role="alert"
       aria-live="assertive"
-      className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] transition-all duration-200 pointer-events-auto max-w-[92vw] sm:max-w-md"
+      data-exit
+      className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] pointer-events-auto max-w-[92vw] sm:max-w-md"
     >
       <div
-        className={`flex items-center gap-2.5 px-3.5 py-2 rounded-full border text-xs font-medium transition-all ${
+        className={`flex items-center gap-2.5 px-3.5 py-2 rounded-full border text-xs font-medium shadow-lg animate-in fade-in slide-in-from-top-3 ${
           isExpense
             ? 'bg-sheet text-ink border-rule '
             : isIncome

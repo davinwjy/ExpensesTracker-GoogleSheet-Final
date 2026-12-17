@@ -51,7 +51,7 @@ export const MobileNav: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => setIsQuickMenuOpen(false)}
             className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
           />
@@ -61,10 +61,10 @@ export const MobileNav: React.FC = () => {
         {isQuickMenuOpen && (
           <motion.div
             key="quick-menu-sheet"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.98, transition: { duration: 0.2, ease: [0.25, 1, 0.5, 1] } }}
+            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
             className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] inset-x-4 z-50 p-3.5 bg-sheet border border-rule rounded-panel shadow-lg space-y-3 max-w-sm mx-auto"
           >
             <div className="flex items-center justify-between">

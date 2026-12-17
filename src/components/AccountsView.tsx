@@ -12,7 +12,7 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import { formatDate, formatMasked } from '../lib/formatters';
 import { getReconcileRecords } from '../lib/reconcile';
-import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
+import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY, STAGGER_ITEM, staggerStyle } from '../lib/ui';
 import { ReconcileModal } from './Modals/ReconcileModal';
 
 export const AccountsView: React.FC = () => {
@@ -142,10 +142,10 @@ export const AccountsView: React.FC = () => {
             <div className="py-8 text-center text-xs text-ink-soft">No bank or cash accounts added yet.</div>
           ) : (
             <div className="divide-y divide-rule">
-              {liquidAccounts.map((acc) => {
+              {liquidAccounts.map((acc, index) => {
                 const accentColor = acc.color || '#1d64e8';
                 return (
-                  <div key={acc.id} className="py-3 space-y-2.5 min-w-0">
+                  <div key={acc.id} style={staggerStyle(index)} className={`${STAGGER_ITEM} py-3 space-y-2.5 min-w-0`}>
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0"
@@ -224,7 +224,7 @@ export const AccountsView: React.FC = () => {
             </div>
 
             <div className="divide-y divide-rule">
-              {creditFacilities.map((facility) => {
+              {creditFacilities.map((facility, index) => {
                 const isPaylater = facility.type === 'paylater';
                 const accentColor = facility.color || (isPaylater ? '#1d64e8' : '#f59e0b');
                 const limit = facility.creditLimit || 1;
@@ -233,7 +233,11 @@ export const AccountsView: React.FC = () => {
                 const utilization = Math.min(100, Math.round((debt / limit) * 100));
 
                 return (
-                  <div key={facility.id} className="py-3 space-y-2.5 min-w-0">
+                  <div
+                    key={facility.id}
+                    style={staggerStyle(liquidAccounts.length + index)}
+                    className={`${STAGGER_ITEM} py-3 space-y-2.5 min-w-0`}
+                  >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0"

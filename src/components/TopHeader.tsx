@@ -467,7 +467,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             </button>
 
             {isNewMenuOpen && (
-              <div className="absolute right-0 mt-2 w-64 p-1.5 bg-sheet border border-rule rounded-panel shadow-lg z-50 animate-in fade-in zoom-in-95 space-y-0.5">
+              <div className="absolute right-0 mt-2 w-64 p-1.5 bg-sheet border border-rule rounded-panel shadow-lg z-50 origin-top-right animate-in fade-in zoom-in-95 space-y-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -616,7 +616,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             </button>
 
             {isUserMenuOpen && (
-              <div className="absolute right-0 mt-2 w-64 sm:w-72 p-2 bg-sheet border border-rule rounded-panel shadow-lg z-50 animate-in fade-in zoom-in-95 space-y-0.5">
+              <div className="absolute right-0 mt-2 w-64 sm:w-72 p-2 bg-sheet border border-rule rounded-panel shadow-lg z-50 origin-top-right animate-in fade-in zoom-in-95 space-y-0.5">
                 {/* User Header Profile Card */}
                 <div className="p-3 mb-1 border-b border-rule">
                   <div className="flex items-center gap-2.5">

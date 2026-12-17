@@ -1,3 +1,5 @@
+import type React from 'react';
+
 /**
  * Shared look for the action buttons at the top of each page
  * (Transactions, Accounts, Investments, Budgeting), so they all have the
@@ -20,3 +22,15 @@ export const PAGE_BTN_ICON = 'w-4 h-4 shrink-0';
 
 /** Row holding the buttons: equal columns on phones, right-aligned on wider screens. */
 export const PAGE_ACTIONS = 'grid gap-2 min-w-0 sm:flex sm:justify-end';
+
+/**
+ * List items that appear one after another, 50ms apart (see .stagger-item in index.css).
+ * Only the first STAGGER_MAX items wait; the rest come in with the last of them,
+ * so a long list never takes more than ~0.75s to show.
+ */
+export const STAGGER_ITEM = 'stagger-item';
+const STAGGER_MAX = 15;
+
+export function staggerStyle(index: number): React.CSSProperties {
+  return { ['--i' as string]: Math.min(Math.max(0, index), STAGGER_MAX) } as React.CSSProperties;
+}

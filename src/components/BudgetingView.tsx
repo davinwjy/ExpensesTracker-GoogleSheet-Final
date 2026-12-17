@@ -27,7 +27,7 @@ import {
   sortTransactionsNewestFirst,
 } from '../lib/formatters';
 import { BudgetProgress } from '../types';
-import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
+import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY, STAGGER_ITEM, staggerStyle } from '../lib/ui';
 
 export const BudgetingView: React.FC = () => {
   const {
@@ -734,8 +734,8 @@ export const BudgetingView: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3">
-          {filteredItems.map((item) => {
+        <div key={`${filterStatus}|${monthDisplay}`} className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3">
+          {filteredItems.map((item, index) => {
             const isExpanded = expandedCategory === item.category;
             const catTransactions = isExpanded ? getCategoryTransactions(item.category) : [];
             const prevSpent = item.prevMonthSpent || 0;
@@ -745,7 +745,8 @@ export const BudgetingView: React.FC = () => {
             return (
               <div
                 key={item.category}
-                className={`p-3 sm:p-3.5 rounded-panel bg-sheet border transition-all space-y-2.5 min-w-0 ${
+                style={staggerStyle(index)}
+                className={`${STAGGER_ITEM} p-3 sm:p-3.5 rounded-panel bg-sheet border transition-all space-y-2.5 min-w-0 ${
                   item.status === 'danger'
                     ? 'border-rule '
                     : item.status === 'warning'
@@ -952,10 +953,11 @@ export const BudgetingView: React.FC = () => {
                       </p>
                     ) : (
                       <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
-                        {catTransactions.map((tx) => (
+                        {catTransactions.map((tx, txIndex) => (
                           <div
                             key={tx.id}
-                            className="flex items-center justify-between p-2 rounded-[16px] bg-ink/[0.04] text-xs"
+                            style={staggerStyle(txIndex)}
+                            className={`${STAGGER_ITEM} flex items-center justify-between p-2 rounded-[16px] bg-ink/[0.04] text-xs`}
                           >
                             <div className="flex items-center gap-2 truncate min-w-0">
                               <span className="text-xs text-ink-soft shrink-0 tabular-nums">

@@ -6,6 +6,7 @@ import { billPaymentError, formatIdr, getLocalDateString } from '../../lib/forma
 import { parseBillPayment, parseQuickEntry } from '../../lib/quickEntry';
 import { findLikelyDuplicate } from '../../lib/duplicateCheck';
 import type { Transaction } from '../../types';
+import { SheetGrabber } from '../SheetGrabber';
 
 /** A transaction the assistant read from a sentence, editable until it is saved. */
 interface Draft {
@@ -305,14 +306,12 @@ export const QuickChatSheet: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-chat-title"
-      className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
+      data-exit className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
     >
-      <div onClick={() => setIsQuickChatOpen(false)} className="fixed inset-0 bg-black/60 transition-opacity" />
+      <div onClick={() => setIsQuickChatOpen(false)} className="fixed inset-0 bg-black/60 animate-in fade-in" />
 
-      <div className="relative w-full max-w-md h-[85vh] sm:h-[640px] sm:max-h-[86vh] bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
-        <div className="sm:hidden flex justify-center pt-1.5 pb-0.5 shrink-0">
-          <div className="w-10 h-1 rounded-full bg-ink/15" />
-        </div>
+      <div className="relative w-full max-w-md h-[85vh] sm:h-[640px] sm:max-h-[86vh] bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col z-10 overflow-hidden animate-in slide-in-from-bottom-full sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
+        <SheetGrabber />
 
         <div className="flex items-center gap-2.5 px-4 sm:px-5 pt-3 pb-2.5 border-b border-rule shrink-0">
           <div className="w-9 h-9 rounded-full bg-hero text-on-hero flex items-center justify-center shrink-0">

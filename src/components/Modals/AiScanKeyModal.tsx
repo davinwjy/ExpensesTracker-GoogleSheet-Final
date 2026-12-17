@@ -73,9 +73,10 @@ export const AiScanKeyModal: React.FC<AiScanKeyModalProps> = ({ isOpen, onClose 
       aria-modal="true"
       aria-labelledby="ai-scan-key-title"
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/65 animate-in fade-in duration-150"
+      data-exit
+      className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/65 animate-in fade-in"
     >
-      <div className="relative w-full sm:max-w-md bg-sheet border border-rule rounded-t-panel sm:rounded-panel text-ink shadow-lg">
+      <div className="relative w-full sm:max-w-md bg-sheet border border-rule rounded-t-panel sm:rounded-panel text-ink shadow-lg animate-in slide-in-from-bottom-full sm:slide-in-from-bottom-0 sm:zoom-in-95">
         <div className="flex items-center justify-between px-5 py-4 border-b border-rule">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-control bg-accent/15 text-accent flex items-center justify-center">

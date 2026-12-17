@@ -17,7 +17,7 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatMasked } from '../lib/formatters';
 import { Investment } from '../types';
-import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
+import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY, STAGGER_ITEM, staggerStyle } from '../lib/ui';
 
 export const InvestmentsView: React.FC = () => {
   const {
@@ -364,8 +364,8 @@ export const InvestmentsView: React.FC = () => {
           ) : (
             <>
               {/* MOBILE POSITION LIST (< 768px) */}
-              <div className="md:hidden divide-y divide-rule">
-                {filteredInvestments.map((inv) => {
+              <div key={activeCategoryFilter} className="md:hidden divide-y divide-rule">
+                {filteredInvestments.map((inv, index) => {
                   const isUsd = inv.currency === 'USD';
                   const effectiveRate =
                     inv.customExchangeRate && inv.customExchangeRate > 0
@@ -384,7 +384,8 @@ export const InvestmentsView: React.FC = () => {
                       type="button"
                       key={inv.id}
                       onClick={() => setSelectedAsset(isSelected ? null : inv)}
-                      className={`w-full text-left flex items-center gap-3 py-3 px-2 -mx-2 rounded-[14px] transition-colors cursor-pointer min-w-0 ${
+                      style={staggerStyle(index)}
+                      className={`${STAGGER_ITEM} w-full text-left flex items-center gap-3 py-3 px-2 -mx-2 rounded-[14px] transition-colors cursor-pointer min-w-0 ${
                         isSelected ? 'bg-ink/[0.05]' : 'hover:bg-ink/[0.04]'
                       }`}
                     >
@@ -439,8 +440,8 @@ export const InvestmentsView: React.FC = () => {
                       <th className="py-3 px-3 font-semibold text-center"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-rule">
-                    {filteredInvestments.map((inv) => {
+                  <tbody key={activeCategoryFilter} className="divide-y divide-rule">
+                    {filteredInvestments.map((inv, index) => {
                       const isUsd = inv.currency === 'USD';
                       const effectiveRate =
                         inv.customExchangeRate && inv.customExchangeRate > 0
@@ -457,7 +458,8 @@ export const InvestmentsView: React.FC = () => {
                         <tr
                           key={inv.id}
                           onClick={() => setSelectedAsset(isSelected ? null : inv)}
-                          className={`transition-colors cursor-pointer group ${
+                          style={staggerStyle(index)}
+                          className={`${STAGGER_ITEM} transition-colors cursor-pointer group ${
                             isSelected
                               ? 'bg-ink/[0.04] '
                               : 'hover:bg-ink/[0.06] '

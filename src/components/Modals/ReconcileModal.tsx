@@ -14,6 +14,7 @@ import {
   transactionsSince,
   type SuspectReason,
 } from '../../lib/reconcile';
+import { SheetGrabber } from '../SheetGrabber';
 
 interface ReconcileModalProps {
   accountId: string | null;
@@ -146,14 +147,12 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
       role="dialog"
       aria-modal="true"
       aria-labelledby="reconcile-title"
-      className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
+      data-exit className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
     >
-      <div onClick={onClose} className="fixed inset-0 bg-black/60 transition-opacity" />
+      <div onClick={onClose} className="fixed inset-0 bg-black/60 animate-in fade-in" />
 
-      <div className="relative w-full max-w-md bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
-        <div className="sm:hidden flex justify-center pt-1.5 pb-0.5 shrink-0">
-          <div className="w-10 h-1 rounded-full bg-ink/15" />
-        </div>
+      <div className="relative w-full max-w-md bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[90vh] sm:max-h-[86vh] z-10 overflow-hidden animate-in slide-in-from-bottom-full sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95 text-ink">
+        <SheetGrabber />
 
         <div className="flex items-center justify-between px-4 sm:px-5 pt-3 pb-2.5 border-b border-rule shrink-0">
           <div className="min-w-0">

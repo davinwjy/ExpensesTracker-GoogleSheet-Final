@@ -1,8 +1,11 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { installExitAnimations } from './lib/exitAnimation';
 import { registerSW } from 'virtual:pwa-register';
 import { Capacitor } from '@capacitor/core';
+
+installExitAnimations();
 
 const UI_CACHE_VERSION = 'wealthtrack_ui_obsidian_v2026_11_18_v10';
 

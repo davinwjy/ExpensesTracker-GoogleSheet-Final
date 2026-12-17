@@ -22,6 +22,7 @@ import {
   billRowText,
   isMasterCategory,
 } from '../lib/formatters';
+import { STAGGER_ITEM, staggerStyle } from '../lib/ui';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -574,7 +575,7 @@ export const DashboardView: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="px-1 pb-1">
+          <div key={recentFilter} className="px-1 pb-1">
             {recentTransactions.map((tx, index) => {
               const sourceAcc = accounts.find((a) => a.id === tx.accountId);
               const destAcc = accounts.find((a) => a.id === tx.toAccountId);
@@ -628,7 +629,8 @@ export const DashboardView: React.FC = () => {
                 <React.Fragment key={tx.id}>
                   {showDayHeader && (
                     <div
-                      className={`px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-soft ${
+                      style={staggerStyle(index)}
+                      className={`${STAGGER_ITEM} px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-soft ${
                         index === 0 ? 'pt-0' : 'pt-3'
                       }`}
                     >
@@ -642,7 +644,8 @@ export const DashboardView: React.FC = () => {
                         setIsAddExpenseOpen(true);
                       }
                     }}
-                    className={`flex items-center gap-2.5 px-1.5 py-1.5 rounded-control transition-colors duration-150 min-w-0 ${
+                    style={staggerStyle(index)}
+                    className={`${STAGGER_ITEM} flex items-center gap-2.5 px-1.5 py-1.5 rounded-control transition-colors duration-150 min-w-0 ${
                       isEditable ? 'cursor-pointer hover:bg-ink/[0.04]' : 'cursor-default'
                     }`}
                   >

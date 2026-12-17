@@ -32,7 +32,7 @@ import {
 } from '../lib/formatters';
 import { matchesSearch, parseSearchQuery } from '../lib/searchQuery';
 import { Transaction } from '../types';
-import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
+import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY, STAGGER_ITEM, staggerStyle } from '../lib/ui';
 
 const FILTER_FIELD =
   'w-full h-10 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[12px] text-[13px] text-ink placeholder:text-ink-soft focus:outline-none transition-colors';
@@ -263,6 +263,23 @@ export const ExpensesView: React.FC = () => {
 
   // Smart search: text + amount filters such as "> 100rb", "50k", "100rb-250rb"
   const parsedSearch = parseSearchQuery(searchQuery);
+
+  // Replays the list's staggered entrance when the results change (search waits
+  // until typing pauses, so the list doesn't restart on every key).
+  const [settledSearch, setSettledSearch] = useState(searchQuery);
+  React.useEffect(() => {
+    const t = setTimeout(() => setSettledSearch(searchQuery), 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+  const listKey = [
+    settledSearch,
+    selectedAccountFilter,
+    selectedTypeFilter,
+    selectedCategoryFilter,
+    selectedYear,
+    selectedMonth,
+    selectedDate,
+  ].join('|');
 
   // Filter transactions (Sorted newest date first)
   const filteredTransactions = sortTransactionsNewestFirst(
@@ -678,7 +695,7 @@ export const ExpensesView: React.FC = () => {
         ) : (
           <>
             {/* MOBILE CARD STACK (< 768px) */}
-            <div className="md:hidden px-1 pb-1">
+            <div key={`m-${listKey}`} className="md:hidden px-1 pb-1">
               {filteredTransactions.map((tx, index) => {
                 const sourceAcc = accounts.find((a) => a.id === tx.accountId);
                 const destAcc = accounts.find((a) => a.id === tx.toAccountId);
@@ -739,7 +756,8 @@ export const ExpensesView: React.FC = () => {
                   <React.Fragment key={tx.id}>
                     {showDayHeader && (
                       <div
-                        className={`px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-soft ${
+                        style={staggerStyle(index)}
+                        className={`${STAGGER_ITEM} px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-soft ${
                           index === 0 ? 'pt-1.5' : 'pt-3'
                         }`}
                       >
@@ -753,7 +771,8 @@ export const ExpensesView: React.FC = () => {
                           setIsAddExpenseOpen(true);
                         }
                       }}
-                      className={`flex items-center gap-2.5 px-1.5 py-1.5 rounded-control transition-colors min-w-0 ${
+                      style={staggerStyle(index)}
+                      className={`${STAGGER_ITEM} flex items-center gap-2.5 px-1.5 py-1.5 rounded-control transition-colors min-w-0 ${
                         isEditable ? 'cursor-pointer hover:bg-ink/[0.04]' : 'cursor-default'
                       }`}
                     >
@@ -861,8 +880,8 @@ export const ExpensesView: React.FC = () => {
                     <th className="py-2.5 px-3 font-medium text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-rule">
-                  {filteredTransactions.map((tx) => {
+                <tbody key={`d-${listKey}`} className="divide-y divide-rule">
+                  {filteredTransactions.map((tx, index) => {
                     const sourceAcc = accounts.find((a) => a.id === tx.accountId);
                     const destAcc = accounts.find((a) => a.id === tx.toAccountId);
                     const targetInv = investments.find((i) => i.id === tx.toInvestmentId);
@@ -874,7 +893,8 @@ export const ExpensesView: React.FC = () => {
                     return (
                       <tr
                         key={tx.id}
-                        className="hover:bg-ink/[0.03] transition-colors group"
+                        style={staggerStyle(index)}
+                        className={`${STAGGER_ITEM} hover:bg-ink/[0.03] transition-colors group`}
                       >
                         {/* Date */}
                         <td className="py-2 px-3 text-xs tabular-nums text-ink-soft whitespace-nowrap">
