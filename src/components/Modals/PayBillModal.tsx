@@ -79,18 +79,21 @@ export const PayBillModal: React.FC = () => {
     }
   }, [isPayBillOpen, payBillCard, creditCards, fundingAccounts]);
 
+  // Fallback when nothing is selected yet. It runs in the same commit as the effect above, where
+  // creditCardAccountId is still '', so it must prefer the card the user tapped over the first card.
   useEffect(() => {
     if (!isPayBillOpen) return;
     if (!creditCardAccountId && creditCards.length > 0) {
-      setCreditCardAccountId(creditCards[0].id);
-      if (!amountIdr && creditCards[0].balance > 0) {
-        setAmountIdr(creditCards[0].balance.toString());
+      const card = (payBillCard && creditCards.find((c) => c.id === payBillCard.id)) || creditCards[0];
+      setCreditCardAccountId(card.id);
+      if (!amountIdr && card.balance > 0) {
+        setAmountIdr(card.balance.toString());
       }
     }
     if (!sourceAccountId && fundingAccounts.length > 0) {
       setSourceAccountId(fundingAccounts[0].id);
     }
-  }, [isPayBillOpen, creditCards, fundingAccounts, creditCardAccountId, sourceAccountId, amountIdr]);
+  }, [isPayBillOpen, payBillCard, creditCards, fundingAccounts, creditCardAccountId, sourceAccountId, amountIdr]);
 
   const handleCardSelectChange = (newCardId: string) => {
     setCreditCardAccountId(newCardId);

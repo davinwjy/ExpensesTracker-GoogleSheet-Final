@@ -24,6 +24,7 @@ import {
   formatDate,
   CATEGORY_COLORS,
   isExcludedSystemExpenseTransaction,
+  sortTransactionsNewestFirst,
 } from '../lib/formatters';
 import { BudgetProgress } from '../types';
 
@@ -152,12 +153,14 @@ export const BudgetingView: React.FC = () => {
   // Get transactions for expanded category (matching master-category chart rules)
   const getCategoryTransactions = (catName: string) => {
     const targetLower = catName.trim().toLowerCase();
-    return transactions.filter(
-      (tx) =>
-        !isExcludedSystemExpenseTransaction(tx, accounts) &&
-        (tx.category || '').trim().toLowerCase() === targetLower &&
-        tx.date &&
-        tx.date.startsWith(selectedMonth)
+    return sortTransactionsNewestFirst(
+      transactions.filter(
+        (tx) =>
+          !isExcludedSystemExpenseTransaction(tx, accounts) &&
+          (tx.category || '').trim().toLowerCase() === targetLower &&
+          tx.date &&
+          tx.date.startsWith(selectedMonth)
+      )
     );
   };
 
@@ -885,7 +888,7 @@ export const BudgetingView: React.FC = () => {
                 </div>
 
                 {/* Actions & Drilldown Trigger */}
-                <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="pt-1 flex flex-col gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       onClick={() => handleEditBudget(item)}
@@ -938,9 +941,10 @@ export const BudgetingView: React.FC = () => {
                     onClick={() =>
                       setExpandedCategory(isExpanded ? null : item.category)
                     }
-                    className="flex items-center gap-1 text-xs text-ink-soft hover:text-ink cursor-pointer whitespace-nowrap"
+                    aria-expanded={isExpanded}
+                    className="w-full flex items-center justify-between gap-1 pt-2 border-t border-rule text-xs text-ink-soft hover:text-ink cursor-pointer whitespace-nowrap"
                   >
-                    <span>{isExpanded ? 'Hide Tx' : 'Transactions'}</span>
+                    <span>{isExpanded ? 'Hide transactions' : 'Transactions'}</span>
                     {isExpanded ? (
                       <ChevronUp className="w-3.5 h-3.5" />
                     ) : (

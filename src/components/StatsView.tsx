@@ -232,45 +232,42 @@ export const StatsView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">
         {/* Category Breakdown (Toggleable between Expense & Income) */}
         <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-2.5 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-rule">
-            <h3 className="font-serif text-lg font-bold text-ink">
-              {categoryTab === 'expense' ? 'Expense Distribution' : 'Income Sources'}
-            </h3>
-            <div className="flex items-center gap-2">
-              <div className="flex p-0.5 bg-ink/5 rounded-full text-xs font-medium">
-                <button
-                  type="button"
-                  onClick={() => setCategoryTab('expense')}
-                  className={`px-3 py-0.5 rounded-full transition-all cursor-pointer ${
-                    categoryTab === 'expense'
-                      ? 'bg-accent text-on-accent font-semibold'
-                      : 'text-ink-soft hover:text-ink '
-                  }`}
-                >
-                  Expenses
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCategoryTab('income')}
-                  className={`px-3 py-0.5 rounded-full transition-all cursor-pointer ${
-                    categoryTab === 'income'
-                      ? 'bg-income/20 text-income font-semibold border border-rule'
-                      : 'text-ink-soft hover:text-ink '
-                  }`}
-                >
-                  Income
-                </button>
-              </div>
-
+          <div className="space-y-2 pb-2 border-b border-rule">
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="font-serif text-lg font-bold text-ink">
+                {categoryTab === 'expense' ? 'Expense Distribution' : 'Income Sources'}
+              </h3>
               <span
-                className={`text-xs font-semibold tabular-nums ${
-                  categoryTab === 'expense' ? 'text-expense ' : 'text-income '
+                className={`text-sm font-semibold tabular-nums whitespace-nowrap ${
+                  categoryTab === 'expense' ? 'text-expense' : 'text-income'
                 }`}
               >
-                {formatIdr(
-                  categoryTab === 'expense' ? chartExpenseTotal : chartIncomeTotal
-                )}
+                {formatIdr(categoryTab === 'expense' ? chartExpenseTotal : chartIncomeTotal)}
               </span>
+            </div>
+            <div className="inline-flex p-0.5 bg-ink/5 rounded-full text-xs font-medium" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={categoryTab === 'expense'}
+                onClick={() => setCategoryTab('expense')}
+                className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                  categoryTab === 'expense' ? 'bg-accent text-on-accent font-semibold' : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                Expenses
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={categoryTab === 'income'}
+                onClick={() => setCategoryTab('income')}
+                className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                  categoryTab === 'income' ? 'bg-accent text-on-accent font-semibold' : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                Income
+              </button>
             </div>
           </div>
 

@@ -50,9 +50,16 @@ export const DashboardView: React.FC = () => {
   const monthlyIncomes = stats?.monthlyIncomes || 0;
   const monthlyTransfersToInv = stats?.monthlyTransfersToInv || 0;
 
+  const [recentFilter, setRecentFilter] = useState<'all' | 'expense' | 'income'>('all');
   const recentTransactions = useMemo(() => {
-    return sortTransactionsNewestFirst(transactions).slice(0, 7);
-  }, [transactions]);
+    const filtered =
+      recentFilter === 'expense'
+        ? transactions.filter((tx) => tx.type === 'expense' || tx.type === 'cc_debt')
+        : recentFilter === 'income'
+        ? transactions.filter((tx) => tx.type === 'income')
+        : transactions;
+    return sortTransactionsNewestFirst(filtered).slice(0, 7);
+  }, [transactions, recentFilter]);
 
   const currentMonthStr = useMemo(() => {
     const now = new Date();
@@ -507,7 +514,7 @@ export const DashboardView: React.FC = () => {
 
       {/* RECENT TRANSACTIONS (FULL-WIDTH ULTRA-COMPACT SUMMARY ROWS) */}
       <section className="rounded-panel bg-sheet p-2 sm:p-3 min-w-0">
-        <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-3">
+        <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-2">
           <div className="flex items-baseline gap-2 min-w-0">
             <h3 className="font-serif text-lg font-bold text-ink whitespace-nowrap">
               Recent Transactions
@@ -524,10 +531,37 @@ export const DashboardView: React.FC = () => {
           </button>
         </div>
 
+        <div className="px-2 pb-3">
+          <div className="inline-flex p-0.5 bg-ink/5 rounded-full text-xs font-medium" role="tablist" aria-label="Filter recent transactions">
+            {([
+              ['all', 'All'],
+              ['expense', 'Expense'],
+              ['income', 'Income'],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={recentFilter === value}
+                onClick={() => setRecentFilter(value)}
+                className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                  recentFilter === value ? 'bg-accent text-on-accent font-semibold' : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {recentTransactions.length === 0 ? (
           <div className="py-7 px-4 text-center space-y-2.5">
             <p className="text-[13px] text-ink-soft">
-              No recent entries recorded yet.
+              {recentFilter === 'expense'
+                ? 'No expenses recorded yet.'
+                : recentFilter === 'income'
+                ? 'No income recorded yet.'
+                : 'No recent entries recorded yet.'}
             </p>
             <button
               onClick={() => setIsAddExpenseOpen(true)}
@@ -538,8 +572,8 @@ export const DashboardView: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="space-y-1">
-            {recentTransactions.map((tx) => {
+          <div className="px-1 pb-1">
+            {recentTransactions.map((tx, index) => {
               const sourceAcc = accounts.find((a) => a.id === tx.accountId);
               const destAcc = accounts.find((a) => a.id === tx.toAccountId);
               const targetInv = investments.find((i) => i.id === tx.toInvestmentId);
@@ -555,118 +589,99 @@ export const DashboardView: React.FC = () => {
                   ? `Transfer to ${destAcc?.name || 'Cash'}`
                   : tx.category || 'General';
 
+              const dayLabel = formatDate(tx.date);
+              const showDayHeader = index === 0 || formatDate(recentTransactions[index - 1].date) !== dayLabel;
+              const notes = (tx.notes || '').trim();
+
+              const tone = lockStatus.isBillPayment
+                ? 'bg-warn/10 text-warn'
+                : lockStatus.isAdminFee
+                ? 'bg-ink/5 text-ink-soft'
+                : tx.type === 'cc_debt'
+                ? 'bg-warn/10 text-warn'
+                : tx.type === 'income'
+                ? 'bg-income/10 text-income'
+                : tx.type === 'expense'
+                ? 'bg-expense/10 text-expense'
+                : tx.type === 'bank_to_investment'
+                ? 'bg-accent/10 text-accent'
+                : 'bg-ink/5 text-ink-soft';
+
+              const Icon = lockStatus.isBillPayment
+                ? CreditCard
+                : lockStatus.isAdminFee
+                ? Receipt
+                : tx.type === 'cc_debt'
+                ? CreditCard
+                : tx.type === 'expense'
+                ? Receipt
+                : tx.type === 'income'
+                ? ArrowDownRight
+                : tx.type === 'bank_to_investment'
+                ? TrendingUp
+                : ArrowRightLeft;
+
               return (
-                <div
-                  key={tx.id}
-                  onClick={() => {
-                    if (isEditable) {
-                      setEditingTransaction(tx);
-                      setIsAddExpenseOpen(true);
-                    }
-                  }}
-                  className={`flex items-center justify-between gap-3 px-2 py-2.5 rounded-[16px] transition-colors duration-150 min-w-0 ${
-                    isEditable
-                      ? 'cursor-pointer hover:bg-ink/[0.04]'
-                      : 'cursor-default'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <React.Fragment key={tx.id}>
+                  {showDayHeader && (
                     <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        lockStatus.isBillPayment
-                          ? 'bg-warn/10 text-warn'
-                          : lockStatus.isAdminFee
-                          ? 'bg-ink/5 text-ink-soft'
-                          : tx.type === 'cc_debt'
-                          ? 'bg-warn/10 text-warn'
-                          : tx.type === 'income'
-                          ? 'bg-income/10 text-income'
-                          : tx.type === 'expense'
-                          ? 'bg-expense/10 text-expense'
-                          : tx.type === 'bank_to_investment'
-                          ? 'bg-accent/10 text-accent'
-                          : 'bg-ink/5 text-ink-soft'
+                      className={`px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-soft ${
+                        index === 0 ? 'pt-0' : 'pt-3'
                       }`}
                     >
-                      {lockStatus.isBillPayment ? (
-                        <CreditCard className="w-4 h-4" />
-                      ) : lockStatus.isAdminFee ? (
-                        <Receipt className="w-4 h-4" />
-                      ) : tx.type === 'cc_debt' ? (
-                        <CreditCard className="w-4 h-4" />
-                      ) : tx.type === 'expense' ? (
-                        <Receipt className="w-4 h-4" />
-                      ) : tx.type === 'income' ? (
-                        <ArrowDownRight className="w-4 h-4" />
-                      ) : tx.type === 'bank_to_investment' ? (
-                        <TrendingUp className="w-4 h-4" />
-                      ) : (
-                        <ArrowRightLeft className="w-4 h-4" />
-                      )}
+                      {dayLabel}
+                    </div>
+                  )}
+                  <div
+                    onClick={() => {
+                      if (isEditable) {
+                        setEditingTransaction(tx);
+                        setIsAddExpenseOpen(true);
+                      }
+                    }}
+                    className={`flex items-center gap-2.5 px-1.5 py-1.5 rounded-control transition-colors duration-150 min-w-0 ${
+                      isEditable ? 'cursor-pointer hover:bg-ink/[0.04]' : 'cursor-default'
+                    }`}
+                  >
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${tone}`}>
+                      <Icon className="w-3.5 h-3.5" />
                     </div>
 
-                    <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-sm font-semibold text-ink truncate">
-                          {rowTitle}
-                        </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <span className="text-[13px] font-semibold text-ink truncate">{rowTitle}</span>
                         {lockStatus.locked && (
-                          <span
-                            className="text-ink-soft shrink-0"
-                            title={lockStatus.reason}
-                          >
+                          <span className="text-ink-soft shrink-0" title={lockStatus.reason}>
                             <Lock className="w-2.5 h-2.5" />
                           </span>
                         )}
                       </div>
-
-                      <div className="flex items-center gap-1.5 text-xs text-ink-soft min-w-0 truncate">
-                        <span className="hidden" aria-hidden="true">
-                          ·
-                        </span>
-                        <span className="truncate sm:max-w-[160px]">
+                      <div className="flex items-center gap-1 text-[11px] leading-4 text-ink-soft min-w-0">
+                        {notes && <span className="truncate">{notes}</span>}
+                        {notes && <span aria-hidden="true">·</span>}
+                        <span className={notes ? 'truncate shrink-0 max-w-[45%]' : 'truncate'}>
                           {sourceAcc?.name || 'Bank'}
                         </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="whitespace-nowrap shrink-0">
-                          {formatDate(tx.date)}
-                        </span>
-                        {tx.notes && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="text-ink-soft truncate">
-                              {tx.notes}
-                            </span>
-                          </>
-                        )}
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 shrink-0 pl-1 text-right">
-                    {tx.type === 'bank_to_investment' && tx.amountUsd && (
-                      <span className={`order-2 sm:order-1 text-xs text-ink-soft tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                        +{formatUsd(tx.amountUsd)}
-                      </span>
-                    )}
-                    <span
-                      className={`order-1 sm:order-2 text-sm tabular-nums font-medium whitespace-nowrap ${
-                        tx.type === 'cc_debt'
-                          ? 'text-warn'
-                          : tx.type === 'expense'
-                          ? 'text-ink'
-                          : tx.type === 'income'
-                          ? 'text-income'
-                          : tx.type === 'bank_to_investment'
-                          ? 'text-ink'
-                          : 'text-ink'
-                      } ${isPrivacyMode ? 'privacy-blur' : ''}`}
-                    >
-                      {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
-                      {formatIdr(tx.amount)}
-                    </span>
+                    <div className="shrink-0 text-right">
+                      <div
+                        className={`text-[13px] tabular-nums font-medium whitespace-nowrap ${
+                          tx.type === 'cc_debt' ? 'text-warn' : tx.type === 'income' ? 'text-income' : 'text-ink'
+                        } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+                      >
+                        {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
+                        {formatIdr(tx.amount)}
+                      </div>
+                      {tx.type === 'bank_to_investment' && tx.amountUsd && (
+                        <div className={`text-[11px] leading-4 text-ink-soft tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                          +{formatUsd(tx.amountUsd)}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                </React.Fragment>
               );
             })}
           </div>

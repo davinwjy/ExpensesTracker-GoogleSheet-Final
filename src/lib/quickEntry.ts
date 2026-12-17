@@ -4,6 +4,7 @@
  *   "gaji 10jt bca"              -> income 10.000.000, account BCA
  *   "kemarin makan siang 45.000" -> expense, yesterday
  *   "laundry 30rb tgl 12"        -> expense on the 12th
+ *   "andi bayar utang ke saya 50rb bca" -> income 50.000, Debt Repayment
  */
 
 import { parseAmount } from './searchQuery';
@@ -128,6 +129,24 @@ function findDate(words: string[], today: Date): { date: string; used: number[] 
   return { date: toDateString(base), used: [] };
 }
 
+const FIRST_PERSON = '(saya|aku|gue|gw|gua|ane)';
+// Someone pays me back: "andi bayar utang ke saya", "budi transfer ke aku buat makan tadi".
+const PAID_TO_ME = new RegExp(
+  `\\b(bayar|bayarin|transfer|tf|kirim|ngirim|balikin|ganti|gantiin|lunasin|nyicil|cicil)\\b.*\\b(ke|buat|untuk)\\s+${FIRST_PERSON}\\b`
+);
+// Words that almost always mean money coming back to me.
+const RETURNED_TO_ME =
+  /\b(balikin|balikan|kembaliin|ngembaliin|mengembalikan|dikembalikan|dibalikin|piutang|pelunasan|ngelunasin|ganti\s+uang|gantiin\s+uang)\b/;
+// "saya balikin uang andi" is me paying someone back, unless it is passive ("saya dibalikin andi").
+const STARTS_WITH_ME = new RegExp(`^${FIRST_PERSON}\\b(?!\\s+di)`);
+
+/** True when the sentence says a friend is paying back money they owed me. */
+export function isRepaymentToMe(text: string): boolean {
+  const value = String(text || '').toLowerCase().replace(/^\+/, '').trim();
+  if (PAID_TO_ME.test(value)) return true;
+  return RETURNED_TO_ME.test(value) && !STARTS_WITH_ME.test(value);
+}
+
 export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntryResult {
   const today = ctx.today || new Date();
   const original = String(text || '').trim();
@@ -167,7 +186,9 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
   );
   accountHit?.used.forEach((i) => used.add(i));
 
-  const type: 'expense' | 'income' = markedIncome || words.some((w) => INCOME_WORDS.test(w)) ? 'income' : 'expense';
+  const repaymentToMe = isRepaymentToMe(original);
+  const type: 'expense' | 'income' =
+    markedIncome || repaymentToMe || words.some((w) => INCOME_WORDS.test(w)) ? 'income' : 'expense';
 
   const noteWords = originalWords.filter((_, i) => !used.has(i) && !FILLER_WORDS.test(words[i]));
   let notes = noteWords.join(' ').trim();
@@ -176,7 +197,13 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
   const categories = type === 'income' ? ctx.incomeCategories : ctx.expenseCategories;
   let category: string | null = null;
   let categorySource: QuickEntryResult['categorySource'] = null;
-  if (notes) {
+  const repaymentCategory = repaymentToMe
+    ? categories.find((c) => /debt\s*repayment|piutang|pelunasan/i.test(c)) || null
+    : null;
+  if (repaymentCategory) {
+    category = repaymentCategory;
+    categorySource = 'keyword';
+  } else if (notes) {
     const learned = learnedCategoryFor(notes, ctx.transactions || [], categories, type);
     if (learned) {
       category = learned;

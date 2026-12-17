@@ -26,7 +26,7 @@ type Message =
 
 type MessageInput = Message extends infer M ? (M extends Message ? Omit<M, 'id'> : never) : never;
 
-const EXAMPLES = ['kopi 25rb gopay', 'gaji 12jt bca', 'kemarin makan siang 45rb cash', 'laundry 30rb tgl 12'];
+const EXAMPLES = ['kopi 25rb gopay', 'gaji 12jt bca', 'kemarin makan siang 45rb cash', 'andi bayar utang ke saya 50rb bca'];
 
 const greeting = (): Message => ({
   id: 0,

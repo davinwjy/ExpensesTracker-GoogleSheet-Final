@@ -636,12 +636,19 @@ export const ExpensesView: React.FC = () => {
         ) : (
           <>
             {/* MOBILE CARD STACK (< 768px) */}
-            <div className="md:hidden divide-y divide-rule">
-              {filteredTransactions.map((tx) => {
+            <div className="md:hidden px-1 pb-1">
+              {filteredTransactions.map((tx, index) => {
                 const sourceAcc = accounts.find((a) => a.id === tx.accountId);
                 const destAcc = accounts.find((a) => a.id === tx.toAccountId);
                 const targetInv = investments.find((i) => i.id === tx.toInvestmentId);
                 const lockStatus = isTransactionLocked(tx, accounts);
+                const isEditable =
+                  !lockStatus.locked && (tx.type === 'expense' || tx.type === 'income' || tx.type === 'cc_debt');
+                const onCredit =
+                  tx.type === 'cc_debt' ||
+                  (tx.type === 'expense' &&
+                    !!sourceAcc &&
+                    (sourceAcc.type === 'credit_card' || sourceAcc.type === 'paylater'));
 
                 const description =
                   tx.type === 'bank_to_investment'
@@ -650,144 +657,141 @@ export const ExpensesView: React.FC = () => {
                     ? `Transfer to ${destAcc?.name || 'Cash'}`
                     : tx.category || 'General';
 
-                return (
-                  <div
-                    key={tx.id}
-                    className="py-3 px-3 space-y-1 hover:bg-ink/[0.03] transition-colors min-w-0"
-                  >
-                    {/* Top Row: Description + Type Badge & Amount */}
-                    <div className="flex items-start justify-between gap-2 min-w-0">
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-sm font-medium text-ink truncate">
-                            {description}
-                          </span>
+                const badge = lockStatus.isBillPayment
+                  ? { label: 'Bill pay', cls: 'text-warn bg-warn/10' }
+                  : lockStatus.isAdminFee
+                  ? { label: 'Admin fee', cls: 'text-ink-soft bg-ink/5' }
+                  : onCredit
+                  ? { label: 'CC debt', cls: 'text-warn bg-warn/10' }
+                  : null;
 
-                          {lockStatus.isBillPayment ? (
-                            <span className="text-xs font-medium text-warn bg-warn/10 px-2 py-0.5 rounded-full">
-                              Bill pay
+                const tone = lockStatus.isBillPayment || onCredit
+                  ? 'bg-warn/10 text-warn'
+                  : lockStatus.isAdminFee
+                  ? 'bg-ink/5 text-ink-soft'
+                  : tx.type === 'income'
+                  ? 'bg-income/10 text-income'
+                  : tx.type === 'expense'
+                  ? 'bg-expense/10 text-expense'
+                  : tx.type === 'bank_to_investment'
+                  ? 'bg-accent/10 text-accent'
+                  : 'bg-ink/5 text-ink-soft';
+
+                const Icon = lockStatus.isBillPayment || onCredit
+                  ? CreditCard
+                  : lockStatus.isAdminFee || tx.type === 'expense'
+                  ? Receipt
+                  : tx.type === 'income'
+                  ? ArrowDownRight
+                  : tx.type === 'bank_to_investment'
+                  ? TrendingUp
+                  : ArrowRightLeft;
+
+                const dayLabel = formatDate(tx.date);
+                const showDayHeader = index === 0 || formatDate(filteredTransactions[index - 1].date) !== dayLabel;
+                const notes = (tx.notes || '').trim();
+
+                return (
+                  <React.Fragment key={tx.id}>
+                    {showDayHeader && (
+                      <div
+                        className={`px-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-soft ${
+                          index === 0 ? 'pt-1.5' : 'pt-3'
+                        }`}
+                      >
+                        {dayLabel}
+                      </div>
+                    )}
+                    <div
+                      onClick={() => {
+                        if (isEditable && deletingId !== tx.id) {
+                          setEditingTransaction(tx);
+                          setIsAddExpenseOpen(true);
+                        }
+                      }}
+                      className={`flex items-center gap-2.5 px-1.5 py-1.5 rounded-control transition-colors min-w-0 ${
+                        isEditable ? 'cursor-pointer hover:bg-ink/[0.04]' : 'cursor-default'
+                      }`}
+                    >
+                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${tone}`}>
+                        <Icon className="w-3.5 h-3.5" />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-[13px] font-semibold text-ink truncate">{description}</span>
+                          {badge && (
+                            <span className={`shrink-0 text-[10px] font-semibold px-1.5 rounded-full ${badge.cls}`}>
+                              {badge.label}
                             </span>
-                          ) : lockStatus.isAdminFee ? (
-                            <span className="text-xs font-medium text-ink-soft bg-ink/5 px-2 py-0.5 rounded-full">
-                              Admin fee
-                            </span>
-                          ) : tx.type === 'cc_debt' ||
-                            (tx.type === 'expense' &&
-                              sourceAcc &&
-                              (sourceAcc.type === 'credit_card' || sourceAcc.type === 'paylater')) ? (
-                            <span className="text-xs font-medium text-warn bg-warn/10 px-2 py-0.5 rounded-full">
-                              CC debt
-                            </span>
-                          ) : (
-                            <span
-                              className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${
-                                tx.type === 'expense'
-                                  ? 'hidden'
-                                  : tx.type === 'income'
-                                  ? 'bg-income/10 text-income'
-                                  : 'bg-ink/5 text-ink-soft'
-                              }`}
-                            >
-                              {tx.type === 'bank_to_investment'
-                                ? 'Invest'
-                                : tx.type === 'transfer'
-                                ? 'Transfer'
-                                : tx.type}
+                          )}
+                          {lockStatus.locked && (
+                            <span className="shrink-0 text-ink-soft" title={lockStatus.reason || 'Locked record'}>
+                              <Lock className="w-2.5 h-2.5" />
                             </span>
                           )}
                         </div>
-
-                        <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-soft">
-                          <span>{formatDate(tx.date)}</span>
-                          <span>·</span>
-                          <span className="truncate max-w-[140px]">{sourceAcc?.name || 'Account'}</span>
+                        <div className="flex items-center gap-1 text-[11px] leading-4 text-ink-soft min-w-0">
+                          {notes && <span className="truncate">{notes}</span>}
+                          {notes && <span aria-hidden="true">·</span>}
+                          <span className={notes ? 'truncate shrink-0 max-w-[45%]' : 'truncate'}>
+                            {sourceAcc?.name || 'Account'}
+                          </span>
                         </div>
                       </div>
 
-                      <div className="text-right shrink-0">
-                        <span
-                          className={`text-sm font-semibold tabular-nums whitespace-nowrap ${
-                            tx.type === 'cc_debt'
+                      <div className="shrink-0 text-right">
+                        <div
+                          className={`text-[13px] font-semibold tabular-nums whitespace-nowrap ${
+                            onCredit || tx.type === 'cc_debt'
                               ? 'text-warn'
                               : tx.type === 'expense'
                               ? 'text-expense'
                               : tx.type === 'income'
                               ? 'text-income'
-                              : tx.type === 'bank_to_investment'
-                              ? 'text-ink'
                               : 'text-ink'
                           } ${isPrivacyMode ? 'privacy-blur' : ''}`}
                         >
                           {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
                           {formatIdr(tx.amount)}
-                        </span>
+                        </div>
                         {tx.type === 'bank_to_investment' && tx.amountUsd && (
-                          <div className="text-xs text-ink-soft tabular-nums">
-                            +{formatUsd(tx.amountUsd)}
-                          </div>
+                          <div className="text-[11px] leading-4 text-ink-soft tabular-nums">+{formatUsd(tx.amountUsd)}</div>
                         )}
                       </div>
-                    </div>
 
-                    {/* Bottom Row: Notes & Actions */}
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs text-ink-soft truncate min-w-0 flex-1">
-                        {tx.notes ? tx.notes : 'No memo'}
-                      </p>
-
-                      <div className="shrink-0">
-                        {lockStatus.locked ? (
-                          <div
-                            className="flex items-center gap-1 text-xs text-ink-soft"
-                            title={lockStatus.reason || 'Locked record'}
-                          >
-                            <Lock className="w-2.5 h-2.5" />
-                            <span>Locked</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1">
-                            {(tx.type === 'expense' || tx.type === 'income' || tx.type === 'cc_debt') && (
+                      {!lockStatus.locked && (
+                        <div className="shrink-0 flex items-center" onClick={(e) => e.stopPropagation()}>
+                          {deletingId === tx.id ? (
+                            <div className="flex items-center gap-1">
                               <button
-                                onClick={() => {
-                                  setEditingTransaction(tx);
-                                  setIsAddExpenseOpen(true);
-                                }}
-                                className="px-2 py-1 text-xs font-medium text-ink-soft hover:text-ink hover:bg-ink/5 rounded-control flex items-center gap-1 transition-colors cursor-pointer"
+                                onClick={() => handleDelete(tx.id)}
+                                className="px-2 py-1 bg-expense hover:opacity-90 text-on-accent text-[11px] font-semibold rounded-control cursor-pointer"
                               >
-                                <Edit2 className="w-2.5 h-2.5" />
-                                <span>Edit</span>
+                                Delete
                               </button>
-                            )}
-
-                            {deletingId === tx.id ? (
-                              <div className="flex items-center gap-1">
-                                <button
-                                  onClick={() => handleDelete(tx.id)}
-                                  className="px-2 py-1 bg-expense hover:opacity-90 text-on-accent text-xs font-semibold rounded-control cursor-pointer"
-                                >
-                                  Confirm
-                                </button>
-                                <button
-                                  onClick={() => setDeletingId(null)}
-                                  className="px-1.5 py-0.5 text-ink-soft text-xs cursor-pointer"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            ) : (
                               <button
-                                onClick={() => setDeletingId(tx.id)}
-                                className="p-1 text-ink-soft hover:text-expense rounded-control hover:bg-expense/10 transition-colors cursor-pointer"
-                                title="Delete transaction"
+                                onClick={() => setDeletingId(null)}
+                                className="p-1 text-ink-soft hover:text-ink cursor-pointer"
+                                aria-label="Cancel delete"
                               >
-                                <Trash2 className="w-3 h-3" />
+                                <X className="w-3.5 h-3.5" />
                               </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => setDeletingId(tx.id)}
+                              className="p-1.5 -mr-1 text-ink-soft/70 hover:text-expense rounded-control hover:bg-expense/10 transition-colors cursor-pointer"
+                              title="Delete transaction"
+                              aria-label="Delete transaction"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  </React.Fragment>
                 );
               })}
             </div>
