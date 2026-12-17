@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { SlidersHorizontal, Check, RefreshCw, Clock, Sparkles, ChevronDown } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { SlidersHorizontal, Check, RefreshCw, Clock, Sparkles, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { computeMonthStats, monthsWithTransactions } from '../lib/statsHelper';
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatUsd, formatMasked, CATEGORY_COLORS, isMasterCategory } from '../lib/formatters';
 import { IncomeInvestmentTracker } from './Analytics/IncomeInvestmentTracker';
@@ -19,6 +20,7 @@ export const StatsView: React.FC = () => {
   const {
     stats,
     accounts,
+    transactions,
     investments,
     expenseCategories,
     incomeCategories,
@@ -37,6 +39,16 @@ export const StatsView: React.FC = () => {
   const [rateSaved, setRateSaved] = useState(false);
   const [fetchToast, setFetchToast] = useState<string | null>(null);
   const [categoryTab, setCategoryTab] = useState<'expense' | 'income'>('expense');
+
+  // Month shown in the monthly reports; the arrows step through months that have transactions.
+  const months = useMemo(() => monthsWithTransactions(transactions), [transactions]);
+  const currentMonth = months[months.length - 1];
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const foundIndex = months.indexOf(selectedMonth);
+  const monthIndex = foundIndex >= 0 ? foundIndex : months.length - 1;
+  const month = months[monthIndex] || currentMonth;
+  const isCurrentMonth = month === currentMonth;
+  const monthStats = useMemo(() => computeMonthStats(accounts, transactions, month), [accounts, transactions, month]);
 
   useEffect(() => {
     setRateInput(usdIdrRate.toString());
@@ -80,8 +92,8 @@ export const StatsView: React.FC = () => {
 
   const liquidCash = stats?.totalLiquidCashIdr || 0;
   const totalInvestment = stats?.totalInvestmentValueIdr || 0;
-  const rawExpenseByCategory = stats?.expenseByCategory || {};
-  const rawIncomeByCategory = stats?.incomeByCategory || {};
+  const rawExpenseByCategory = monthStats.expenseByCategory;
+  const rawIncomeByCategory = monthStats.incomeByCategory;
   const masterExpenseEntries = Object.entries(rawExpenseByCategory)
     .filter(([category, amount]) => amount > 0 && isMasterCategory(category, expenseCategories))
     .sort((a, b) => b[1] - a[1]);
@@ -90,16 +102,18 @@ export const StatsView: React.FC = () => {
     .sort((a, b) => b[1] - a[1]);
   const chartExpenseTotal = masterExpenseEntries.reduce((sum, [, amount]) => sum + amount, 0);
   const chartIncomeTotal = masterIncomeEntries.reduce((sum, [, amount]) => sum + amount, 0);
-  const expenseByAccount = stats?.expenseByAccount || {};
-  const monthlyExpenses = stats?.monthlyExpenses || 0;
-  const monthlyIncomes = stats?.monthlyIncomes || 0;
-  const monthlyInvested = stats?.monthlyTransfersToInv || 0;
+  const expenseByAccount = monthStats.expenseByAccount;
+  const monthlyExpenses = monthStats.monthlyExpenses;
+  const monthlyIncomes = monthStats.monthlyIncomes;
+  const monthlyInvested = monthStats.monthlyTransfersToInv;
   const categoryAllocations = stats?.categoryAllocations || {};
 
   // This month at a glance
   const netCashflow = monthlyIncomes - monthlyExpenses;
   const savingsRate = monthlyIncomes > 0 ? (netCashflow / monthlyIncomes) * 100 : null;
-  const monthLabel = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const [monthYear, monthNum] = month.split('-').map(Number);
+  const monthLabel = new Date(monthYear, monthNum - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const periodText = isCurrentMonth ? 'this month' : `in ${monthLabel}`;
 
   // Asset allocation: every slice its own color, share of total assets (debts not subtracted).
   const knownInvestments = ASSET_SLICES.reduce((sum, a) => sum + (categoryAllocations[a.key]?.idrValue || 0), 0);
@@ -121,11 +135,41 @@ export const StatsView: React.FC = () => {
     <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-12 min-w-0">
       <h2 className="sr-only">Analytics & Reports</h2>
 
-      {/* THIS MONTH AT A GLANCE */}
+      {/* SELECTED MONTH AT A GLANCE */}
       <section className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3 min-w-0">
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="font-serif text-lg font-bold text-ink">This Month</h3>
-          <span className="text-xs text-ink-soft">{monthLabel}</span>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedMonth(months[monthIndex - 1])}
+            disabled={monthIndex === 0}
+            aria-label="Previous month"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-ink hover:bg-ink/[0.06] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <div className="text-center min-w-0">
+            <h3 className="font-serif text-lg font-bold text-ink truncate">{monthLabel}</h3>
+            {isCurrentMonth ? (
+              <span className="text-xs text-ink-soft">This month</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSelectedMonth(currentMonth)}
+                className="text-xs font-semibold text-accent cursor-pointer hover:underline"
+              >
+                Back to this month
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelectedMonth(months[monthIndex + 1])}
+            disabled={monthIndex >= months.length - 1}
+            aria-label="Next month"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-ink hover:bg-ink/[0.06] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
@@ -187,7 +231,7 @@ export const StatsView: React.FC = () => {
             </div>
           </div>
           <p className="text-xs text-ink-soft">
-            Total this month:{' '}
+            Total {periodText}:{' '}
             <span className={`font-semibold tabular-nums ${categoryTab === 'expense' ? 'text-expense' : 'text-income'} ${blur}`}>
               {formatIdr(categoryTotal)}
             </span>
@@ -195,7 +239,7 @@ export const StatsView: React.FC = () => {
 
           {categoryEntries.length === 0 ? (
             <p className="text-xs text-ink-soft py-4 text-center">
-              No {categoryTab === 'expense' ? 'spending' : 'income'} recorded this month.
+              No {categoryTab === 'expense' ? 'spending' : 'income'} recorded {periodText}.
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -213,10 +257,10 @@ export const StatsView: React.FC = () => {
         <section className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-serif text-lg font-bold text-ink">Spending by Account</h3>
-            <span className="text-xs text-ink-soft">This month</span>
+            <span className="text-xs text-ink-soft">{isCurrentMonth ? 'This month' : monthLabel}</span>
           </div>
           {accountEntries.length === 0 ? (
-            <p className="text-xs text-ink-soft py-4 text-center">No spending recorded this month.</p>
+            <p className="text-xs text-ink-soft py-4 text-center">No spending recorded {periodText}.</p>
           ) : (
             <div className="space-y-2.5">
               {accountEntries.map(([accId, item]) => (
@@ -238,7 +282,9 @@ export const StatsView: React.FC = () => {
       {/* ASSET ALLOCATION */}
       <section className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3 min-w-0">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="font-serif text-lg font-bold text-ink">Asset Allocation</h3>
+          <h3 className="font-serif text-lg font-bold text-ink">
+            Asset Allocation <span className="font-sans text-xs font-normal text-ink-soft">· as of today</span>
+          </h3>
           <span className={`text-xs font-semibold text-ink tabular-nums ${blur}`}>
             {formatMasked(totalAssets, 'IDR', isPrivacyMode)}
           </span>

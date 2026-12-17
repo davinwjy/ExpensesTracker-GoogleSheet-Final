@@ -59,60 +59,14 @@ export function computeStats(
 
   const now = new Date();
   const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const thisMonthTxs = transactions.filter((t) => t.date && t.date.startsWith(currentMonthPrefix));
-
-  // Card purchases count when made, by category; paying the card bill is not counted again.
-  const isActualExpense = (t: Transaction) => isSpendingTransaction(t);
-
-  const isActualIncome = (t: Transaction) => {
-    if (t.type !== 'income') return false;
-    const acc = accounts.find((a) => a.id === t.accountId);
-    if (acc && (acc.type === 'credit_card' || acc.type === 'paylater')) {
-      return false; // Exclude credit card/paylater refunds from cash income; they reduce credit card debt instead
-    }
-    return true;
-  };
-
-  const monthlyExpenses = thisMonthTxs
-    .filter(isActualExpense)
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const monthlyIncomes = thisMonthTxs
-    .filter(isActualIncome)
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const monthlyTransfersToInv = thisMonthTxs
-    .filter((t) => t.type === 'bank_to_investment')
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const expenseByCategory: Record<string, number> = {};
-  thisMonthTxs
-    .filter(isActualExpense)
-    .forEach((t) => {
-      const cat = (t.category || 'Other Expense').trim();
-      expenseByCategory[cat] = (expenseByCategory[cat] || 0) + t.amount;
-    });
-
-  const incomeByCategory: Record<string, number> = {};
-  thisMonthTxs
-    .filter(isActualIncome)
-    .forEach((t) => {
-      const cat = t.category || 'Other Income';
-      incomeByCategory[cat] = (incomeByCategory[cat] || 0) + t.amount;
-    });
-
-  const expenseByAccount: Record<string, { name: string; amount: number; type: string }> = {};
-  thisMonthTxs
-    .filter(isActualExpense)
-    .forEach((t) => {
-      const acc = accounts.find((a) => a.id === t.accountId);
-      const accName = acc ? acc.name : 'Unknown Account';
-      const accType = acc ? acc.type : 'bank';
-      if (!expenseByAccount[t.accountId]) {
-        expenseByAccount[t.accountId] = { name: accName, amount: 0, type: accType };
-      }
-      expenseByAccount[t.accountId].amount += t.amount;
-    });
+  const {
+    monthlyExpenses,
+    monthlyIncomes,
+    monthlyTransfersToInv,
+    expenseByCategory,
+    incomeByCategory,
+    expenseByAccount,
+  } = computeMonthStats(accounts, transactions, currentMonthPrefix);
 
   return {
     rate,
@@ -132,4 +86,76 @@ export function computeStats(
     expenseByAccount,
     incomeByCategory,
   };
+}
+
+export interface MonthStats {
+  monthlyExpenses: number;
+  monthlyIncomes: number;
+  monthlyTransfersToInv: number;
+  expenseByCategory: Record<string, number>;
+  incomeByCategory: Record<string, number>;
+  expenseByAccount: Record<string, { name: string; amount: number; type: string }>;
+}
+
+/** Income, spending and their breakdowns for one month ("2026-12"). */
+export function computeMonthStats(accounts: Account[], transactions: Transaction[], monthPrefix: string): MonthStats {
+  const monthTxs = transactions.filter((t) => t.date && t.date.startsWith(monthPrefix));
+
+  // Card purchases count when made, by category; paying the card bill is not counted again.
+  const isActualExpense = (t: Transaction) => isSpendingTransaction(t);
+
+  const isActualIncome = (t: Transaction) => {
+    if (t.type !== 'income') return false;
+    const acc = accounts.find((a) => a.id === t.accountId);
+    if (acc && (acc.type === 'credit_card' || acc.type === 'paylater')) {
+      return false; // Exclude credit card/paylater refunds from cash income; they reduce credit card debt instead
+    }
+    return true;
+  };
+
+  const expenses = monthTxs.filter(isActualExpense);
+  const incomes = monthTxs.filter(isActualIncome);
+
+  const expenseByCategory: Record<string, number> = {};
+  expenses.forEach((t) => {
+    const cat = (t.category || 'Other Expense').trim();
+    expenseByCategory[cat] = (expenseByCategory[cat] || 0) + t.amount;
+  });
+
+  const incomeByCategory: Record<string, number> = {};
+  incomes.forEach((t) => {
+    const cat = t.category || 'Other Income';
+    incomeByCategory[cat] = (incomeByCategory[cat] || 0) + t.amount;
+  });
+
+  const expenseByAccount: Record<string, { name: string; amount: number; type: string }> = {};
+  expenses.forEach((t) => {
+    const acc = accounts.find((a) => a.id === t.accountId);
+    if (!expenseByAccount[t.accountId]) {
+      expenseByAccount[t.accountId] = { name: acc ? acc.name : 'Unknown Account', amount: 0, type: acc ? acc.type : 'bank' };
+    }
+    expenseByAccount[t.accountId].amount += t.amount;
+  });
+
+  return {
+    monthlyExpenses: expenses.reduce((sum, t) => sum + t.amount, 0),
+    monthlyIncomes: incomes.reduce((sum, t) => sum + t.amount, 0),
+    monthlyTransfersToInv: monthTxs
+      .filter((t) => t.type === 'bank_to_investment')
+      .reduce((sum, t) => sum + t.amount, 0),
+    expenseByCategory,
+    incomeByCategory,
+    expenseByAccount,
+  };
+}
+
+/** Months that have transactions, oldest first, always including the current month ("2026-12"). */
+export function monthsWithTransactions(transactions: Transaction[], now: Date = new Date()): string[] {
+  const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const set = new Set<string>([current]);
+  transactions.forEach((t) => {
+    const m = /^(\d{4}-\d{2})/.exec(t.date || '');
+    if (m && m[1] <= current) set.add(m[1]);
+  });
+  return Array.from(set).sort();
 }
