@@ -3,6 +3,7 @@ import { User } from '../types';
 import { api, getAuthToken, removeAuthToken } from '../lib/api';
 import { isFirebaseActive } from '../lib/firebase';
 import { firestoreService } from '../lib/firestoreService';
+import { forgetGeminiKeyOnDevice } from '../lib/geminiDirect';
 
 const PIN_STORAGE_PREFIX = 'wealthtrack_app_pin_uid_';
 const PIN_EMAIL_STORAGE_PREFIX = 'wealthtrack_app_pin_email_';
@@ -372,6 +373,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsChangePinOpen(false);
     setIsPinLocked(true);
     if (isFirebase) {
+      // The AI Scan key lives in the account; drop the device copy so the next account can't use it.
+      forgetGeminiKeyOnDevice();
       firestoreService.logout();
       setUser(null);
       return;

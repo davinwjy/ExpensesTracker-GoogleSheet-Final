@@ -40,21 +40,31 @@ export const AiScanKeyModal: React.FC<AiScanKeyModalProps> = ({ isOpen, onClose 
     setBusy(true);
     setStatus(null);
     const res = await testGeminiApiKey(key);
-    setBusy(false);
     if (!res.ok) {
+      setBusy(false);
       setStatus({ ok: false, text: res.message });
       return;
     }
-    setGeminiApiKey(key);
     setSaved(key);
-    setStatus({ ok: true, text: 'Saved. AI Scan now reads receipts with Gemini.' });
+    try {
+      await setGeminiApiKey(key);
+      setStatus({ ok: true, text: 'Saved to your account. AI Scan now reads receipts with Gemini.' });
+    } catch {
+      setStatus({ ok: true, text: 'Saved on this device. It could not be saved to your account yet; it will be after you sign in again.' });
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleRemove = () => {
-    setGeminiApiKey('');
+  const handleRemove = async () => {
     setSaved('');
     setValue('');
-    setStatus({ ok: true, text: 'Key removed. Scans use on-device text reading.' });
+    try {
+      await setGeminiApiKey('');
+      setStatus({ ok: true, text: 'Key removed. Scans use on-device text reading.' });
+    } catch {
+      setStatus({ ok: false, text: 'Removed on this device, but not from your account. Try again when online.' });
+    }
   };
 
   return (

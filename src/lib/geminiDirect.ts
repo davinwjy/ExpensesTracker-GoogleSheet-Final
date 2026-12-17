@@ -2,7 +2,9 @@ import { RECEIPT_SCAN_MODELS, buildReceiptPrompt, buildReceiptResponseSchema } f
 
 /**
  * AI Scan straight from the app to Gemini with the user's own API key, so scanning
- * works without a server or Apps Script. The key stays on this device.
+ * works without a server or Apps Script. The key is kept on this device and, for
+ * Firebase accounts, also in the user's own profile so a reinstall or a new device
+ * gets it back after signing in.
  */
 
 const KEY_STORAGE = 'wealthtrack_gemini_api_key';
@@ -16,7 +18,7 @@ export function getGeminiApiKey(): string {
   }
 }
 
-export function setGeminiApiKey(key: string): void {
+function setLocalKey(key: string): void {
   try {
     const clean = key.trim();
     if (clean) localStorage.setItem(KEY_STORAGE, clean);
@@ -24,6 +26,30 @@ export function setGeminiApiKey(key: string): void {
   } catch {
     // ignore
   }
+}
+
+type RemoteKeySaver = (key: string) => Promise<void> | void;
+let remoteKeySaver: RemoteKeySaver | null = null;
+
+/** Set while a Firebase account is signed in: saving or removing the key also updates the account. */
+export function setGeminiKeyRemoteSaver(saver: RemoteKeySaver | null): void {
+  remoteKeySaver = saver;
+}
+
+/** Saves (or with '' removes) the key on this device and, when signed in, in the account. */
+export async function setGeminiApiKey(key: string): Promise<void> {
+  setLocalKey(key);
+  if (remoteKeySaver) await remoteKeySaver(key.trim());
+}
+
+/** Puts the key loaded from the account on this device without writing it back. */
+export function applyGeminiKeyFromAccount(key: string): void {
+  if (key.trim()) setLocalKey(key);
+}
+
+/** On sign out: forget the key on this device only, so the next account does not use it. */
+export function forgetGeminiKeyOnDevice(): void {
+  setLocalKey('');
 }
 
 /** Thrown when the key itself is the problem, so callers don't silently fall back. */

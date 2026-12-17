@@ -510,6 +510,26 @@ export const firestoreService = {
     );
   },
 
+  /** The user's own Gemini key for AI Scan ('' when not saved). Only this user can read users/{uid}. */
+  async getUserGeminiKey(userId: string): Promise<string> {
+    if (!firestoreDb || !userId) return '';
+    try {
+      const snap = await getDoc(doc(firestoreDb, 'users', userId));
+      return snap.exists() ? String((snap.data() as any)?.geminiApiKey || '').trim() : '';
+    } catch {
+      return '';
+    }
+  },
+
+  async saveUserGeminiKey(userId: string, key: string): Promise<void> {
+    if (!firestoreDb || !userId) return;
+    await setDoc(
+      doc(firestoreDb, 'users', userId),
+      sanitizeForFirestore({ id: userId, geminiApiKey: key.trim(), updatedAt: new Date().toISOString() }),
+      { merge: true }
+    );
+  },
+
   async getUserPin(userId: string, email?: string): Promise<string> {
     if (!firestoreDb || !userId) return '';
     try {

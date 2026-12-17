@@ -48,7 +48,7 @@ import { AiScanKeyModal } from './Modals/AiScanKeyModal';
 import { AvatarPicker, UserAvatar, applyAvatarStyleFromAccount, setAvatarRemoteSaver } from './UserAvatar';
 import { firestoreService } from '../lib/firestoreService';
 import { buildFinanceWorkbook, exportFileName, saveWorkbook } from '../lib/dataExport';
-import { getGeminiApiKey } from '../lib/geminiDirect';
+import { applyGeminiKeyFromAccount, getGeminiApiKey, setGeminiKeyRemoteSaver } from '../lib/geminiDirect';
 
 const pageMeta: Record<
   string,
@@ -236,9 +236,23 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     firestoreService.getUserAvatarStyle(userId).then((style) => {
       if (!cancelled && style) applyAvatarStyleFromAccount(userId, style);
     });
+
+    // AI Scan key: keep it in the account so a reinstall / new device gets it back.
+    setGeminiKeyRemoteSaver((key) => firestoreService.saveUserGeminiKey(userId, key));
+    firestoreService.getUserGeminiKey(userId).then((remoteKey) => {
+      if (cancelled) return;
+      if (remoteKey) {
+        applyGeminiKeyFromAccount(remoteKey);
+      } else {
+        // Key saved on this device before this feature: copy it to the account once.
+        const localKey = getGeminiApiKey();
+        if (localKey) firestoreService.saveUserGeminiKey(userId, localKey).catch(() => {});
+      }
+    });
     return () => {
       cancelled = true;
       setAvatarRemoteSaver(null);
+      setGeminiKeyRemoteSaver(null);
     };
   }, [isFirebase, user?.id]);
   const userInitials = user?.name ? user.name.slice(0, 2).toUpperCase() : 'WT';
