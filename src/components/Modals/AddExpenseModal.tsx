@@ -100,6 +100,8 @@ export const AddExpenseModal: React.FC = () => {
   const [isDragOver, setIsDragOver] = useState(false);
   const [showReceiptPreviewModal, setShowReceiptPreviewModal] = useState(false);
   const [isLiveCameraOpen, setIsLiveCameraOpen] = useState(false);
+  /** Opened from "Scan Bill": the camera came up first, so closing it closes the whole form. */
+  const directScanRef = useRef(false);
   const [isLiveCameraReady, setIsLiveCameraReady] = useState(false);
   const [isPasteBoxOpen, setIsPasteBoxOpen] = useState(false);
 
@@ -194,6 +196,14 @@ export const AddExpenseModal: React.FC = () => {
         lastEditingTxIdRef.current = currentEditingId;
         clearScanState();
         setIsScannerExpanded(!editingTransaction && Boolean(transactionInitialScanOpen));
+        // "Scan Bill" goes straight to the in-app camera instead of showing the form first.
+        const openCameraNow =
+          !editingTransaction &&
+          Boolean(transactionInitialScanOpen) &&
+          typeof navigator !== 'undefined' &&
+          typeof navigator.mediaDevices?.getUserMedia === 'function';
+        directScanRef.current = openCameraNow;
+        if (openCameraNow) setIsLiveCameraOpen(true);
         setCategoryHint('');
         categoryTouchedRef.current = Boolean(editingTransaction);
         setDuplicateMatch(null);
@@ -413,6 +423,7 @@ export const AddExpenseModal: React.FC = () => {
 
   const handleLiveCameraCapture = useCallback(
     (blob: Blob) => {
+      directScanRef.current = false;
       setIsLiveCameraOpen(false);
       void processReceiptBlob(blob);
     },
@@ -1636,8 +1647,19 @@ export const AddExpenseModal: React.FC = () => {
         {isLiveCameraOpen && (
           <ReceiptCameraOverlay
             onCapture={handleLiveCameraCapture}
-            onClose={stopLiveCamera}
-            onUnavailable={() => {}}
+            onClose={() => {
+              directScanRef.current = false;
+              stopLiveCamera();
+            }}
+            onCancel={() => {
+              const leaveForm = directScanRef.current;
+              directScanRef.current = false;
+              stopLiveCamera();
+              if (leaveForm) handleClose();
+            }}
+            onUnavailable={() => {
+              directScanRef.current = false;
+            }}
             uploadInputId={uploadInputId}
             nativeCameraInputId={cameraInputId}
           />

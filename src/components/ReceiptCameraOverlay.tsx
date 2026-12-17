@@ -16,6 +16,8 @@ interface ReceiptCameraOverlayProps {
   /** Called with the captured (auto-cropped when a receipt was detected) photo. */
   onCapture: (blob: Blob) => void;
   onClose: () => void;
+  /** The X button: the user gave up on scanning (defaults to onClose). */
+  onCancel?: () => void;
   /** Camera could not be opened: caller should fall back to the native camera picker. */
   onUnavailable: () => void;
   /** id of the gallery <input type="file"> so the gallery button stays a real user gesture. */
@@ -36,6 +38,7 @@ type TorchTrack = MediaStreamTrack & {
 export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
   onCapture,
   onClose,
+  onCancel,
   onUnavailable,
   uploadInputId,
   nativeCameraInputId,
@@ -370,7 +373,7 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
         >
           <button
             type="button"
-            onClick={onClose}
+            onClick={onCancel || onClose}
             aria-label="Tutup kamera"
             className="w-10 h-10 rounded-full bg-black/40 text-white flex items-center justify-center cursor-pointer"
           >

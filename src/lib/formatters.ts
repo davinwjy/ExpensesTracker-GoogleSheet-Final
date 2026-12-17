@@ -126,7 +126,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
   'Housing & Rent': '#7c8590',
   'Personal Care': '#9c6b5a',
   'Family & Kids': '#8fa14a',
-  'Gift': '#c46a8c',
+  'Gift': '#b97fd0',
   'Debt & Loans': '#a8453c',
   'Other Expense': '#9a9f94',
   'Other': '#9a9f94',

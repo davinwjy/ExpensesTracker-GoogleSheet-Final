@@ -4,12 +4,10 @@ import {
   LayoutDashboard,
   Receipt,
   WalletCards,
-  PieChart,
   Plus,
   ArrowRightLeft,
   TrendingUp,
   ArrowDownRight,
-  Target,
   X,
   ScanLine,
   MessageSquareText,
@@ -68,11 +66,11 @@ export const MobileNav: React.FC = () => {
             className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] inset-x-4 z-50 p-3.5 bg-sheet border border-rule rounded-panel shadow-lg space-y-3 max-w-sm mx-auto"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-semibold text-ink">Quick Actions</span>
+              <span className="text-[13px] font-semibold text-ink">Add transaction</span>
               <button
                 onClick={() => setIsQuickMenuOpen(false)}
                 aria-label="Close quick actions"
-                className="w-7 h-7 -mr-1 flex items-center justify-center text-ink-soft hover:text-ink rounded-full hover:bg-ink/5 cursor-pointer"
+                className="w-8 h-8 -mr-1.5 flex items-center justify-center text-ink-soft hover:text-ink rounded-full hover:bg-ink/5 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -88,14 +86,12 @@ export const MobileNav: React.FC = () => {
                   setTransactionInitialScanOpen(true);
                   setIsAddExpenseOpen(true);
                 }}
-                className="flex flex-col items-start gap-2 p-3 rounded-[16px] bg-hero text-on-hero text-left hover:opacity-95 transition-opacity cursor-pointer min-w-0"
+                className="h-14 flex items-center gap-2.5 px-3 rounded-[16px] bg-hero text-on-hero text-left hover:opacity-95 transition-opacity cursor-pointer min-w-0"
               >
-                <span className="w-8 h-8 rounded-[10px] bg-white/15 flex items-center justify-center">
+                <span className="w-8 h-8 rounded-[10px] bg-white/15 flex items-center justify-center shrink-0">
                   <ScanLine className="w-4 h-4" />
                 </span>
-                <span className="min-w-0 w-full">
-                  <span className="block text-[13px] font-semibold leading-tight">Scan Bill</span>
-                </span>
+                <span className="text-[13px] font-semibold leading-tight truncate">Scan Bill</span>
               </button>
 
               <button
@@ -103,24 +99,22 @@ export const MobileNav: React.FC = () => {
                   setIsQuickMenuOpen(false);
                   setIsQuickChatOpen(true);
                 }}
-                className="flex flex-col items-start gap-2 p-3 rounded-[16px] bg-accent/10 hover:bg-accent/15 text-ink text-left transition-colors cursor-pointer min-w-0"
+                className="h-14 flex items-center gap-2.5 px-3 rounded-[16px] bg-accent/10 hover:bg-accent/15 text-ink text-left transition-colors cursor-pointer min-w-0"
               >
-                <span className="w-8 h-8 rounded-[10px] bg-accent text-on-accent flex items-center justify-center">
+                <span className="w-8 h-8 rounded-[10px] bg-accent text-on-accent flex items-center justify-center shrink-0">
                   <MessageSquareText className="w-4 h-4" />
                 </span>
-                <span className="min-w-0 w-full">
-                  <span className="block text-[13px] font-semibold leading-tight">Log via Chat</span>
-                </span>
+                <span className="text-[13px] font-semibold leading-tight truncate">Log via Chat</span>
               </button>
             </div>
 
             {/* Manual entries */}
-            <div className="grid grid-cols-4 gap-1">
+            <div className="grid grid-cols-3 gap-2">
               {[
                 {
                   label: 'Expense',
                   icon: Receipt,
-                  tone: 'bg-expense/10 text-expense',
+                  tone: 'text-expense',
                   onClick: () => {
                     setEditingTransaction(null);
                     setTransactionInitialType('expense');
@@ -131,7 +125,7 @@ export const MobileNav: React.FC = () => {
                 {
                   label: 'Income',
                   icon: ArrowDownRight,
-                  tone: 'bg-income/10 text-income',
+                  tone: 'text-income',
                   onClick: () => {
                     setEditingTransaction(null);
                     setTransactionInitialType('income');
@@ -140,18 +134,9 @@ export const MobileNav: React.FC = () => {
                   },
                 },
                 {
-                  label: 'Invest',
-                  icon: TrendingUp,
-                  tone: 'bg-ink/[0.06] text-ink',
-                  onClick: () => {
-                    setTransferInitialMode('bank_to_investment');
-                    setIsTransferOpen(true);
-                  },
-                },
-                {
                   label: 'Transfer',
                   icon: ArrowRightLeft,
-                  tone: 'bg-ink/[0.06] text-ink',
+                  tone: 'text-ink',
                   onClick: () => {
                     setTransferInitialMode('account_to_account');
                     setIsTransferOpen(true);
@@ -164,34 +149,10 @@ export const MobileNav: React.FC = () => {
                     setIsQuickMenuOpen(false);
                     onClick();
                   }}
-                  className="flex flex-col items-center gap-1.5 py-2 rounded-[14px] hover:bg-ink/5 transition-colors cursor-pointer"
+                  className="h-11 flex items-center justify-center gap-1.5 rounded-[14px] bg-ink/[0.05] hover:bg-ink/[0.09] transition-colors cursor-pointer"
                 >
-                  <span className={`w-11 h-11 rounded-[14px] flex items-center justify-center ${tone}`}>
-                    <Icon className="w-[18px] h-[18px]" />
-                  </span>
-                  <span className="text-[11px] font-medium text-ink">{label}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Workspace shortcuts */}
-            <div className="grid grid-cols-2 gap-1.5 pt-2.5 border-t border-rule">
-              {[
-                { tab: 'budgeting' as const, label: 'Budgeting', icon: Target },
-                { tab: 'stats' as const, label: 'Analytics', icon: PieChart },
-              ].map(({ tab, label, icon: Icon }) => (
-                <button
-                  key={tab}
-                  onClick={() => {
-                    setIsQuickMenuOpen(false);
-                    setActiveTab(tab);
-                  }}
-                  className={`h-9 flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                    activeTab === tab ? 'bg-accent/12 text-accent' : 'bg-ink/[0.04] text-ink hover:bg-ink/[0.08]'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{label}</span>
+                  <Icon className={`w-4 h-4 shrink-0 ${tone}`} />
+                  <span className="text-xs font-semibold text-ink">{label}</span>
                 </button>
               ))}
             </div>

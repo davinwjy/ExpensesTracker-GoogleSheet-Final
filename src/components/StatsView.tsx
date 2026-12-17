@@ -1,23 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import {
-  PieChart,
-  TrendingUp,
-  Receipt,
-  SlidersHorizontal,
-  Layers,
-  Building,
-  Landmark,
-  Coins,
-  Globe,
-  Wallet,
-  Check,
-  RefreshCw,
-  Clock,
-  Sparkles,
-} from 'lucide-react';
+import { SlidersHorizontal, Check, RefreshCw, Clock, Sparkles, ChevronDown } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatUsd, formatMasked, CATEGORY_COLORS, isMasterCategory } from '../lib/formatters';
 import { IncomeInvestmentTracker } from './Analytics/IncomeInvestmentTracker';
+
+/** Asset classes tracked by the stats, each with its own color so the allocation bar is readable. */
+const ASSET_SLICES = [
+  { key: 'Saham', label: 'Stocks', color: '#4f7cac' },
+  { key: 'RDPU', label: 'Money Market (RDPU)', color: '#5e8c61' },
+  { key: 'Bitcoin', label: 'Bitcoin', color: '#c9a227' },
+  { key: 'ETF USA', label: 'ETF USA', color: '#7d6ba8' },
+  { key: 'USD', label: 'USD Cash', color: '#3e9099' },
+];
+const CASH_COLOR = '#c27c3e';
+const OTHER_COLOR = '#9a9f94';
 
 export const StatsView: React.FC = () => {
   const {
@@ -82,7 +78,6 @@ export const StatsView: React.FC = () => {
     }
   };
 
-  const netWorth = stats?.totalNetWorthIdr || 0;
   const liquidCash = stats?.totalLiquidCashIdr || 0;
   const totalInvestment = stats?.totalInvestmentValueIdr || 0;
   const rawExpenseByCategory = stats?.expenseByCategory || {};
@@ -97,304 +92,208 @@ export const StatsView: React.FC = () => {
   const chartIncomeTotal = masterIncomeEntries.reduce((sum, [, amount]) => sum + amount, 0);
   const expenseByAccount = stats?.expenseByAccount || {};
   const monthlyExpenses = stats?.monthlyExpenses || 0;
+  const monthlyIncomes = stats?.monthlyIncomes || 0;
+  const monthlyInvested = stats?.monthlyTransfersToInv || 0;
   const categoryAllocations = stats?.categoryAllocations || {};
 
-  // Asset allocation percentages
-  const cashPercent = netWorth > 0 ? (liquidCash / netWorth) * 100 : 0;
-  const sahamPercent = netWorth > 0 ? ((categoryAllocations['Saham']?.idrValue || 0) / netWorth) * 100 : 0;
-  const rdpuPercent = netWorth > 0 ? ((categoryAllocations['RDPU']?.idrValue || 0) / netWorth) * 100 : 0;
-  const btcPercent = netWorth > 0 ? ((categoryAllocations['Bitcoin']?.idrValue || 0) / netWorth) * 100 : 0;
-  const etfPercent = netWorth > 0 ? ((categoryAllocations['ETF USA']?.idrValue || 0) / netWorth) * 100 : 0;
-  const usdPercent = netWorth > 0 ? ((categoryAllocations['USD']?.idrValue || 0) / netWorth) * 100 : 0;
+  // This month at a glance
+  const netCashflow = monthlyIncomes - monthlyExpenses;
+  const savingsRate = monthlyIncomes > 0 ? (netCashflow / monthlyIncomes) * 100 : null;
+  const monthLabel = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  // Asset allocation: every slice its own color, share of total assets (debts not subtracted).
+  const knownInvestments = ASSET_SLICES.reduce((sum, a) => sum + (categoryAllocations[a.key]?.idrValue || 0), 0);
+  const allocation = [
+    { key: 'cash', label: 'Cash & Banks', value: liquidCash, color: CASH_COLOR },
+    ...ASSET_SLICES.map((a) => ({ key: a.key, label: a.label, value: categoryAllocations[a.key]?.idrValue || 0, color: a.color })),
+    { key: 'other', label: 'Other Investments', value: Math.max(0, totalInvestment - knownInvestments), color: OTHER_COLOR },
+  ]
+    .filter((a) => a.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const totalAssets = allocation.reduce((sum, a) => sum + a.value, 0);
+
+  const categoryEntries = categoryTab === 'expense' ? masterExpenseEntries : masterIncomeEntries;
+  const categoryTotal = categoryTab === 'expense' ? chartExpenseTotal : chartIncomeTotal;
+  const accountEntries = Object.entries(expenseByAccount).sort((a, b) => b[1].amount - a[1].amount);
+  const blur = isPrivacyMode ? 'privacy-blur' : '';
 
   return (
     <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-12 min-w-0">
-      {/* Header */}
-      <div className="min-w-0">
-        <h2 className="sr-only">
-          Analytics & Reports
-        </h2>
-        <p className="sr-only">
-          Asset allocation, cashflow timelines, and FX conversion rates
-        </p>
-      </div>
+      <h2 className="sr-only">Analytics & Reports</h2>
+
+      {/* THIS MONTH AT A GLANCE */}
+      <section className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3 min-w-0">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="font-serif text-lg font-bold text-ink">This Month</h3>
+          <span className="text-xs text-ink-soft">{monthLabel}</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {[
+            { label: 'Income', value: monthlyIncomes, tone: 'text-income' },
+            { label: 'Spending', value: monthlyExpenses, tone: 'text-expense' },
+            { label: 'Net cashflow', value: netCashflow, tone: netCashflow >= 0 ? 'text-income' : 'text-expense' },
+            { label: 'Invested', value: monthlyInvested, tone: 'text-ink' },
+          ].map((m) => (
+            <div key={m.label} className="p-3 rounded-[16px] bg-ink/[0.04] min-w-0">
+              <p className="text-xs text-ink-soft truncate">{m.label}</p>
+              <p className={`text-sm sm:text-base font-semibold tabular-nums truncate ${m.tone} ${blur}`}>
+                {m.label === 'Net cashflow' && m.value > 0 ? '+' : ''}
+                {formatIdr(m.value)}
+              </p>
+            </div>
+          ))}
+        </div>
+        {savingsRate !== null && (
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-ink-soft">Saved from income</span>
+              <span className={`font-semibold tabular-nums ${savingsRate >= 0 ? 'text-income' : 'text-expense'}`}>
+                {savingsRate.toFixed(0)}%
+              </span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-ink/[0.06] overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${savingsRate >= 0 ? 'bg-income' : 'bg-expense'}`}
+                style={{ width: `${Math.min(100, Math.abs(savingsRate))}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* MONTH-BY-MONTH & YEAR-BY-YEAR INCOME VS INVESTMENT TRACKER */}
       <IncomeInvestmentTracker />
 
-      {/* ASSET ALLOCATION MATRIX */}
-      <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-2.5 min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-ink shrink-0" />
-            <h3 className="font-serif text-xl font-bold text-ink truncate">
-              Asset Allocation
-            </h3>
+      {/* WHERE THE MONEY GOES: CATEGORIES & ACCOUNTS */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">
+        <section className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-serif text-lg font-bold text-ink">By Category</h3>
+            <div className="inline-flex p-0.5 bg-ink/5 rounded-full text-xs font-medium shrink-0" role="tablist">
+              {(['expense', 'income'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={categoryTab === tab}
+                  onClick={() => setCategoryTab(tab)}
+                  className={`px-3 h-7 rounded-full transition-colors cursor-pointer ${
+                    categoryTab === tab ? 'bg-accent text-on-accent font-semibold' : 'text-ink-soft hover:text-ink'
+                  }`}
+                >
+                  {tab === 'expense' ? 'Spending' : 'Income'}
+                </button>
+              ))}
+            </div>
           </div>
-          <span className="text-xs font-semibold text-ink tabular-nums whitespace-nowrap shrink-0">
-            Total: <span className={isPrivacyMode ? 'privacy-blur' : ''}>{formatMasked(netWorth, 'IDR', isPrivacyMode)}</span>
+          <p className="text-xs text-ink-soft">
+            Total this month:{' '}
+            <span className={`font-semibold tabular-nums ${categoryTab === 'expense' ? 'text-expense' : 'text-income'} ${blur}`}>
+              {formatIdr(categoryTotal)}
+            </span>
+          </p>
+
+          {categoryEntries.length === 0 ? (
+            <p className="text-xs text-ink-soft py-4 text-center">
+              No {categoryTab === 'expense' ? 'spending' : 'income'} recorded this month.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {categoryEntries.map(([category, amount]) => {
+                const pct = categoryTotal > 0 ? (amount / categoryTotal) * 100 : 0;
+                const color = CATEGORY_COLORS[category] || (categoryTab === 'expense' ? '#4f7cac' : '#5e8c61');
+                return (
+                  <BarRow key={category} label={category} pct={pct} amount={amount} color={color} blur={blur} />
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-serif text-lg font-bold text-ink">Spending by Account</h3>
+            <span className="text-xs text-ink-soft">This month</span>
+          </div>
+          {accountEntries.length === 0 ? (
+            <p className="text-xs text-ink-soft py-4 text-center">No spending recorded this month.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {accountEntries.map(([accId, item]) => (
+                <BarRow
+                  key={accId}
+                  label={item.name}
+                  sublabel={item.type.replace(/_/g, ' ')}
+                  pct={monthlyExpenses > 0 ? (item.amount / monthlyExpenses) * 100 : 0}
+                  amount={item.amount}
+                  color="var(--color-accent)"
+                  blur={blur}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* ASSET ALLOCATION */}
+      <section className="rounded-panel bg-sheet p-4 sm:p-5 space-y-3 min-w-0">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="font-serif text-lg font-bold text-ink">Asset Allocation</h3>
+          <span className={`text-xs font-semibold text-ink tabular-nums ${blur}`}>
+            {formatMasked(totalAssets, 'IDR', isPrivacyMode)}
           </span>
         </div>
 
-        {/* Multi-segment Progress Bar */}
-        <div className="w-full h-2 rounded-full bg-ink/[0.04] overflow-hidden flex border border-rule">
-          <div style={{ width: `${cashPercent}%` }} className="bg-accent h-full transition-all" title={`Cash & Banks: ${cashPercent.toFixed(1)}%`} />
-          <div style={{ width: `${sahamPercent}%` }} className="bg-accent h-full transition-all" title={`Saham: ${sahamPercent.toFixed(1)}%`} />
-          <div style={{ width: `${rdpuPercent}%` }} className="bg-income h-full transition-all" title={`RDPU: ${rdpuPercent.toFixed(1)}%`} />
-          <div style={{ width: `${btcPercent}%` }} className="bg-warn h-full transition-all" title={`Bitcoin: ${btcPercent.toFixed(1)}%`} />
-          <div style={{ width: `${etfPercent}%` }} className="bg-accent h-full transition-all" title={`ETF USA: ${etfPercent.toFixed(1)}%`} />
-          <div style={{ width: `${usdPercent}%` }} className="bg-income h-full transition-all" title={`USD Cash: ${usdPercent.toFixed(1)}%`} />
-        </div>
-
-        {/* Legend Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
-          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-xs text-ink font-semibold">
-              <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-                <span className="truncate">CASH</span>
-              </span>
-              <span className="text-ink tabular-nums shrink-0">{cashPercent.toFixed(1)}%</span>
+        {allocation.length === 0 ? (
+          <p className="text-xs text-ink-soft py-4 text-center">No assets recorded yet.</p>
+        ) : (
+          <>
+            <div className="w-full h-3 rounded-full bg-ink/[0.06] overflow-hidden flex gap-px">
+              {allocation.map((a) => (
+                <div
+                  key={a.key}
+                  className="h-full transition-all first:rounded-l-full last:rounded-r-full"
+                  style={{ width: `${(a.value / totalAssets) * 100}%`, backgroundColor: a.color }}
+                  title={`${a.label}: ${((a.value / totalAssets) * 100).toFixed(1)}%`}
+                />
+              ))}
             </div>
-            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatMasked(liquidCash, 'IDR', isPrivacyMode)}
-            </p>
-          </div>
-
-          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-xs text-ink font-semibold">
-              <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-                <span className="truncate">Stocks</span>
-              </span>
-              <span className="text-ink tabular-nums shrink-0">{sahamPercent.toFixed(1)}%</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
+              {allocation.map((a) => (
+                <div key={a.key} className="flex items-center justify-between gap-2 text-xs min-w-0">
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: a.color }} />
+                    <span className="font-medium text-ink truncate">{a.label}</span>
+                  </span>
+                  <span className="flex items-center gap-2 shrink-0 tabular-nums">
+                    <span className="text-ink-soft">{((a.value / totalAssets) * 100).toFixed(1)}%</span>
+                    <span className={`font-semibold text-ink ${blur}`}>{formatMasked(a.value, 'IDR', isPrivacyMode)}</span>
+                  </span>
+                </div>
+              ))}
             </div>
-            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatMasked(categoryAllocations['Saham']?.idrValue || 0, 'IDR', isPrivacyMode)}
-            </p>
-          </div>
+          </>
+        )}
+      </section>
 
-          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-xs text-income font-semibold">
-              <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
-                <span className="truncate">RDPU</span>
-              </span>
-              <span className="text-ink tabular-nums shrink-0">{rdpuPercent.toFixed(1)}%</span>
-            </div>
-            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatMasked(categoryAllocations['RDPU']?.idrValue || 0, 'IDR', isPrivacyMode)}
-            </p>
-          </div>
-
-          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-xs text-warn font-semibold">
-              <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-warn shrink-0" />
-                <span className="truncate">Bitcoin</span>
-              </span>
-              <span className="text-ink tabular-nums shrink-0">{btcPercent.toFixed(1)}%</span>
-            </div>
-            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatMasked(categoryAllocations['Bitcoin']?.idrValue || 0, 'IDR', isPrivacyMode)}
-            </p>
-          </div>
-
-          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-xs text-ink font-semibold">
-              <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-                <span className="truncate">ETF USA</span>
-              </span>
-              <span className="text-ink tabular-nums shrink-0">{etfPercent.toFixed(1)}%</span>
-            </div>
-            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatMasked(categoryAllocations['ETF USA']?.idrValue || 0, 'IDR', isPrivacyMode)}
-            </p>
-          </div>
-
-          <div className="p-2 rounded-[16px] bg-ink/[0.04] min-w-0">
-            <div className="flex items-center justify-between gap-1 text-xs text-income font-semibold">
-              <span className="flex items-center gap-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
-                <span className="truncate">USD</span>
-              </span>
-              <span className="text-ink tabular-nums shrink-0">{usdPercent.toFixed(1)}%</span>
-            </div>
-            <p className={`text-xs font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatMasked(categoryAllocations['USD']?.idrValue || 0, 'IDR', isPrivacyMode)}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* TWO COLUMNS: MONTHLY EXPENSE CATEGORIES & FUNDING SOURCE BREAKDOWN */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">
-        {/* Category Breakdown (Toggleable between Expense & Income) */}
-        <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-2.5 min-w-0">
-          <div className="space-y-2 pb-2 border-b border-rule">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="font-serif text-lg font-bold text-ink">
-                {categoryTab === 'expense' ? 'Expense Distribution' : 'Income Sources'}
-              </h3>
-              <span
-                className={`text-sm font-semibold tabular-nums whitespace-nowrap ${
-                  categoryTab === 'expense' ? 'text-expense' : 'text-income'
-                }`}
-              >
-                {formatIdr(categoryTab === 'expense' ? chartExpenseTotal : chartIncomeTotal)}
-              </span>
-            </div>
-            <div className="inline-flex p-0.5 bg-ink/5 rounded-full text-xs font-medium" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={categoryTab === 'expense'}
-                onClick={() => setCategoryTab('expense')}
-                className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-                  categoryTab === 'expense' ? 'bg-accent text-on-accent font-semibold' : 'text-ink-soft hover:text-ink'
-                }`}
-              >
-                Expenses
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={categoryTab === 'income'}
-                onClick={() => setCategoryTab('income')}
-                className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-                  categoryTab === 'income' ? 'bg-accent text-on-accent font-semibold' : 'text-ink-soft hover:text-ink'
-                }`}
-              >
-                Income
-              </button>
-            </div>
-          </div>
-
-          {categoryTab === 'expense' ? (
-            masterExpenseEntries.length === 0 ? (
-              <p className="text-xs text-ink-soft py-4 text-center">No expenses recorded this month.</p>
-            ) : (
-              <div className="space-y-2">
-                {masterExpenseEntries.map(([category, amount]) => {
-                  const pct = chartExpenseTotal > 0 ? (amount / chartExpenseTotal) * 100 : 0;
-                  const color = CATEGORY_COLORS[category] || '#4f7cac';
-
-                  return (
-                    <div key={category} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-ink">{category}</span>
-                        <div className="flex items-center gap-2 ">
-                          <span className="text-ink-soft tabular-nums">{pct.toFixed(1)}%</span>
-                          <span className="font-semibold text-ink tabular-nums">
-                            {formatIdr(amount)}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-ink/[0.04] overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{ width: `${pct}%`, backgroundColor: color }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )
-          ) : (
-            masterIncomeEntries.length === 0 ? (
-              <p className="text-xs text-ink-soft py-4 text-center">No income recorded this month.</p>
-            ) : (
-              <div className="space-y-2">
-                {masterIncomeEntries.map(([category, amount]) => {
-                  const pct = chartIncomeTotal > 0 ? (amount / chartIncomeTotal) * 100 : 0;
-                  const color = CATEGORY_COLORS[category] || '#5e8c61';
-
-                  return (
-                    <div key={category} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-ink">{category}</span>
-                        <div className="flex items-center gap-2 ">
-                          <span className="text-ink-soft tabular-nums">{pct.toFixed(1)}%</span>
-                          <span className="font-semibold text-ink tabular-nums">
-                            {formatIdr(amount)}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-ink/[0.04] overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{ width: `${pct}%`, backgroundColor: color }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )
-          )}
-        </div>
-
-        {/* Funding Source Breakdown */}
-        <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-2.5">
-          <div className="pb-2 border-b border-rule flex items-center justify-between">
-            <h3 className="font-serif text-lg font-bold text-ink">
-              Spending by Account
-            </h3>
-            <span className="text-xs text-ink-soft">This month</span>
-          </div>
-
-          {Object.keys(expenseByAccount).length === 0 ? (
-            <p className="text-xs text-ink-soft py-4 text-center">No expenses recorded this month.</p>
-          ) : (
-            <div className="space-y-2">
-              {Object.entries(expenseByAccount)
-                .sort((a, b) => b[1].amount - a[1].amount)
-                .map(([accId, item]) => {
-                  const pct = monthlyExpenses > 0 ? (item.amount / monthlyExpenses) * 100 : 0;
-
-                  return (
-                    <div key={accId} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-ink">
-                          {item.name} <span className="text-xs text-ink-soft">· {item.type}</span>
-                        </span>
-                        <div className="flex items-center gap-2 ">
-                          <span className="text-ink-soft tabular-nums">{pct.toFixed(1)}%</span>
-                          <span className="font-semibold text-ink tabular-nums">
-                            {formatIdr(item.amount)}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-ink/[0.04] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-accent transition-all"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* SYSTEM & EXCHANGE RATE SETTINGS */}
-      <div className="max-w-xl">
-        {/* USD / IDR Exchange Rate Setting */}
-        <div className="rounded-panel bg-sheet p-4 sm:p-5 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-ink font-semibold text-xs sm:text-sm min-w-0">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-ink shrink-0" />
-              <span className="truncate">USD / IDR Exchange Rate</span>
-            </div>
-
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-xl bg-accent/10 text-accent text-xs font-semibold shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-income animate-pulse" />
-              <span>{rateSource || 'Google Finance'}</span>
-            </div>
+      {/* EXCHANGE RATE (a setting, so folded away below the reports) */}
+      <details className="group rounded-panel bg-sheet min-w-0">
+        <summary className="list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-2 p-4 sm:p-5 cursor-pointer select-none">
+          <span className="flex items-center gap-1.5 text-ink font-semibold text-sm min-w-0">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-ink-soft shrink-0" />
+            <span className="truncate">USD / IDR Exchange Rate</span>
+          </span>
+          <span className="flex items-center gap-2 shrink-0">
+            <span className="text-xs font-semibold text-ink tabular-nums">
+              Rp {Math.round(usdIdrRate).toLocaleString('id-ID')}
+            </span>
+            <ChevronDown className="w-4 h-4 text-ink-soft transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
+        <div className="px-4 sm:px-5 pb-4 sm:pb-5 space-y-2.5 max-w-xl">
+          <div className="flex items-center gap-1.5 text-xs text-ink-soft">
+            <span className="w-1.5 h-1.5 rounded-full bg-income" />
+            <span>Source: {rateSource || 'Google Finance'}</span>
           </div>
 
           {/* Rate Highlight Card */}
@@ -488,7 +387,33 @@ export const StatsView: React.FC = () => {
             </form>
           </div>
         </div>
-      </div>
+      </details>
     </div>
   );
 };
+
+/** Label, share and amount over a thin bar: used for categories and accounts. */
+const BarRow: React.FC<{
+  label: string;
+  sublabel?: string;
+  pct: number;
+  amount: number;
+  color: string;
+  blur: string;
+}> = ({ label, sublabel, pct, amount, color, blur }) => (
+  <div className="space-y-1 min-w-0">
+    <div className="flex items-center justify-between gap-2 text-xs">
+      <span className="font-medium text-ink truncate min-w-0">
+        {label}
+        {sublabel && <span className="text-ink-soft font-normal capitalize"> · {sublabel}</span>}
+      </span>
+      <span className="flex items-center gap-2 shrink-0 tabular-nums">
+        <span className="text-ink-soft">{pct.toFixed(1)}%</span>
+        <span className={`font-semibold text-ink ${blur}`}>{formatIdr(amount)}</span>
+      </span>
+    </div>
+    <div className="w-full h-1.5 rounded-full bg-ink/[0.06] overflow-hidden">
+      <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, pct)}%`, backgroundColor: color }} />
+    </div>
+  </div>
+);

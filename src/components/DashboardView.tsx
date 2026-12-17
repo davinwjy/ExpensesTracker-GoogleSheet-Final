@@ -9,6 +9,9 @@ import {
   ArrowDownRight,
   CreditCard,
   Lock,
+  Target,
+  PieChart,
+  ChevronRight,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import {
@@ -22,7 +25,7 @@ import {
   billRowText,
   isMasterCategory,
 } from '../lib/formatters';
-import { STAGGER_ITEM, staggerStyle } from '../lib/ui';
+import { STAGGER_ITEM, staggerStyle, PAGE_BTN_SECONDARY, PAGE_BTN_ICON } from '../lib/ui';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -333,12 +336,6 @@ export const DashboardView: React.FC = () => {
                   <Plus className="w-3 h-3" />
                   <span>Set Limit</span>
                 </button>
-                <button
-                  onClick={() => setActiveTab('budgeting')}
-                  className="text-[13px] font-bold text-accent hover:underline cursor-pointer"
-                >
-                  Details →
-                </button>
               </div>
             </div>
 
@@ -510,6 +507,20 @@ export const DashboardView: React.FC = () => {
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Shortcuts to the full pages behind this card */}
+            <div className="grid grid-cols-2 gap-2 pt-3 border-t border-rule">
+              <button type="button" onClick={() => setActiveTab('budgeting')} className={PAGE_BTN_SECONDARY}>
+                <Target className={`${PAGE_BTN_ICON} text-accent`} />
+                <span className="truncate">Budgeting</span>
+                <ChevronRight className="w-3.5 h-3.5 shrink-0 text-ink-soft -mr-1" />
+              </button>
+              <button type="button" onClick={() => setActiveTab('stats')} className={PAGE_BTN_SECONDARY}>
+                <PieChart className={`${PAGE_BTN_ICON} text-accent`} />
+                <span className="truncate">Analytics</span>
+                <ChevronRight className="w-3.5 h-3.5 shrink-0 text-ink-soft -mr-1" />
+              </button>
             </div>
           </section>
         );
