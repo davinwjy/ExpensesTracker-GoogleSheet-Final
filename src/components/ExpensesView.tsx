@@ -48,8 +48,6 @@ export const ExpensesView: React.FC = () => {
     setEditingTransaction,
     deleteTransaction,
     showNotification,
-    expenseCategories,
-    incomeCategories,
     setIsCategoryModalOpen,
   } = useFinance();
 
@@ -104,22 +102,46 @@ export const ExpensesView: React.FC = () => {
     return Array.from(yearSet).sort((a, b) => b.localeCompare(a));
   }, [transactions]);
 
-  // Available categories based on selected type filter
-  const availableCategories = React.useMemo(() => {
-    if (selectedTypeFilter === 'expense') {
-      return [...expenseCategories];
-    }
-    if (selectedTypeFilter === 'income') {
-      return [...incomeCategories];
-    }
-    const set = new Set<string>();
-    expenseCategories.forEach((c) => set.add(c));
-    incomeCategories.forEach((c) => set.add(c));
+  // Category filter: only categories that actually have transactions of the chosen type,
+  // grouped (Pengeluaran / Pemasukan / Tagihan & biaya / Transfer & investasi) with a count.
+  const categoryGroups = React.useMemo(() => {
+    const groups: Record<string, Map<string, number>> = {
+      expense: new Map(),
+      income: new Map(),
+      bills: new Map(),
+      transfer: new Map(),
+    };
     transactions.forEach((t) => {
-      if (t.category) set.add(t.category);
+      if (!t.category) return;
+      if (selectedTypeFilter !== 'all' && t.type !== selectedTypeFilter) return;
+      const lock = isTransactionLocked(t, accounts);
+      const key =
+        t.type === 'income'
+          ? 'income'
+          : t.type === 'transfer' || t.type === 'bank_to_investment'
+          ? 'transfer'
+          : lock.isBillPayment || lock.isAdminFee
+          ? 'bills'
+          : 'expense';
+      const map = groups[key];
+      map.set(t.category, (map.get(t.category) || 0) + 1);
     });
-    return Array.from(set);
-  }, [selectedTypeFilter, transactions, expenseCategories, incomeCategories]);
+    const labels: Record<string, string> = {
+      expense: 'Pengeluaran',
+      income: 'Pemasukan',
+      bills: 'Tagihan & biaya admin',
+      transfer: 'Transfer & investasi',
+    };
+    return (['expense', 'income', 'bills', 'transfer'] as const)
+      .map((key) => ({
+        key,
+        label: labels[key],
+        items: Array.from(groups[key].entries())
+          .map(([name, count]) => ({ name, count }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [selectedTypeFilter, transactions, accounts]);
 
   const applyPreset = (preset: 'all' | 'today' | 'this_month' | 'this_year') => {
     const today = getTodayStr();
@@ -488,11 +510,25 @@ export const ExpensesView: React.FC = () => {
                     ? 'All Expense Categories'
                     : 'All Categories'}
                 </option>
-                {availableCategories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
+                {categoryGroups.length === 1
+                  ? categoryGroups[0].items.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {c.name} ({c.count})
+                      </option>
+                    ))
+                  : categoryGroups.map((g) => (
+                      <optgroup key={g.key} label={g.label}>
+                        {g.items.map((c) => (
+                          <option key={c.name} value={c.name}>
+                            {c.name} ({c.count})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                {selectedCategoryFilter !== 'all' &&
+                  !categoryGroups.some((g) => g.items.some((c) => c.name === selectedCategoryFilter)) && (
+                    <option value={selectedCategoryFilter}>{selectedCategoryFilter} (0)</option>
+                  )}
               </select>
             </label>
 
