@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowDownRight, ArrowUpRight, Check, CopyCheck, SendHorizontal, Sparkles, X } from 'lucide-react';
+import { AlertCircle, ArrowDownRight, ArrowUpRight, Check, CopyCheck, CreditCard, SendHorizontal, Sparkles, Trash2, X } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
-import { formatIdr, getLocalDateString } from '../../lib/formatters';
-import { parseQuickEntry } from '../../lib/quickEntry';
+import { useAuth } from '../../context/AuthContext';
+import { billPaymentError, formatIdr, getLocalDateString } from '../../lib/formatters';
+import { parseBillPayment, parseQuickEntry } from '../../lib/quickEntry';
 import { findLikelyDuplicate } from '../../lib/duplicateCheck';
 import type { Transaction } from '../../types';
 
@@ -19,14 +20,33 @@ interface Draft {
   error?: string;
 }
 
+/** A card / PayLater bill payment read from a sentence ("bayar tagihan gopaylater 50rb bca admin 2rb"). */
+interface BillDraft {
+  cardId: string;
+  sourceAccountId: string;
+  amount: number;
+  adminFee: number;
+  date: string;
+  /** No amount was written: the amount follows the selected card's bill. */
+  payFull: boolean;
+  status: 'draft' | 'saving' | 'saved' | 'cancelled';
+  error?: string;
+}
+
 type Message =
   | { id: number; from: 'user'; text: string }
   | { id: number; from: 'bot'; text: string; examples?: boolean }
-  | { id: number; from: 'bot'; draft: Draft };
+  | { id: number; from: 'bot'; draft: Draft }
+  | { id: number; from: 'bot'; bill: BillDraft };
 
 type MessageInput = Message extends infer M ? (M extends Message ? Omit<M, 'id'> : never) : never;
 
-const EXAMPLES = ['kopi 25rb gopay', 'gaji 12jt bca', 'kemarin makan siang 45rb cash', 'andi bayar utang ke saya 50rb bca'];
+const EXAMPLES = [
+  'kopi 25rb gopay',
+  'gaji 12jt bca',
+  'andi bayar utang ke saya 50rb bca',
+  'bayar tagihan paylater 50rb bca admin 2rb',
+];
 
 const greeting = (): Message => ({
   id: 0,
@@ -34,6 +54,35 @@ const greeting = (): Message => ({
   examples: true,
   text: 'Tulis transaksinya seperti chat biasa: apa, berapa, pakai akun apa. Tanggal boleh ditambah (kemarin, tgl 12).',
 });
+
+// Chat history is kept per user on this device, so closing the chat does not lose it.
+const HISTORY_LIMIT = 80;
+const historyKey = (userId?: string) => `wealthtrack_quick_chat_${userId || 'local'}`;
+
+function loadHistory(userId?: string): Message[] {
+  try {
+    const raw = localStorage.getItem(historyKey(userId));
+    const saved = raw ? (JSON.parse(raw) as Message[]) : [];
+    if (!Array.isArray(saved) || saved.length === 0) return [greeting()];
+    // A save that was cut off by closing the app goes back to an editable draft.
+    return saved.map((m) => {
+      if ('draft' in m && m.draft.status === 'saving') return { ...m, draft: { ...m.draft, status: 'draft' } };
+      if ('bill' in m && m.bill.status === 'saving') return { ...m, bill: { ...m.bill, status: 'draft' } };
+      return m;
+    });
+  } catch {
+    return [greeting()];
+  }
+}
+
+function saveHistory(userId: string | undefined, messages: Message[]) {
+  try {
+    const keep = messages.length > HISTORY_LIMIT ? [greeting(), ...messages.slice(-HISTORY_LIMIT)] : messages;
+    localStorage.setItem(historyKey(userId), JSON.stringify(keep));
+  } catch {
+    // Storage full or unavailable: the chat still works, it just is not kept.
+  }
+}
 
 const formatDay = (iso: string) => {
   if (iso === getLocalDateString()) return 'Hari ini';
@@ -50,23 +99,45 @@ export const QuickChatSheet: React.FC = () => {
     expenseCategories,
     incomeCategories,
     addTransaction,
+    payCreditCardBill,
     isPrivacyMode,
   } = useFinance();
+  const { user } = useAuth();
 
-  const [messages, setMessages] = useState<Message[]>(() => [greeting()]);
+  const [messages, setMessages] = useState<Message[]>(() => loadHistory(user?.id));
   const [input, setInput] = useState('');
   const nextId = useRef(1);
+  const skipSaveRef = useRef(false);
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Start fresh each time the chat opens.
+  // Reopen with the saved history (also when another account signs in).
   useEffect(() => {
     if (isQuickChatOpen) {
-      setMessages([greeting()]);
+      const history = loadHistory(user?.id);
+      // The save effect below runs in this same commit with the old messages; skip that one.
+      skipSaveRef.current = true;
+      setMessages(history);
+      nextId.current = history.reduce((max, m) => Math.max(max, m.id), 0) + 1;
       setInput('');
       setTimeout(() => inputRef.current?.focus(), 150);
     }
-  }, [isQuickChatOpen]);
+  }, [isQuickChatOpen, user?.id]);
+
+  useEffect(() => {
+    if (!isQuickChatOpen) return;
+    if (skipSaveRef.current) {
+      skipSaveRef.current = false;
+      return;
+    }
+    saveHistory(user?.id, messages);
+  }, [messages, isQuickChatOpen, user?.id]);
+
+  const clearHistory = () => {
+    localStorage.removeItem(historyKey(user?.id));
+    setMessages([greeting()]);
+    nextId.current = 1;
+  };
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
@@ -92,10 +163,78 @@ export const QuickChatSheet: React.FC = () => {
       prev.map((m) => (m.id === id && 'draft' in m ? { ...m, draft: { ...m.draft, ...patch } } : m))
     );
 
+  const updateBill = (id: number, patch: Partial<BillDraft>) =>
+    setMessages((prev) =>
+      prev.map((m) => (m.id === id && 'bill' in m ? { ...m, bill: { ...m.bill, ...patch } } : m))
+    );
+
+  const cardAccounts = accounts.filter((a) => a.type === 'credit_card' || a.type === 'paylater');
+  const fundingAccounts = accounts.filter((a) => a.type === 'bank' || a.type === 'cash');
+
+  const saveBill = async (id: number, bill: BillDraft) => {
+    const problem = billPaymentError({
+      card: accounts.find((a) => a.id === bill.cardId),
+      source: accounts.find((a) => a.id === bill.sourceAccountId),
+      amount: bill.amount,
+      adminFee: bill.adminFee,
+    });
+    if (problem) {
+      updateBill(id, { error: problem });
+      return;
+    }
+    updateBill(id, { status: 'saving', error: undefined });
+    try {
+      await payCreditCardBill({
+        creditCardAccountId: bill.cardId,
+        sourceAccountId: bill.sourceAccountId,
+        amountIdr: bill.amount,
+        adminFee: bill.adminFee > 0 ? bill.adminFee : undefined,
+        date: bill.date,
+      });
+      updateBill(id, { status: 'saved' });
+      push({ from: 'bot', text: 'Tagihan tercatat lunas. Ada lagi?' });
+    } catch (err: any) {
+      updateBill(id, { status: 'draft', error: err?.message || 'Gagal membayar tagihan' });
+    }
+  };
+
   const send = (raw?: string) => {
     const text = (raw ?? input).trim();
     if (!text) return;
     setInput('');
+
+    const bill = parseBillPayment(text, { accounts, expenseCategories, incomeCategories, transactions });
+    if (bill) {
+      if (bill.payFull && bill.cardId && !bill.amount) {
+        const card = accounts.find((a) => a.id === bill.cardId);
+        push({ from: 'user', text }, { from: 'bot', text: `Tagihan ${card?.name || 'kartu ini'} sudah lunas, tidak ada yang perlu dibayar.` });
+        return;
+      }
+      if (!bill.amount) {
+        push({ from: 'user', text }, { from: 'bot', text: 'Berapa yang dibayar? Misalnya "bayar tagihan gopaylater 50rb bca", atau "bayar semua tagihan gopaylater".' });
+        return;
+      }
+      if (!bill.cardId || !bill.sourceAccountId) {
+        push({ from: 'user', text }, { from: 'bot', text: 'Belum ada kartu/PayLater atau rekening bank. Tambahkan dulu di menu Accounts.' });
+        return;
+      }
+      push(
+        { from: 'user', text },
+        {
+          from: 'bot',
+          bill: {
+            cardId: bill.cardId,
+            sourceAccountId: bill.sourceAccountId,
+            amount: bill.amount,
+            adminFee: bill.adminFee,
+            date: bill.date,
+            payFull: bill.payFull,
+            status: 'draft',
+          },
+        }
+      );
+      return;
+    }
     const r = parseQuickEntry(text, { accounts, expenseCategories, incomeCategories, transactions });
     if (!r.amount) {
       push({ from: 'user', text }, { from: 'bot', text: 'Nominalnya berapa? Tulis lagi dengan jumlahnya, misalnya "kopi 25rb gopay".' });
@@ -185,6 +324,19 @@ export const QuickChatSheet: React.FC = () => {
             </h3>
             <p className="text-xs text-ink-soft truncate">Ketik transaksi, cek, lalu simpan</p>
           </div>
+          {messages.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('Hapus semua riwayat chat? Transaksi yang sudah tersimpan tidak ikut terhapus.')) clearHistory();
+              }}
+              aria-label="Hapus riwayat chat"
+              title="Hapus riwayat chat"
+              className="w-9 h-9 flex items-center justify-center text-ink-soft hover:text-expense rounded-full bg-ink/5 hover:bg-expense/10 transition-colors cursor-pointer shrink-0"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setIsQuickChatOpen(false)}
@@ -225,6 +377,114 @@ export const QuickChatSheet: React.FC = () => {
                             {ex}
                           </button>
                         ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
+            if ('bill' in m) {
+              const b = m.bill;
+              const card = accounts.find((a) => a.id === b.cardId);
+              const billLocked = b.status !== 'draft';
+              return (
+                <div key={m.id} className="flex justify-start">
+                  <div
+                    className={`w-[88%] rounded-[18px] rounded-bl-[6px] bg-sheet border p-3 space-y-2.5 ${
+                      b.status === 'saved' ? 'border-income/40' : 'border-rule'
+                    } ${b.status === 'cancelled' ? 'opacity-50' : ''}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-semibold bg-warn/10 text-warn">
+                        <CreditCard className="w-3 h-3" />
+                        Bayar tagihan
+                      </span>
+                      {b.status === 'saved' && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-income">
+                          <Check className="w-3.5 h-3.5" /> Tersimpan
+                        </span>
+                      )}
+                      {b.status === 'cancelled' && <span className="text-[11px] text-ink-soft">Dibatalkan</span>}
+                    </div>
+
+                    <div>
+                      <p className="text-xl font-bold tabular-nums text-ink">{money(b.amount)}</p>
+                      {b.payFull && <p className="text-[11px] font-semibold text-accent">Lunas semua tagihan</p>}
+                      <p className="text-[13px] text-ink-soft">
+                        {b.adminFee > 0 ? `+ admin ${money(b.adminFee)} · total ${money(b.amount + b.adminFee)}` : 'Tanpa biaya admin'}
+                      </p>
+                      {card && !b.payFull && (
+                        <p className="text-[11px] text-ink-soft">Tagihan {card.name} sekarang: {money(Math.max(0, card.balance))}</p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <label className="min-w-0">
+                        <span className="block text-[10px] text-ink-soft mb-0.5">Kartu / PayLater</span>
+                        <select
+                          value={b.cardId}
+                          disabled={billLocked}
+                          onChange={(e) => {
+                            const next = accounts.find((a) => a.id === e.target.value);
+                            updateBill(m.id, {
+                              cardId: e.target.value,
+                              error: undefined,
+                              ...(b.payFull ? { amount: Math.max(0, Number(next?.balance) || 0) } : {}),
+                            });
+                          }}
+                          className="w-full h-8 bg-ink/[0.04] rounded-[10px] px-2 text-xs text-ink focus:outline-none disabled:opacity-80 cursor-pointer"
+                        >
+                          {cardAccounts.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="min-w-0">
+                        <span className="block text-[10px] text-ink-soft mb-0.5">Bayar dari</span>
+                        <select
+                          value={b.sourceAccountId}
+                          disabled={billLocked}
+                          onChange={(e) => updateBill(m.id, { sourceAccountId: e.target.value, error: undefined })}
+                          className="w-full h-8 bg-ink/[0.04] rounded-[10px] px-2 text-xs text-ink focus:outline-none disabled:opacity-80 cursor-pointer"
+                        >
+                          {fundingAccounts.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <p className="text-[11px] text-ink-soft">Tanggal: {formatDay(b.date)}</p>
+
+                    {b.error && (
+                      <div role="alert" className="flex items-start gap-2 p-2 rounded-[12px] bg-expense/10 text-[11px] text-expense">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span>{b.error}</span>
+                      </div>
+                    )}
+
+                    {(b.status === 'draft' || b.status === 'saving') && (
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          disabled={b.status === 'saving'}
+                          onClick={() => updateBill(m.id, { status: 'cancelled' })}
+                          className="h-8 px-3 rounded-full bg-ink/[0.06] hover:bg-ink/[0.1] text-xs font-medium cursor-pointer disabled:opacity-50"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="button"
+                          disabled={b.status === 'saving'}
+                          onClick={() => saveBill(m.id, b)}
+                          className="h-8 px-3.5 rounded-full bg-ink text-paper text-xs font-semibold cursor-pointer disabled:opacity-60"
+                        >
+                          {b.status === 'saving' ? 'Membayar…' : 'Bayar'}
+                        </button>
                       </div>
                     )}
                   </div>

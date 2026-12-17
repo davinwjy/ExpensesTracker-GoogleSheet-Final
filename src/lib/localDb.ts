@@ -14,7 +14,7 @@ import {
   CategoryBudget,
 } from '../types';
 import { computeStats } from './statsHelper';
-import { isTransactionLocked, formatSameAccountTransferError } from './formatters';
+import { isTransactionLocked, formatSameAccountTransferError, findBillPaymentFee, billFeeIdFor, billPaymentError } from './formatters';
 import {
   PRIMARY_ADMIN_EMAIL,
   getCustomAdminEmails,
@@ -660,12 +660,19 @@ export const localDb = {
 
     const tx = store.transactions[idx];
     const lockStatus = isTransactionLocked(tx, store.accounts);
-    if (lockStatus.locked) {
+    if (lockStatus.locked && !lockStatus.canDelete) {
       throw new Error(lockStatus.reason || 'This transaction is locked and cannot be deleted.');
     }
+    const billCard = lockStatus.isBillPayment && tx.toAccountId
+      ? store.accounts.find(a => a.id === tx.toAccountId && a.userId === userId && (a.type === 'credit_card' || a.type === 'paylater'))
+      : undefined;
+    const pairedFee = lockStatus.isBillPayment
+      ? findBillPaymentFee(tx, store.transactions.filter(t => t.userId === userId), billCard?.name)
+      : undefined;
 
     const now = new Date().toISOString();
     const acc = store.accounts.find(a => a.id === tx.accountId && a.userId === userId);
+    if (acc && pairedFee) acc.balance += pairedFee.amount;
     if (acc) {
       if (acc.type === 'credit_card' || acc.type === 'paylater') {
         if (tx.type === 'expense' || tx.type === 'cc_debt') acc.balance -= tx.amount;
@@ -685,7 +692,7 @@ export const localDb = {
       acc.updatedAt = now;
     }
 
-    if (tx.type === 'transfer' && tx.toAccountId && tx.toAccountId !== tx.accountId) {
+    if ((tx.type === 'transfer' || billCard) && tx.toAccountId && tx.toAccountId !== tx.accountId) {
       const dest = store.accounts.find(a => a.id === tx.toAccountId && a.userId === userId);
       if (dest) {
         if (dest.type === 'credit_card' || dest.type === 'paylater') {
@@ -712,7 +719,7 @@ export const localDb = {
       }
     }
 
-    store.transactions.splice(idx, 1);
+    store.transactions = store.transactions.filter(t => t.id !== tx.id && t.id !== pairedFee?.id);
     saveStore(store);
     return { success: true };
   },
@@ -838,6 +845,8 @@ export const localDb = {
     const adminFee = Math.abs(Number(data.adminFee || 0));
     const totalDeduction = amount + adminFee;
     const txDate = data.date || new Date().toISOString().split('T')[0];
+    const validationError = billPaymentError({ card: ccAcc, source: sourceAcc, amount, adminFee });
+    if (validationError) throw new Error(validationError);
 
     sourceAcc.balance -= totalDeduction;
     ccAcc.balance = Math.max(0, ccAcc.balance - amount);
@@ -861,7 +870,7 @@ export const localDb = {
 
     if (adminFee > 0) {
       const feeTx: Transaction = {
-        id: 'tx_fee_' + Date.now(),
+        id: billFeeIdFor(tx.id),
         userId,
         type: 'expense',
         amount: adminFee,

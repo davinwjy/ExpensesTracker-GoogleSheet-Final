@@ -18,6 +18,8 @@ import {
   CATEGORY_COLORS,
   sortTransactionsNewestFirst,
   isTransactionLocked,
+  isSpendingTransaction,
+  billRowText,
   isMasterCategory,
 } from '../lib/formatters';
 
@@ -54,7 +56,7 @@ export const DashboardView: React.FC = () => {
   const recentTransactions = useMemo(() => {
     const filtered =
       recentFilter === 'expense'
-        ? transactions.filter((tx) => tx.type === 'expense' || tx.type === 'cc_debt')
+        ? transactions.filter((tx) => isSpendingTransaction(tx)) // same rule as Analytics: no bill payments or transfers
         : recentFilter === 'income'
         ? transactions.filter((tx) => tx.type === 'income')
         : transactions;
@@ -591,7 +593,8 @@ export const DashboardView: React.FC = () => {
 
               const dayLabel = formatDate(tx.date);
               const showDayHeader = index === 0 || formatDate(recentTransactions[index - 1].date) !== dayLabel;
-              const notes = (tx.notes || '').trim();
+              const billText = billRowText(tx, accounts, lockStatus);
+              const notes = billText ? billText.notes : (tx.notes || '').trim();
 
               const tone = lockStatus.isBillPayment
                 ? 'bg-warn/10 text-warn'
@@ -649,7 +652,16 @@ export const DashboardView: React.FC = () => {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1 min-w-0">
-                        <span className="text-[13px] font-semibold text-ink truncate">{rowTitle}</span>
+                        <span className="text-[13px] font-semibold text-ink truncate">{billText ? billText.title : rowTitle}</span>
+                        {(lockStatus.isBillPayment || lockStatus.isAdminFee) && (
+                          <span
+                            className={`shrink-0 text-[10px] font-semibold px-1.5 rounded-full ${
+                              lockStatus.isBillPayment ? 'text-warn bg-warn/10' : 'text-ink-soft bg-ink/5'
+                            }`}
+                          >
+                            {lockStatus.isBillPayment ? 'Bill pay' : 'Admin fee'}
+                          </span>
+                        )}
                         {lockStatus.locked && (
                           <span className="text-ink-soft shrink-0" title={lockStatus.reason}>
                             <Lock className="w-2.5 h-2.5" />

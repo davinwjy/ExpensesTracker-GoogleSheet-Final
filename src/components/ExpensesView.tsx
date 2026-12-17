@@ -28,6 +28,7 @@ import {
   sortTransactionsNewestFirst,
   isTransactionLocked,
   isSpendingTransaction,
+  billRowText,
 } from '../lib/formatters';
 import { matchesSearch, parseSearchQuery } from '../lib/searchQuery';
 import { Transaction } from '../types';
@@ -689,7 +690,9 @@ export const ExpensesView: React.FC = () => {
 
                 const dayLabel = formatDate(tx.date);
                 const showDayHeader = index === 0 || formatDate(filteredTransactions[index - 1].date) !== dayLabel;
-                const notes = (tx.notes || '').trim();
+                const billText = billRowText(tx, accounts, lockStatus);
+                const rowTitle = billText ? billText.title : description;
+                const notes = billText ? billText.notes : (tx.notes || '').trim();
 
                 return (
                   <React.Fragment key={tx.id}>
@@ -719,15 +722,10 @@ export const ExpensesView: React.FC = () => {
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[13px] font-semibold text-ink truncate">{description}</span>
+                          <span className="text-[13px] font-semibold text-ink truncate">{rowTitle}</span>
                           {badge && (
                             <span className={`shrink-0 text-[10px] font-semibold px-1.5 rounded-full ${badge.cls}`}>
                               {badge.label}
-                            </span>
-                          )}
-                          {lockStatus.locked && (
-                            <span className="shrink-0 text-ink-soft" title={lockStatus.reason || 'Locked record'}>
-                              <Lock className="w-2.5 h-2.5" />
                             </span>
                           )}
                         </div>
@@ -760,8 +758,20 @@ export const ExpensesView: React.FC = () => {
                         )}
                       </div>
 
-                      {!lockStatus.locked && (
-                        <div className="shrink-0 flex items-center" onClick={(e) => e.stopPropagation()}>
+                      {/* Fixed-width action slot so amounts line up on every row. */}
+                      {lockStatus.locked && !lockStatus.canDelete ? (
+                        <div
+                          className="shrink-0 w-7 flex items-center justify-center text-ink-soft/70"
+                          title={lockStatus.reason || 'Locked record'}
+                          aria-label={lockStatus.reason || 'Locked record'}
+                        >
+                          <Lock className="w-3.5 h-3.5" />
+                        </div>
+                      ) : (
+                        <div
+                          className={`shrink-0 flex items-center justify-end ${deletingId === tx.id ? '' : 'w-7'}`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           {deletingId === tx.id ? (
                             <div className="flex items-center gap-1">
                               <button
@@ -781,8 +791,8 @@ export const ExpensesView: React.FC = () => {
                           ) : (
                             <button
                               onClick={() => setDeletingId(tx.id)}
-                              className="p-1.5 -mr-1 text-ink-soft/70 hover:text-expense rounded-control hover:bg-expense/10 transition-colors cursor-pointer"
-                              title="Delete transaction"
+                              className="w-7 h-7 flex items-center justify-center text-ink-soft/70 hover:text-expense rounded-control hover:bg-expense/10 transition-colors cursor-pointer"
+                              title={lockStatus.isBillPayment ? 'Delete payment (restores the bill and removes its admin fee)' : 'Delete transaction'}
                               aria-label="Delete transaction"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -817,6 +827,8 @@ export const ExpensesView: React.FC = () => {
                     const targetInv = investments.find((i) => i.id === tx.toInvestmentId);
 
                     const lockStatus = isTransactionLocked(tx, accounts);
+                    const billText = billRowText(tx, accounts, lockStatus);
+                    const tableNotes = billText ? billText.notes : tx.notes || '';
 
                     return (
                       <tr
@@ -863,7 +875,9 @@ export const ExpensesView: React.FC = () => {
 
                         {/* Description / Category */}
                         <td className="py-2 px-3 text-ink font-medium text-[13px]">
-                          {tx.type === 'bank_to_investment'
+                          {billText
+                            ? billText.title
+                            : tx.type === 'bank_to_investment'
                             ? `Funded ${targetInv?.name || 'Investment'}`
                             : tx.type === 'transfer'
                             ? `Transfer to ${destAcc?.name || 'Cash'}`
@@ -877,7 +891,7 @@ export const ExpensesView: React.FC = () => {
 
                         {/* Notes */}
                         <td className="py-2 px-3 text-ink-soft text-xs truncate max-w-xs">
-                          {tx.notes ? tx.notes : '—'}
+                          {tableNotes || '—'}
                         </td>
 
                         {/* Amount */}
@@ -907,7 +921,7 @@ export const ExpensesView: React.FC = () => {
 
                         {/* Actions */}
                         <td className="py-2 px-3 text-center whitespace-nowrap">
-                          {lockStatus.locked ? (
+                          {lockStatus.locked && !lockStatus.canDelete ? (
                             <div
                               className="flex items-center justify-center p-1 text-ink-soft cursor-help"
                               title={lockStatus.reason || 'Locked record (protected from modification)'}
@@ -916,7 +930,7 @@ export const ExpensesView: React.FC = () => {
                             </div>
                           ) : (
                             <div className="flex items-center justify-center gap-1">
-                              {(tx.type === 'expense' || tx.type === 'income' || tx.type === 'cc_debt') && (
+                              {!lockStatus.locked && (tx.type === 'expense' || tx.type === 'income' || tx.type === 'cc_debt') && (
                                 <button
                                   onClick={() => {
                                     setEditingTransaction(tx);

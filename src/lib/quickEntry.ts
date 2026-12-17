@@ -15,6 +15,8 @@ export interface QuickEntryAccount {
   id: string;
   name: string;
   type: string;
+  /** Current balance; for cards and PayLater this is the outstanding bill. */
+  balance?: number;
 }
 
 export interface QuickEntryContext {
@@ -218,4 +220,172 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
   }
 
   return { type, amount, accountId: accountHit?.id || null, category, categorySource, date: dateHit.date, notes };
+}
+
+export interface BillPaymentResult {
+  cardId: string | null;
+  sourceAccountId: string | null;
+  /** For a full payment this is the card's current bill (may be 0 when nothing is owed). */
+  amount: number | null;
+  adminFee: number;
+  date: string;
+  /** "bayar semua tagihan yup" / "lunasin yup": no amount written, pay whatever the bill is. */
+  payFull: boolean;
+}
+
+const BILL_WORDS = /^(tagihan|tagihannya|bill|lunasin|lunas|pelunasan|melunasi|ngelunasin)$/;
+const PAY_WORDS = /^(bayar|byr|bayarin|membayar|lunasin|pelunasan|melunasi|ngelunasin)$/;
+const FEE_WORDS = /^(admin|adm|biaya|fee)$/;
+// Pay the whole bill when no amount is written: "semua", "full", "lunas", "sampai lunas", ...
+const FULL_WORDS = /^(semua|semuanya|seluruh|seluruhnya|full|penuh|lunas|lunasin|pelunasan|melunasi|ngelunasin|habis|total)$/;
+const isCardType = (t: string) => t === 'credit_card' || t === 'paylater';
+
+/** Amounts in the words, with the word indexes each one used ("25rb", "25 rb", "2.500"). */
+function findAmounts(words: string[]): Array<{ value: number; used: number[] }> {
+  const out: Array<{ value: number; used: number[] }> = [];
+  for (let i = 0; i < words.length; i++) {
+    const unitNext = /^(rb|ribu|k|jt|juta|m)$/.test(words[i + 1] || '');
+    if (/^(tgl|tanggal)$/.test(words[i - 1] || '') || (words[i + 1] === 'hari' && !unitNext)) continue;
+    if (/^\d{1,2}[/-]\d{1,2}$/.test(words[i])) continue;
+    const value = parseAmount(unitNext ? words[i] + words[i + 1] : words[i]);
+    if (value !== null) {
+      out.push({ value, used: unitNext ? [i, i + 1] : [i] });
+      if (unitNext) i++;
+    }
+  }
+  return out;
+}
+
+const nameWordsOf = (name: string) =>
+  name
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    // "paylater" alone means any PayLater, not the one whose name ends in "PayLater".
+    .filter((w) => w.length >= 3 && !GENERIC_ACCOUNT_WORDS.has(w) && w !== 'paylater');
+
+/**
+ * The card named in the words. A word that is also in a bank's name ("bca" in "Debit BCA") only
+ * counts when nothing more specific matches, so "bayar tagihan gopaylater 50rb bca" pays GoPayLater.
+ */
+function findCard(
+  words: string[],
+  cards: QuickEntryAccount[],
+  funding: QuickEntryAccount[],
+  paylaterOnly: boolean
+): { id: string; used: number[] } | null {
+  const bankWords = new Set(funding.flatMap((f) => nameWordsOf(f.name)));
+  const wantsCreditCard = words.some((w) => CARD_WORDS.test(w));
+  let best: { id: string; used: number[]; score: number } | null = null;
+  for (const card of cards) {
+    if (paylaterOnly && card.type !== 'paylater') continue;
+    const nameWords = nameWordsOf(card.name);
+    const used: number[] = [];
+    let score = 0;
+    words.forEach((w, i) => {
+      if (!nameWords.includes(w)) return;
+      used.push(i);
+      score += bankWords.has(w) ? 1 : 10;
+    });
+    if (!used.length) continue;
+    // A shared word like "bca" alone only picks the card when "cc" / "kartu kredit" is said.
+    if (score < 10 && !(wantsCreditCard && card.type === 'credit_card')) continue;
+    if (wantsCreditCard && card.type === 'credit_card') score += 5;
+    if (!best || score > best.score) best = { id: card.id, used, score };
+  }
+  return best ? { id: best.id, used: best.used } : null;
+}
+
+/**
+ * A card / PayLater bill payment written as a sentence, or null when the sentence is something else.
+ *   "bayar tagihan gopaylater 50rb bca"          -> pay GoPayLater 50.000 from BCA
+ *   "bayar tagihan paylater 50rb bca admin 2rb"  -> same, plus a 2.000 admin fee
+ *   "bayar cc mandiri 280rb jago"                -> pay the Mandiri card from Jago
+ * "bayar makan pakai gopaylater 25rb" stays a purchase: the card must come right after "bayar",
+ * or the sentence must say "tagihan" / "lunasin".
+ */
+export function parseBillPayment(text: string, ctx: QuickEntryContext): BillPaymentResult | null {
+  const words = String(text || '')
+    .toLowerCase()
+    .replace(/\brp\.?\s*(?=\d)/gi, '')
+    .replace(/[+,]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  const cards = ctx.accounts.filter((a) => isCardType(a.type));
+  const funding = ctx.accounts.filter((a) => a.type === 'bank' || a.type === 'cash');
+  if (cards.length === 0 || !words.some((w) => PAY_WORDS.test(w))) return null;
+
+  const mentionsBill = words.some((w) => BILL_WORDS.test(w));
+  const genericPaylater = words.findIndex((w) => w === 'paylater');
+  const genericCard = words.findIndex((w) => CARD_WORDS.test(w));
+  const cardHit = findCard(words, cards, funding, genericPaylater >= 0);
+  const payIdx = words.findIndex((w) => PAY_WORDS.test(w));
+  // "bayar <card>" right away, allowing "tagihan" / "semua" in between ("bayar semua cc mandiri").
+  const nextAfterPay = words.slice(payIdx + 1).find((w) => !BILL_WORDS.test(w) && !FULL_WORDS.test(w)) || '';
+  const nextIdx = words.indexOf(nextAfterPay, payIdx + 1);
+  const cardRightAfterPay =
+    (cardHit && cardHit.used.includes(nextIdx)) || nextIdx === genericPaylater || nextIdx === genericCard;
+  if (!mentionsBill && !cardRightAfterPay) return null;
+  if (!cardHit && genericPaylater < 0 && genericCard < 0) {
+    // "bayar semua tagihan" with no card named: only when nothing else is said
+    // ("bayar semua tagihan listrik" is an electricity bill, not a card).
+    const bankWords = new Set(funding.flatMap((f) => nameWordsOf(f.name)));
+    const leftover = words.filter(
+      (w) =>
+        !PAY_WORDS.test(w) &&
+        !BILL_WORDS.test(w) &&
+        !FULL_WORDS.test(w) &&
+        !FILLER_WORDS.test(w) &&
+        !CASH_WORDS.test(w) &&
+        !bankWords.has(w) &&
+        !/^(pada|untuk|buat|saya|aku|gue|ku|kartu|semua|sekarang)$/.test(w)
+    );
+    const fullNoAmount = words.some((w) => FULL_WORDS.test(w)) && findAmounts(words).length === 0;
+    if (!(mentionsBill && fullNoAmount && leftover.length === 0)) return null;
+  }
+
+  const amounts = findAmounts(words);
+  // An amount right after "admin" / "biaya admin" / "fee" is the fee; the first other one is the payment.
+  const feeHit = amounts.find((a) => {
+    const before = words.slice(Math.max(0, a.used[0] - 3), a.used[0]);
+    return before.some((w) => FEE_WORDS.test(w));
+  });
+  const payHit = amounts.find((a) => a !== feeHit) || null;
+  const payFull = !payHit && words.some((w) => FULL_WORDS.test(w));
+  let amount = payHit ? payHit.value : null;
+
+  let cardId = cardHit?.id || null;
+  if (!cardId && payFull) {
+    // "bayar semua tagihan paylater": the first one that still has a bill.
+    const pool = cards.filter((c) => (genericPaylater >= 0 ? c.type === 'paylater' : genericCard >= 0 ? c.type === 'credit_card' : true));
+    cardId = pool.find((c) => (Number(c.balance) || 0) > 0)?.id || pool[0]?.id || null;
+  }
+  if (!cardId) {
+    const pool = cards.filter((c) => (genericPaylater >= 0 ? c.type === 'paylater' : c.type === 'credit_card'));
+    const withBill = (c: QuickEntryAccount) => (Number(c.balance) || 0) > 0;
+    // Prefer the card whose bill matches the amount, then any card that has a bill.
+    cardId =
+      (amount !== null && pool.find((c) => Number(c.balance) === amount)?.id) ||
+      pool.find(withBill)?.id ||
+      pool[0]?.id ||
+      null;
+  }
+
+  if (payFull && cardId) {
+    amount = Math.max(0, Number(cards.find((c) => c.id === cardId)?.balance) || 0);
+  }
+
+  const usedByCard = new Set(cardHit?.used || []);
+  const sourceHit = findAccount(
+    words.map((w, i) => (usedByCard.has(i) ? '' : w)),
+    funding
+  );
+
+  return {
+    cardId,
+    sourceAccountId: sourceHit?.id || funding[0]?.id || null,
+    amount,
+    adminFee: feeHit ? feeHit.value : 0,
+    date: findDate(words, ctx.today || new Date()).date,
+    payFull,
+  };
 }

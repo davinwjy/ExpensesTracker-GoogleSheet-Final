@@ -11,7 +11,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
-import { formatIdr } from '../../lib/formatters';
+import { formatIdr, billPaymentError } from '../../lib/formatters';
 
 export const PayBillModal: React.FC = () => {
   const {
@@ -134,27 +134,14 @@ export const PayBillModal: React.FC = () => {
     const parsedFee = adminFee ? Number(adminFee) || 0 : 0;
     const totalDeduction = parsedAmount + parsedFee;
 
-    if (!parsedAmount || parsedAmount <= 0) {
-      setError('Please enter a valid payment amount greater than 0');
-      setIsSubmitting(false);
-      return;
-    }
-
-    if (!creditCardAccountId) {
-      setError('Please select a credit card to pay');
-      setIsSubmitting(false);
-      return;
-    }
-
-    if (!sourceAccountId) {
-      setError('Please select a funding source account (Bank or Cash)');
-      setIsSubmitting(false);
-      return;
-    }
-
-    const sourceAcc = accounts.find((a) => a.id === sourceAccountId);
-    if (sourceAcc && sourceAcc.balance < totalDeduction) {
-      setError(`Insufficient balance in ${sourceAcc.name} to cover bill + fee (Required: ${formatIdr(totalDeduction)}, Available: ${formatIdr(sourceAcc.balance)})`);
+    const validationError = billPaymentError({
+      card: accounts.find((a) => a.id === creditCardAccountId),
+      source: accounts.find((a) => a.id === sourceAccountId),
+      amount: parsedAmount,
+      adminFee: parsedFee,
+    });
+    if (validationError) {
+      setError(validationError);
       setIsSubmitting(false);
       return;
     }

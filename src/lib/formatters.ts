@@ -184,27 +184,34 @@ export const INVESTMENT_CATEGORY_DETAILS: Record<
 };
 
 export interface TransactionLockStatus {
+  /** True when the record cannot be edited. */
   locked: boolean;
+  /** True when a locked record may still be deleted (its balances are reversed on delete). */
+  canDelete?: boolean;
   reason?: string;
   isBillPayment?: boolean;
   isAdminFee?: boolean;
-  isOlderThan7Days?: boolean;
 }
 
+/**
+ * Bill payments and their admin fees are not editable: an edit could not keep the card balance right.
+ * They can be deleted; deleteTransaction restores the bank and the card and removes the paired fee.
+ * Ordinary records stay editable at any age, because edit and delete reverse balances correctly.
+ */
 export function isTransactionLocked(
   tx: { accountId?: string; toAccountId?: string; category?: string; date?: string; notes?: string },
   accounts: Array<{ id: string; type: string }> = []
 ): TransactionLockStatus {
-  // 1. Bill Payment to Credit Card or PayLater
+  const billPayment: TransactionLockStatus = {
+    locked: true,
+    canDelete: true,
+    reason: 'Bill payments cannot be edited. Delete it and pay again to correct it.',
+    isBillPayment: true,
+  };
+
   if (tx.toAccountId) {
     const dest = accounts.find((a) => a.id === tx.toAccountId);
-    if (dest && (dest.type === 'credit_card' || dest.type === 'paylater')) {
-      return {
-        locked: true,
-        reason: 'Bill payment records are locked to protect credit limit accuracy',
-        isBillPayment: true,
-      };
-    }
+    if (dest && (dest.type === 'credit_card' || dest.type === 'paylater')) return billPayment;
   }
 
   const category = tx.category || '';
@@ -214,42 +221,99 @@ export function isTransactionLocked(
     category.startsWith('Credit Card Bill') ||
     category.startsWith('PayLater Bill')
   ) {
-    return {
-      locked: true,
-      reason: 'Bill payment records are locked to protect credit limit accuracy',
-      isBillPayment: true,
-    };
+    return billPayment;
   }
 
-  // 2. Admin Settlement Fee
   if (category === 'Admin / Settlement Fee') {
     return {
       locked: true,
-      reason: 'Admin settlement fees are locked',
+      canDelete: true,
+      reason: 'Admin fees cannot be edited. Deleting the bill payment removes it too.',
       isAdminFee: true,
     };
   }
 
-  // 3. Time-based lock (> 7 days old)
-  if (tx.date) {
-    const txDateStr = tx.date.slice(0, 10);
-    const txDate = new Date(txDateStr + 'T00:00:00');
-    if (!isNaN(txDate.getTime())) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const diffMs = today.getTime() - txDate.getTime();
-      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-      if (diffDays > 7) {
-        return {
-          locked: true,
-          reason: `Locked (> 7 days old, archived on day ${diffDays})`,
-          isOlderThan7Days: true,
-        };
-      }
-    }
-  }
-
   return { locked: false };
+}
+
+/**
+ * Short row text for bill payments and their admin fees. The saved category and note
+ * ("PayLater Payment (GoPayLater)" / "Paid PayLater bill for GoPayLater from Debit BCA")
+ * repeat what the badge and account already say, so lists show "GoPayLater" instead.
+ * Returns null for every other record. A note the user typed is kept.
+ */
+export function billRowText(
+  tx: { category?: string; notes?: string; toAccountId?: string },
+  accounts: Array<{ id: string; name: string }> = [],
+  lockStatus: TransactionLockStatus
+): { title: string; notes: string } | null {
+  const note = (tx.notes || '').trim();
+  if (lockStatus.isBillPayment) {
+    const cardName =
+      accounts.find((a) => a.id === tx.toAccountId)?.name ||
+      (tx.category || '').match(/\(([^)]+)\)\s*$/)?.[1] ||
+      tx.category ||
+      'Bill payment';
+    const autoNote = /^Paid (PayLater|credit card) bill for /i.test(note);
+    return { title: cardName, notes: autoNote ? '' : note };
+  }
+  if (lockStatus.isAdminFee) {
+    const cardName = note.match(/^Admin settlement fee for (.+) bill payment$/i)?.[1];
+    return cardName ? { title: cardName, notes: '' } : { title: 'Admin fee', notes: note };
+  }
+  return null;
+}
+
+/**
+ * Checks a card / PayLater bill payment. Returns an error message, or null when it can go ahead.
+ * Paying more than the bill is refused: the card balance cannot go below zero, so the extra would be lost.
+ */
+export function billPaymentError(params: {
+  card?: { name: string; balance: number } | null;
+  source?: { name: string; balance: number } | null;
+  amount: number;
+  adminFee?: number;
+}): string | null {
+  const { card, source, amount } = params;
+  const fee = Math.max(0, Number(params.adminFee) || 0);
+  if (!card) return 'Please select a card or PayLater to pay.';
+  if (!source) return 'Please select a funding source account (Bank or Cash).';
+  if (!amount || amount <= 0) return 'Please enter a valid payment amount greater than 0.';
+  const bill = Math.max(0, Number(card.balance) || 0);
+  if (bill <= 0) return `${card.name} has no bill to pay.`;
+  if (amount > bill) return `Payment is more than the ${card.name} bill. Pay at most ${formatIdr(bill)}.`;
+  if (source.balance < amount + fee) {
+    return `Insufficient balance in ${source.name} (Required: ${formatIdr(amount + fee)}, Available: ${formatIdr(source.balance)}).`;
+  }
+  return null;
+}
+
+/** Id of the admin fee saved with a bill payment: "tx_cc_123" -> "tx_fee_123". */
+export function billFeeIdFor(billId: string): string {
+  return billId.startsWith('tx_cc_') ? 'tx_fee_' + billId.slice('tx_cc_'.length) : billId + '_fee';
+}
+
+/**
+ * The admin fee recorded together with a bill payment, if any.
+ * Newer payments are linked by id; older ones by same source, date and save time (or card name).
+ */
+export function findBillPaymentFee<
+  T extends { id: string; accountId?: string; category?: string; date?: string; createdAt?: string; notes?: string }
+>(bill: T, transactions: T[], cardName?: string): T | undefined {
+  const linkedId = billFeeIdFor(bill.id);
+  const linked = transactions.find((t) => t.id === linkedId && t.category === 'Admin / Settlement Fee');
+  if (linked) return linked;
+  const candidates = transactions.filter(
+    (t) =>
+      t.id !== bill.id &&
+      t.category === 'Admin / Settlement Fee' &&
+      t.accountId === bill.accountId &&
+      String(t.date || '').slice(0, 10) === String(bill.date || '').slice(0, 10)
+  );
+  return (
+    candidates.find((t) => !!bill.createdAt && t.createdAt === bill.createdAt) ||
+    (cardName ? candidates.find((t) => (t.notes || '').includes(`${cardName} bill payment`)) : undefined)
+  );
 }
 
 export function formatSameAccountTransferError(accountName?: string): string {

@@ -25,6 +25,9 @@ import { exchangeRateService } from '../lib/exchangeRateService';
 import { offlineSyncManager } from '../lib/offlineSync';
 import {
   isTransactionLocked,
+  findBillPaymentFee,
+  billFeeIdFor,
+  billPaymentError,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   CATEGORY_COLORS,
@@ -1901,6 +1904,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const amount = Math.abs(Number(data.amountIdr));
     const adminFee = Math.abs(Number(data.adminFee || 0));
     const totalDeduction = amount + adminFee;
+    const validationError = billPaymentError({ card: ccAcc, source: sourceAcc, amount, adminFee });
+    if (validationError) throw new Error(validationError);
     const now = new Date().toISOString();
     const txId = 'tx_cc_' + Date.now();
     const txDate = data.date || now.split('T')[0];
@@ -1958,7 +1963,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     let feeTx: Transaction | null = null;
     if (adminFee > 0) {
       feeTx = {
-        id: 'tx_fee_' + Date.now(),
+        // Same suffix as the payment, so the pair stays linked in Firebase and the Sheet.
+        id: billFeeIdFor(txId),
         userId: user?.id || 'usr_local',
         type: 'expense',
         amount: adminFee,
@@ -2219,9 +2225,16 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!target) return;
 
     const lockStatus = isTransactionLocked(target, accounts);
-    if (lockStatus.locked) {
+    if (lockStatus.locked && !lockStatus.canDelete) {
       throw new Error(lockStatus.reason || 'This transaction is locked and cannot be deleted.');
     }
+
+    // A bill payment takes its admin fee with it, so the bank gets both amounts back.
+    const billCard = lockStatus.isBillPayment && target.toAccountId
+      ? accounts.find((a) => a.id === target.toAccountId && (a.type === 'credit_card' || a.type === 'paylater'))
+      : undefined;
+    const pairedFee = lockStatus.isBillPayment ? findBillPaymentFee(target, transactions, billCard?.name) : undefined;
+    const deletedIds = pairedFee ? [id, pairedFee.id] : [id];
 
     const now = new Date().toISOString();
     let updatedAccounts = [...accounts];
@@ -2230,7 +2243,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // 1. Revert source account balance
     const targetAcc = updatedAccounts.find((a) => a.id === target.accountId);
     if (targetAcc) {
-      let newBal = targetAcc.balance;
+      let newBal = targetAcc.balance + (pairedFee ? pairedFee.amount : 0);
       const isLiability = targetAcc.type === 'credit_card' || targetAcc.type === 'paylater';
       if (isLiability) {
         if (target.type === 'expense' || target.type === 'cc_debt') {
@@ -2261,8 +2274,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       updatedAccounts = updatedAccounts.map((a) => (a.id === modAcc.id ? modAcc : a));
     }
 
-    // 2. Revert destination account balance if inter-account transfer
-    if (target.type === 'transfer' && target.toAccountId && target.toAccountId !== target.accountId) {
+    // 2. Revert destination account balance (transfer, or the card a bill payment paid off)
+    if ((target.type === 'transfer' || billCard) && target.toAccountId && target.toAccountId !== target.accountId) {
       const destAcc = updatedAccounts.find((a) => a.id === target.toAccountId);
       if (destAcc) {
         const isDestLiability = destAcc.type === 'credit_card' || destAcc.type === 'paylater';
@@ -2304,7 +2317,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
 
     // Immediate optimistic update
-    const nextTxs = transactions.filter((t) => t.id !== id);
+    const nextTxs = transactions.filter((t) => !deletedIds.includes(t.id));
     setAccounts(updatedAccounts);
     setTransactions(nextTxs);
     if (modInv) {
@@ -2321,7 +2334,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
 
     // Auto sync to Google Sheets / Apps Script
-    syncToSheets(SHEET_TAB_NAMES.EXPENSES, 'DELETE', id);
+    for (const deletedId of deletedIds) {
+      syncToSheets(SHEET_TAB_NAMES.EXPENSES, 'DELETE', deletedId);
+    }
     for (const acc of modifiedAccounts) {
       syncToSheets(SHEET_TAB_NAMES.ACCOUNTS, 'UPDATE', acc.id, [
         acc.id, acc.name, acc.type, acc.balance, 'IDR',
@@ -2339,12 +2354,14 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
 
     if (!isOnline) {
-      offlineSyncManager.queueItem({
-        id,
-        type: 'transaction',
-        action: 'delete',
-        data: { id },
-      });
+      for (const deletedId of deletedIds) {
+        offlineSyncManager.queueItem({
+          id: deletedId,
+          type: 'transaction',
+          action: 'delete',
+          data: { id: deletedId },
+        });
+      }
       for (const acc of modifiedAccounts) {
         offlineSyncManager.queueItem({
           id: acc.id,
@@ -2365,7 +2382,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
 
     if (isFirebase && user) {
-      const promises: Promise<any>[] = [firestoreService.deleteTransaction(id)];
+      const promises: Promise<any>[] = deletedIds.map((deletedId) => firestoreService.deleteTransaction(deletedId));
       for (const acc of modifiedAccounts) {
         promises.push(firestoreService.saveAccount(acc));
       }
