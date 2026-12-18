@@ -28,7 +28,12 @@ import type { Transaction } from '../../types';
 import { findLikelyDuplicate } from '../../lib/duplicateCheck';
 import { learnedCategoryFor } from '../../lib/categoryMemory';
 import { keywordCategoryFor } from '../../lib/categoryKeywords';
-import { consumePendingSharedImage, setPendingSharedImage, subscribePendingSharedImage } from '../../lib/launchActions';
+import {
+  consumePendingSharedImage,
+  hasPendingSharedImage,
+  setPendingSharedImage,
+  subscribePendingSharedImage,
+} from '../../lib/launchActions';
 import { clearNativeSharedImage } from '../../lib/nativeBridge';
 import {
   formatIdr,
@@ -196,10 +201,12 @@ export const AddExpenseModal: React.FC = () => {
         lastEditingTxIdRef.current = currentEditingId;
         clearScanState();
         setIsScannerExpanded(!editingTransaction && Boolean(transactionInitialScanOpen));
-        // "Scan Bill" goes straight to the in-app camera instead of showing the form first.
+        // "Scan Bill" goes straight to the in-app camera instead of showing the form first,
+        // but not when an image was shared to the app: that image is scanned instead.
         const openCameraNow =
           !editingTransaction &&
           Boolean(transactionInitialScanOpen) &&
+          !hasPendingSharedImage() &&
           typeof navigator !== 'undefined' &&
           typeof navigator.mediaDevices?.getUserMedia === 'function';
         directScanRef.current = openCameraNow;
@@ -378,6 +385,9 @@ export const AddExpenseModal: React.FC = () => {
     const runPending = () => {
       const blob = consumePendingSharedImage();
       if (!blob) return;
+      // A share that arrives while the camera is up replaces it.
+      directScanRef.current = false;
+      stopLiveCamera();
       sharedScanInFlightRef.current = blob;
       setIsScannerExpanded(true);
       void processReceiptBlob(blob).finally(() => {
@@ -390,7 +400,7 @@ export const AddExpenseModal: React.FC = () => {
     };
     runPending();
     return subscribePendingSharedImage(runPending);
-  }, [isAddExpenseOpen, editingTransaction, processReceiptBlob]);
+  }, [isAddExpenseOpen, editingTransaction, processReceiptBlob, stopLiveCamera]);
 
   // If the app re-renders this modal from scratch mid-scan (e.g. right after login),
   // hand the shared image back so the new instance scans it instead of losing it.

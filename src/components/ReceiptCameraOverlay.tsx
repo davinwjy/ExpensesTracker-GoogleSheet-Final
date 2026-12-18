@@ -11,6 +11,7 @@ import {
   scaleQuad,
   warpQuadToRect,
 } from '../lib/receiptDetect';
+import { drawReceiptFrame } from '../lib/receiptFrameDraw';
 
 interface ReceiptCameraOverlayProps {
   /** Called with the captured (auto-cropped when a receipt was detected) photo. */
@@ -28,7 +29,7 @@ interface ReceiptCameraOverlayProps {
 
 const DETECT_LONG_SIDE = 220;
 const DETECT_INTERVAL_MS = 110;
-const SHOW_AFTER_HITS = 2;
+const SHOW_AFTER_HITS = 3;
 const HIDE_AFTER_MISSES = 5;
 
 type TorchTrack = MediaStreamTrack & {
@@ -155,7 +156,7 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
         const norm = scaleQuad(quad, 1 / dw, 1 / dh);
         const prev = targetQuadRef.current;
         const moved = prev ? quadDistance(prev, norm, 1) : 1;
-        targetQuadRef.current = prev && moved < 0.08 ? lerpQuad(prev, norm, 0.5) : norm;
+        targetQuadRef.current = prev && moved < 0.08 ? lerpQuad(prev, norm, 0.3) : norm;
         stableFramesRef.current = moved < 0.02 ? stableFramesRef.current + 1 : 0;
         hitsRef.current += 1;
         missesRef.current = 0;
@@ -198,7 +199,7 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
       const target = targetQuadRef.current;
       const showing = target && (hitsRef.current >= SHOW_AFTER_HITS || missesRef.current > 0);
       if (showing && target) {
-        shownQuadRef.current = shownQuadRef.current ? lerpQuad(shownQuadRef.current, target, 0.35) : target;
+        shownQuadRef.current = shownQuadRef.current ? lerpQuad(shownQuadRef.current, target, 0.2) : target;
       } else {
         shownQuadRef.current = null;
       }
@@ -206,26 +207,7 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
       const q = shownQuadRef.current;
       if (q) {
         const pts = q.map((p) => ({ x: ox + p.x * vw * s, y: oy + p.y * vh * s }));
-        const color = stableFramesRef.current >= 4 ? '52, 211, 153' : '255, 255, 255';
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(${color}, 0.14)`;
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = `rgba(${color}, 0.95)`;
-        ctx.stroke();
-        for (const p of pts) {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
-          ctx.fillStyle = `rgb(${color})`;
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-          ctx.stroke();
-        }
+        drawReceiptFrame(ctx, pts, cw, ch, stableFramesRef.current >= 4);
       } else {
         // Guide corners: where to put the receipt.
         const gw = Math.min(cw * 0.7, 320);

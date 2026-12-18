@@ -5,7 +5,9 @@
 
 import { parseAmount } from './searchQuery';
 
-export const ADJUSTMENT_CATEGORY = 'Penyesuaian Saldo';
+export const ADJUSTMENT_CATEGORY = 'Balance Adjustment';
+/** Name used before the switch to English; old adjustments keep it. */
+export const LEGACY_ADJUSTMENT_CATEGORY = 'Penyesuaian Saldo';
 
 export interface ReconcileAccount {
   id: string;

@@ -368,7 +368,8 @@ export function isSpendingTransaction(tx: {
     cat.startsWith('paylater bill') ||
     cat.startsWith('funded ') ||
     cat.startsWith('investment:') ||
-    cat.startsWith('penyesuaian saldo')
+    cat.startsWith('penyesuaian saldo') ||
+    cat.startsWith('balance adjustment')
   ) {
     return false;
   }

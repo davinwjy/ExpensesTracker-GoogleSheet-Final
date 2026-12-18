@@ -80,6 +80,11 @@ export function setPendingSharedImage(blob: Blob): void {
   pendingListeners.forEach((listener) => listener());
 }
 
+/** True when a shared image is waiting to be scanned (without taking it). */
+export function hasPendingSharedImage(): boolean {
+  return pendingSharedImage !== null;
+}
+
 export function consumePendingSharedImage(): Blob | null {
   const blob = pendingSharedImage;
   pendingSharedImage = null;

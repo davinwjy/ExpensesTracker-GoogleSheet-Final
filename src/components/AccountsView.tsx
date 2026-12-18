@@ -185,12 +185,12 @@ export const AccountsView: React.FC = () => {
                       </button>
                       <button
                         onClick={() => setReconcileId(acc.id)}
-                        className="w-8 sm:w-auto h-8 sm:px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink-soft sm:text-ink hover:text-ink text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
-                        title="Cocokkan dengan saldo asli"
+                        className="flex-1 sm:flex-none h-8 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        title="Cocokkan dengan saldo asli di m-banking"
                         aria-label={`Cocokkan saldo ${acc.name}`}
                       >
                         <Scale className="w-3.5 h-3.5 shrink-0" />
-                        <span className="hidden sm:inline">Cocokkan</span>
+                        <span>Cocokkan</span>
                       </button>
                       <button
                         onClick={() => openEdit(acc)}
@@ -302,11 +302,12 @@ export const AccountsView: React.FC = () => {
                         </button>
                         <button
                           onClick={() => setReconcileId(facility.id)}
-                          className="w-8 h-8 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink-soft hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
+                          className="h-8 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                           title="Cocokkan dengan tagihan asli"
                           aria-label={`Cocokkan tagihan ${facility.name}`}
                         >
-                          <Scale className="w-3.5 h-3.5" />
+                          <Scale className="w-3.5 h-3.5 shrink-0" />
+                          <span>Cocokkan</span>
                         </button>
                         <button
                           onClick={() => openEdit(facility)}

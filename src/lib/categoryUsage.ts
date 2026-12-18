@@ -24,7 +24,11 @@ function kindOf(type?: string): CategoryKind | null {
 
 /** Bill payments and admin fees use generated categories that don't belong in the pickers. */
 function isGeneratedCategory(name: string): boolean {
-  return /^(PayLater Payment|Credit Card Payment) \(/.test(name) || name === 'Admin / Settlement Fee';
+  return (
+    /^(PayLater Payment|Credit Card Payment) \(/.test(name) ||
+    name === 'Admin / Settlement Fee' ||
+    /^(balance adjustment|penyesuaian saldo)$/i.test(name.trim())
+  );
 }
 
 /** Keeps the first spelling of each name ("Gift" then "gift" -> "Gift"). */
