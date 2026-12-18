@@ -3,8 +3,6 @@ import {
   TrendingUp,
   Receipt,
   ArrowRightLeft,
-  Eye,
-  EyeOff,
   Plus,
   ArrowDownRight,
   CreditCard,
@@ -14,6 +12,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
+import { NetWorthCarousel } from './NetWorthCarousel';
 import {
   formatIdr,
   formatUsd,
@@ -43,14 +42,9 @@ export const DashboardView: React.FC = () => {
     setEditingBudget,
     getBudgetProgressForMonth,
     expenseCategories,
+    holdingTypes,
   } = useFinance();
 
-  const netWorthIdr = stats?.totalNetWorthIdr || 0;
-  const netWorthUsd = usdIdrRate > 0 ? netWorthIdr / usdIdrRate : 0;
-  const liquidCashIdr = stats?.totalLiquidCashIdr || 0;
-  const investmentValueIdr = stats?.totalInvestmentValueIdr || 0;
-  const unrealizedPnlIdr = stats?.unrealizedPnlIdr || 0;
-  const pnlPercent = stats?.unrealizedPnlPercentage || 0;
 
   const monthlyExpenses = stats?.monthlyExpenses || 0;
   const monthlyIncomes = stats?.monthlyIncomes || 0;
@@ -153,92 +147,17 @@ export const DashboardView: React.FC = () => {
 
       {/* NET WORTH OVERVIEW: hero card + bento metric tiles */}
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <section className="rounded-panel bg-hero text-on-hero p-5 sm:p-7 flex flex-col gap-4 sm:gap-5 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[13px] font-semibold opacity-90">
-              <span>Net Worth</span>
-              <button
-                onClick={togglePrivacyMode}
-                className="p-1.5 -m-1 rounded-full hover:bg-white/15 transition-colors cursor-pointer"
-                title={isPrivacyMode ? 'Reveal values' : 'Hide values'}
-              >
-                {isPrivacyMode ? (
-                  <EyeOff className="w-4 h-4 text-amber" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-            <span
-              className={`px-2.5 py-1 rounded-full text-xs font-bold tabular-nums ${
-                unrealizedPnlIdr === 0
-                  ? 'bg-white/15 text-on-hero'
-                  : unrealizedPnlIdr > 0
-                  ? 'bg-amber text-on-amber'
-                  : 'bg-white text-expense'
-              }`}
-            >
-              {unrealizedPnlIdr >= 0 ? '+' : ''}
-              {pnlPercent.toFixed(1)}% ROI
-            </span>
-          </div>
-
-          {/* Big Net Worth Nominal */}
-          <div className="min-w-0">
-            <h2 className={`text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              {formatIdr(netWorthIdr)}
-            </h2>
-            <span className={`block mt-2 text-sm tabular-nums opacity-80 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-              ≈ {formatUsd(netWorthUsd)}
-            </span>
-          </div>
-
-          {/* Metric Ledger Chips */}
-          <div className="flex flex-wrap items-center gap-2 text-[13px]">
-            <span className="px-3 py-1.5 rounded-full bg-white/15">
-              Liquid Cash:{' '}
-              <strong className={`tabular-nums font-medium ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                {formatIdr(liquidCashIdr)}
-              </strong>
-            </span>
-            <span className="px-3 py-1.5 rounded-full bg-white/15">
-              Investments:{' '}
-              <strong className={`tabular-nums font-medium ${isPrivacyMode ? 'privacy-blur' : ''}`}>
-                {formatIdr(investmentValueIdr)}
-              </strong>
-            </span>
-          </div>
-
-          {/* Visual Allocation Weight Bar */}
-          {netWorthIdr > 0 && (
-            <div className="space-y-1.5 mt-auto">
-              {(() => {
-                const totalAssetsNominal = liquidCashIdr + investmentValueIdr;
-                const liquidRatio =
-                  totalAssetsNominal > 0 ? Math.round((liquidCashIdr / totalAssetsNominal) * 100) : 50;
-                const investedRatio = 100 - liquidRatio;
-                return (
-                  <>
-                    <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden flex">
-                      <div
-                        style={{ width: `${liquidRatio}%` }}
-                        className="h-full bg-amber transition-all duration-300"
-                      />
-                      <div
-                        style={{ width: `${investedRatio}%` }}
-                        className="h-full bg-white/45 transition-all duration-300"
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-xs gap-2 opacity-90">
-                      <span>Cash {liquidRatio}%</span>
-                      <span>Investments {investedRatio}%</span>
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
-          )}
-        </section>
+        <NetWorthCarousel
+          stats={stats}
+          accounts={accounts}
+          investments={investments}
+          holdingTypes={holdingTypes}
+          usdIdrRate={usdIdrRate}
+          isPrivacyMode={isPrivacyMode}
+          togglePrivacyMode={togglePrivacyMode}
+          onOpenAccounts={() => setActiveTab('accounts')}
+          onOpenInvestments={() => setActiveTab('investments')}
+        />
 
         {/* Bento Monthly Summary Tiles */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 content-stretch">

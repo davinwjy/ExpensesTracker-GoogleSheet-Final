@@ -140,6 +140,13 @@ html.dark {
   background: color-mix(in srgb, var(--ink) 38%, transparent);
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Hide spin buttons on number inputs */
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
