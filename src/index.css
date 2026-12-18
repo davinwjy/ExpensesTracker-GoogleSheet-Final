@@ -9,37 +9,38 @@
    plus bg-hero/text-on-hero (kartu utama) dan bg-amber (aksen).
    ============================================================= */
 :root {
-  --paper: #eef2ef;
+  /* Sky & Coral */
+  --paper: #eef6fb;
   --sheet: #ffffff;
-  --ink: #111827;
-  --ink-soft: #56625c;
-  --rule: #e1e7e3;
-  --accent: #0f766e;
-  --income: #15803d;
+  --ink: #0c2233;
+  --ink-soft: #53687a;
+  --rule: #dbe8f1;
+  --accent: #c4442f;
+  --income: #047857;
   --expense: #b42318;
   --warn: #b45309;
   --on-accent: #ffffff;
   --amber: #f59e0b;
   --on-amber: #1c1300;
-  --hero: #0f766e;
+  --hero: #0369a1;
   --on-hero: #ffffff;
 }
 
 html.dark {
-  --paper: #0a100f;
-  --sheet: #131c1a;
-  --ink: #ecf1ee;
-  --ink-soft: #9aa8a2;
-  --rule: #22302d;
-  --accent: #2dbfae;
+  --paper: #07131c;
+  --sheet: #0f1e2a;
+  --ink: #e8f1f7;
+  --ink-soft: #93a7b6;
+  --rule: #1d3242;
+  --accent: #ff7a62;
   --income: #4ade80;
   --expense: #f87171;
   --warn: #fbbf24;
-  --on-accent: #05201c;
+  --on-accent: #2a0a04;
   --amber: #fbbf24;
   --on-amber: #1c1300;
-  --hero: #115e59;
-  --on-hero: #f0fdfa;
+  --hero: #075985;
+  --on-hero: #f0f9ff;
 }
 
 @theme inline {
