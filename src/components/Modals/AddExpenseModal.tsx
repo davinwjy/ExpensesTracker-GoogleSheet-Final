@@ -49,6 +49,7 @@ import {
   type CompressedReceiptImage,
 } from '../../lib/imageUtils';
 import { SheetGrabber } from '../SheetGrabber';
+import { useBackClose } from '../../lib/backStack';
 
 export const AddExpenseModal: React.FC = () => {
   const { user } = useAuth();
@@ -104,6 +105,7 @@ export const AddExpenseModal: React.FC = () => {
   const [scanFallbackReason, setScanFallbackReason] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
   const [showReceiptPreviewModal, setShowReceiptPreviewModal] = useState(false);
+  useBackClose(showReceiptPreviewModal && !!scanPreviewUrl, () => setShowReceiptPreviewModal(false));
   const [isLiveCameraOpen, setIsLiveCameraOpen] = useState(false);
   /** Opened from "Scan Bill": the camera came up first, so closing it closes the whole form. */
   const directScanRef = useRef(false);

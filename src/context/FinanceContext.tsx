@@ -25,6 +25,7 @@ import { isFirebaseActive, syncFirestoreOnline } from '../lib/firebase';
 import { firestoreService } from '../lib/firestoreService';
 import { computeStats } from '../lib/statsHelper';
 import { exchangeRateService } from '../lib/exchangeRateService';
+import { closeTopPopup, useBackClose } from '../lib/backStack';
 import { offlineSyncManager } from '../lib/offlineSync';
 import {
   isTransactionLocked,
@@ -1093,32 +1094,43 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => { activeTabRef.current = activeTab; }, [activeTab]);
   useEffect(() => { tabHistoryRef.current = tabHistory; }, [tabHistory]);
 
-  const isAnyModalOpen =
-    isMobileQuickMenuOpen ||
-    isQuickChatOpen ||
-    isMobileMenuOpen ||
-    isAddExpenseOpen ||
-    isTransferOpen ||
-    isAddAccountOpen ||
-    isAddInvestmentOpen ||
-    isBudgetModalOpen ||
-    isPayBillOpen ||
-    isHoldingTypesModalOpen ||
-    isCategoryModalOpen ||
-    isFirebaseSetupOpen ||
-    isGoogleSheetSetupOpen ||
-    isMobileAppModalOpen;
-
-  useEffect(() => {
-    if (isAnyModalOpen) {
-      try {
-        window.history.pushState({ modal: true }, '');
-      } catch {}
-    }
-  }, [isAnyModalOpen]);
+  // Register app-level popups on the shared back stack so the back button closes the most
+  // recently opened one (e.g. Add Transaction opened on top of Reconcile) before changing page.
+  useBackClose(isMobileQuickMenuOpen, () => setIsMobileQuickMenuOpen(false));
+  useBackClose(isQuickChatOpen, () => setIsQuickChatOpen(false));
+  useBackClose(isMobileMenuOpen, () => setIsMobileMenuOpen(false));
+  useBackClose(isGoogleSheetSetupOpen, () => setIsGoogleSheetSetupOpen(false));
+  useBackClose(isCategoryModalOpen, () => setIsCategoryModalOpen(false));
+  useBackClose(isAddExpenseOpen, () => {
+    setIsAddExpenseOpen(false);
+    setEditingTransaction(null);
+  });
+  useBackClose(isTransferOpen, () => setIsTransferOpen(false));
+  useBackClose(isAddAccountOpen, () => {
+    setIsAddAccountOpen(false);
+    setEditingAccount(null);
+  });
+  useBackClose(isAddInvestmentOpen, () => {
+    setIsAddInvestmentOpen(false);
+    setEditingInvestment(null);
+  });
+  useBackClose(isBudgetModalOpen, () => {
+    setIsBudgetModalOpen(false);
+    setEditingBudget(null);
+  });
+  useBackClose(isPayBillOpen, () => {
+    setIsPayBillOpen(false);
+    setPayBillCard(null);
+  });
+  useBackClose(isHoldingTypesModalOpen, () => setIsHoldingTypesModalOpen(false));
+  useBackClose(isFirebaseSetupOpen, () => setIsFirebaseSetupOpen(false));
+  useBackClose(isMobileAppModalOpen, () => setIsMobileAppModalOpen(false));
 
   const goBack = useCallback((): boolean => {
-    // 1. If any modal / quick action / drawer is open, close it first
+    // 1. Close the most recently opened popup (app-level or page-level) first
+    if (closeTopPopup()) return true;
+
+    // Fallback for app-level popups that were not on the back stack
     if (isMobileQuickMenuOpenRef.current) {
       setIsMobileQuickMenuOpen(false);
       return true;
@@ -1542,6 +1554,17 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setStats(null);
     }
   }, [isAuthenticated, isFirebase, isAuthLoading, refreshData]);
+
+  // Keep the on-device snapshot in step with whatever is on screen. Data read from Google Sheet
+  // (on open, Sync now, pull-to-refresh) used to skip the cache, so every launch first showed
+  // stale numbers and then jumped once the Sheet finished loading.
+  useEffect(() => {
+    if (isAuthLoading || !isAuthenticated) return;
+    const id = window.setTimeout(() => {
+      offlineSyncManager.saveSnapshot({ accounts, transactions, investments, stats });
+    }, 400);
+    return () => window.clearTimeout(id);
+  }, [isAuthLoading, isAuthenticated, accounts, transactions, investments, stats]);
 
   // ---------------- OPERATIONS ----------------
 

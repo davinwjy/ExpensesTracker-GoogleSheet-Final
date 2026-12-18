@@ -15,6 +15,7 @@ import {
   type SuspectReason,
 } from '../../lib/reconcile';
 import { SheetGrabber } from '../SheetGrabber';
+import { useBackClose } from '../../lib/backStack';
 
 interface ReconcileModalProps {
   accountId: string | null;
@@ -58,6 +59,8 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
     setConfirmDeleteId(null);
     setMatched(false);
   }, [accountId]);
+
+  useBackClose(accountId !== null, onClose);
 
   const record = accountId ? getReconcileRecords()[accountId] : undefined;
   const realBalance = parseRealBalance(realInput);

@@ -46,6 +46,7 @@ import { useFinance } from '../context/FinanceContext';
 import { isUserAdmin } from '../lib/admin';
 import { useNavItems } from './Sidebar';
 import { AiScanKeyModal } from './Modals/AiScanKeyModal';
+import { useBackClose } from '../lib/backStack';
 import { AvatarPicker, UserAvatar, applyAvatarStyleFromAccount, setAvatarRemoteSaver } from './UserAvatar';
 import { firestoreService } from '../lib/firestoreService';
 import { buildFinanceWorkbook, exportFileName, saveWorkbook } from '../lib/dataExport';
@@ -227,6 +228,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   useEffect(() => {
     if (!isUserMenuOpen) setIsAvatarPickerOpen(false);
   }, [isUserMenuOpen]);
+  useBackClose(isNewMenuOpen, () => setIsNewMenuOpen(false));
+  useBackClose(isUserMenuOpen, () => setIsUserMenuOpen(false));
 
   // Profile picture follows the account: load it on sign-in, save changes to Firebase.
   useEffect(() => {

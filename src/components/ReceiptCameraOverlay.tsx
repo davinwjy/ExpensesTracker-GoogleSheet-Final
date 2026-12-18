@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackClose } from '../lib/backStack';
 import { Camera, Image as ImageIcon, Loader2, X, Zap, ZapOff } from 'lucide-react';
 import {
   Quad,
@@ -44,6 +45,7 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
   uploadInputId,
   nativeCameraInputId,
 }) => {
+  useBackClose(true, onCancel || onClose);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const overlayRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);

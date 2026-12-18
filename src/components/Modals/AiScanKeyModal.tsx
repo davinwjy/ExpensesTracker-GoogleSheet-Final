@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, ExternalLink, Eye, EyeOff, Loader2, ScanLine, X } from 'lucide-react';
 import { getGeminiApiKey, setGeminiApiKey, testGeminiApiKey } from '../../lib/geminiDirect';
+import { useBackClose } from '../../lib/backStack';
 
 interface AiScanKeyModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface AiScanKeyModalProps {
 const API_KEY_PAGE = 'https://aistudio.google.com/apikey';
 
 export const AiScanKeyModal: React.FC<AiScanKeyModalProps> = ({ isOpen, onClose }) => {
+  useBackClose(isOpen, onClose);
   const [value, setValue] = useState('');
   const [saved, setSaved] = useState('');
   const [show, setShow] = useState(false);

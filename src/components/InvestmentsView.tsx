@@ -17,6 +17,7 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatMasked } from '../lib/formatters';
 import { Investment } from '../types';
+import { useBackClose } from '../lib/backStack';
 import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY, STAGGER_ITEM, staggerStyle } from '../lib/ui';
 
 export const InvestmentsView: React.FC = () => {
@@ -39,6 +40,7 @@ export const InvestmentsView: React.FC = () => {
 
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<string>('all');
   const [selectedAsset, setSelectedAsset] = useState<Investment | null>(null);
+  useBackClose(selectedAsset !== null, () => setSelectedAsset(null));
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [refundAccountId, setRefundAccountId] = useState<string>('');
   const [isDeleting, setIsDeleting] = useState(false);
