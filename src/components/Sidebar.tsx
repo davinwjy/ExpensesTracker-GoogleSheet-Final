@@ -12,12 +12,12 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
-  Wallet,
   Shield,
   Target,
   LogOut,
   Lock,
 } from 'lucide-react';
+import { AppLogo } from './AppLogo';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatUsd } from '../lib/formatters';
@@ -119,9 +119,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="flex items-center gap-2.5 text-left focus:outline-none cursor-pointer group min-w-0"
           title="WealthTrack Pro"
         >
-          <div className="w-8 h-8 rounded-control flex items-center justify-center bg-ink text-paper group-hover:opacity-80 transition-opacity shrink-0">
-            <Wallet className="w-4 h-4 stroke-[2]" />
-          </div>
+          <AppLogo className="w-8 h-8 shrink-0 group-hover:opacity-80 transition-opacity" />
           {!isCollapsed && (
             <span className="font-serif font-bold text-lg text-ink truncate whitespace-nowrap">
               WealthTrack

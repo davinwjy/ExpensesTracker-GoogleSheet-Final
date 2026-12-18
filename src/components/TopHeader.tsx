@@ -28,12 +28,12 @@ import {
   Lock,
   KeyRound,
   ScanLine,
-  Wallet,
   Fingerprint,
   MessageSquareText,
   Download,
   Pencil,
 } from 'lucide-react';
+import { AppLogo } from './AppLogo';
 import { useAuth } from '../context/AuthContext';
 import {
   authenticateBiometric,
@@ -338,9 +338,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             className="hidden lg:flex items-center gap-2.5 shrink-0 cursor-pointer"
             title="WealthTrack Pro"
           >
-            <span className="w-8 h-8 rounded-control bg-ink text-paper flex items-center justify-center">
-              <Wallet className="w-4 h-4" />
-            </span>
+            <AppLogo className="w-8 h-8 shrink-0" />
             <span className="font-serif text-lg font-bold text-ink">WealthTrack</span>
           </button>
 
