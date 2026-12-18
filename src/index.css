@@ -9,13 +9,13 @@
    plus bg-hero/text-on-hero (kartu utama) dan bg-amber (aksen).
    ============================================================= */
 :root {
-  /* Sky & Coral */
+  /* Sky & Neutral Gray */
   --paper: #eef6fb;
   --sheet: #ffffff;
   --ink: #0c2233;
   --ink-soft: #53687a;
   --rule: #dbe8f1;
-  --accent: #c4442f;
+  --accent: #52525b;
   --income: #047857;
   --expense: #b42318;
   --warn: #b45309;
@@ -32,11 +32,11 @@ html.dark {
   --ink: #e8f1f7;
   --ink-soft: #93a7b6;
   --rule: #1d3242;
-  --accent: #ff7a62;
+  --accent: #d4d4d8;
   --income: #4ade80;
   --expense: #f87171;
   --warn: #fbbf24;
-  --on-accent: #2a0a04;
+  --on-accent: #18181b;
   --amber: #fbbf24;
   --on-amber: #1c1300;
   --hero: #075985;
