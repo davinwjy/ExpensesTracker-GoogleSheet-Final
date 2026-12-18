@@ -1,54 +1,68 @@
-import React, { useState } from 'react';
-import { Megaphone, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
-import { useFinance } from '../context/FinanceContext';
+import React, { useEffect, useState } from 'react';
+import { Megaphone, AlertTriangle, CheckCircle2, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { accessService, SystemConfig } from '../lib/accessService';
 
+const DISMISS_KEY = 'wealthtrack_dismissed_announcement';
+
+/** Announcement set by an admin in the Admin Console (Firestore system/config), shown to every user. */
 export const GlobalAnnouncementBanner: React.FC = () => {
-  const { announcement } = useFinance();
-  const [isDismissed, setIsDismissed] = useState(false);
+  const { user, isFirebase } = useAuth();
+  const [ann, setAnn] = useState<SystemConfig['announcement'] | null>(null);
+  const [dismissedId, setDismissedId] = useState<string>(() => {
+    try {
+      return localStorage.getItem(DISMISS_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
 
-  if (!announcement || !announcement.enabled || !announcement.message || isDismissed) {
-    return null;
-  }
+  useEffect(() => {
+    if (!isFirebase || !user?.id) {
+      setAnn(null);
+      return;
+    }
+    return accessService.watchConfig(
+      (cfg) => setAnn(cfg.announcement),
+      () => setAnn(null)
+    );
+  }, [isFirebase, user?.id]);
+
+  if (!ann || !ann.enabled || !ann.message.trim()) return null;
+  const annKey = ann.id || ann.updatedAt;
+  if (annKey && dismissedId === annKey) return null;
 
   const typeConfig = {
-    warning: {
-      bg: 'bg-warn/15 border-rule text-warn',
-      icon: AlertTriangle,
-      iconColor: 'text-warn',
-    },
-    alert: {
-      bg: 'bg-expense/15 border-rule text-expense',
-      icon: AlertTriangle,
-      iconColor: 'text-expense',
-    },
-    success: {
-      bg: 'bg-income/15 border-rule text-income',
-      icon: CheckCircle2,
-      iconColor: 'text-income',
-    },
-    info: {
-      bg: 'bg-accent/15 border-accent/30 text-accent',
-      icon: Megaphone,
-      iconColor: 'text-ink',
-    },
-  }[announcement.type || 'info'];
-
+    warning: { bg: 'bg-warn/15 text-warn', icon: AlertTriangle },
+    alert: { bg: 'bg-expense/15 text-expense', icon: AlertTriangle },
+    success: { bg: 'bg-income/15 text-income', icon: CheckCircle2 },
+    info: { bg: 'bg-hero/10 text-ink', icon: Megaphone },
+  }[ann.type || 'info'];
   const Icon = typeConfig.icon;
+
+  const dismiss = () => {
+    setDismissedId(annKey);
+    try {
+      localStorage.setItem(DISMISS_KEY, annKey);
+    } catch {
+      // ignore
+    }
+  };
 
   return (
     <div
-      role="banner"
-      aria-label="System announcement"
-      className={`border-b px-4 py-2 text-xs flex items-center justify-between gap-3 ${typeConfig.bg} transition-all`}
+      role="status"
+      aria-label="Announcement"
+      className={`border-b border-rule px-4 py-2 text-xs flex items-center justify-between gap-3 ${typeConfig.bg}`}
     >
       <div className="flex items-center gap-2.5 max-w-7xl mx-auto w-full">
-        <Icon className={`w-4 h-4 shrink-0 ${typeConfig.iconColor}`} />
-        <span className="font-medium flex-1">{announcement.message}</span>
+        <Icon className="w-4 h-4 shrink-0" />
+        <span className="font-medium flex-1 whitespace-pre-line">{ann.message}</span>
         <button
-          onClick={() => setIsDismissed(true)}
+          onClick={dismiss}
           className="p-1 hover:opacity-75 transition-opacity cursor-pointer shrink-0"
-          title="Dismiss banner"
-          aria-label="Dismiss banner"
+          title="Dismiss"
+          aria-label="Dismiss announcement"
         >
           <X className="w-3.5 h-3.5" />
         </button>

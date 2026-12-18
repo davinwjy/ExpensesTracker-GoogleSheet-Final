@@ -32,6 +32,7 @@ import {
   MessageSquareText,
   Download,
   Pencil,
+  Activity,
 } from 'lucide-react';
 import { AppLogo } from './AppLogo';
 import { useAuth } from '../context/AuthContext';
@@ -84,9 +85,14 @@ const pageMeta: Record<
     subtitle: 'Cash Flow & Asset Allocation',
     icon: PieChart,
   },
+  health: {
+    title: 'Data & Sync',
+    subtitle: 'Sync Status, Data Checks & App Info',
+    icon: Activity,
+  },
   admin: {
     title: 'Admin Console',
-    subtitle: 'Users & System Configuration',
+    subtitle: 'Users, Approvals & Announcements',
     icon: Shield,
   },
 };

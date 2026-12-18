@@ -16,6 +16,7 @@ import {
   Target,
   LogOut,
   Lock,
+  Activity,
 } from 'lucide-react';
 import { AppLogo } from './AppLogo';
 import { useAuth } from '../context/AuthContext';
@@ -23,7 +24,7 @@ import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatUsd } from '../lib/formatters';
 import { isUserAdmin } from '../lib/admin';
 
-export type NavTabId = 'dashboard' | 'expenses' | 'accounts' | 'investments' | 'budgeting' | 'stats' | 'admin';
+export type NavTabId = 'dashboard' | 'expenses' | 'accounts' | 'investments' | 'budgeting' | 'stats' | 'health' | 'admin';
 
 export interface NavItem {
   id: NavTabId;
@@ -45,6 +46,7 @@ export const useNavItems = (): NavItem[] => {
     { id: 'accounts', label: 'Accounts', icon: WalletCards, count: accounts.length > 0 ? accounts.length : null },
     { id: 'investments', label: 'Portfolio', icon: TrendingUp, count: investments.length > 0 ? investments.length : null },
     { id: 'stats', label: 'Analytics', icon: PieChart, count: null },
+    { id: 'health', label: 'Data & Sync', icon: Activity, count: null },
     ...(isAdmin ? [{ id: 'admin' as const, label: 'Admin Console', icon: Shield, count: 'Admin' }] : []),
   ];
 };

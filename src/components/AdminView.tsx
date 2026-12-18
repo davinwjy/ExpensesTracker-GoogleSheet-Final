@@ -1,993 +1,527 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ShieldCheck,
-  Users,
-  Activity,
-  Database,
-  RefreshCw,
-  Trash2,
-  UserPlus,
-  Search,
   AlertTriangle,
-  CheckCircle2,
-  Megaphone,
-  Download,
-  Lock,
-  Mail,
-  Sliders,
-  X,
-  EyeOff,
+  Ban,
+  Check,
   FileSpreadsheet,
-  Globe,
+  Lock,
+  Megaphone,
+  Search,
+  ShieldCheck,
+  ShieldOff,
+  UserCheck,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../lib/api';
-import { AdminOverviewStats, AdminUserListItem, SystemSettings } from '../types';
+import { isUserAdmin } from '../lib/admin';
+import {
+  accessService,
+  AdminUserRow,
+  AnnouncementType,
+  DEFAULT_SYSTEM_CONFIG,
+  isPrimaryAdminEmail,
+  SystemConfig,
+} from '../lib/accessService';
 import { formatDate } from '../lib/formatters';
-import { isUserAdmin, DEFAULT_ADMIN_EMAILS } from '../lib/admin';
+import { PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
 
-const PRIMARY_ADMIN_EMAIL = DEFAULT_ADMIN_EMAILS[0];
+function timeAgo(iso?: string): string {
+  if (!iso) return 'never';
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return 'unknown';
+  const mins = Math.round((Date.now() - t) / 60000);
+  if (mins < 2) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return days < 60 ? `${days} days ago` : formatDate(iso.slice(0, 10));
+}
 
-type AdminSubTab = 'overview' | 'users' | 'settings';
+const ANN_TYPES: Array<{ id: AnnouncementType; label: string; dot: string }> = [
+  { id: 'info', label: 'Info', dot: 'bg-hero' },
+  { id: 'success', label: 'Good news', dot: 'bg-income' },
+  { id: 'warning', label: 'Warning', dot: 'bg-warn' },
+  { id: 'alert', label: 'Urgent', dot: 'bg-expense' },
+];
 
+const Section: React.FC<{ icon: React.ElementType; title: string; aside?: React.ReactNode; children: React.ReactNode }> = ({
+  icon: Icon,
+  title,
+  aside,
+  children,
+}) => (
+  <section className="rounded-panel bg-sheet p-4 sm:p-5 min-w-0">
+    <div className="flex items-center justify-between gap-3 mb-3">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <Icon className="w-4 h-4 text-ink-soft" />
+        {title}
+      </h3>
+      {aside}
+    </div>
+    {children}
+  </section>
+);
+
+const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }> = ({
+  checked,
+  onChange,
+  label,
+  disabled,
+}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    disabled={disabled}
+    onClick={() => onChange(!checked)}
+    className={`relative w-10 h-6 rounded-full shrink-0 transition-colors cursor-pointer disabled:opacity-50 ${
+      checked ? 'bg-ink' : 'bg-ink/20'
+    }`}
+  >
+    <span
+      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-sheet transition-transform ${
+        checked ? 'translate-x-4' : ''
+      }`}
+    />
+  </button>
+);
+
+/** Admin-only: users, approvals, roles, announcement and sign-up policy, all stored in Firestore. */
 export const AdminView: React.FC = () => {
-  const { user } = useAuth();
+  const { user, isFirebase } = useAuth();
+  const isAdmin = isUserAdmin(user);
 
-  const [subTab, setSubTab] = useState<AdminSubTab>('overview');
-  const [overview, setOverview] = useState<AdminOverviewStats | null>(null);
-  const [users, setUsers] = useState<AdminUserListItem[]>([]);
-  const [systemSettings, setSystemSettings] = useState<SystemSettings | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [rows, setRows] = useState<AdminUserRow[] | null>(null);
+  const [usersError, setUsersError] = useState<'permission' | 'other' | null>(null);
+  const [config, setConfig] = useState<SystemConfig>(DEFAULT_SYSTEM_CONFIG);
+  const [search, setSearch] = useState('');
+  const [busyUid, setBusyUid] = useState<string | null>(null);
+  const [confirmBlock, setConfirmBlock] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
 
-  // User Management Filters & Actions
-  const [userSearch, setUserSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'user'>('all');
-  const [newAdminEmail, setNewAdminEmail] = useState('');
-  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
-
-  // System Announcement State
-  const [annMessage, setAnnMessage] = useState('');
-  const [annType, setAnnType] = useState<'info' | 'warning' | 'alert' | 'success'>('info');
+  // Announcement draft (saved with the button)
   const [annEnabled, setAnnEnabled] = useState(false);
-  const [maintenanceMode, setMaintenanceMode] = useState(false);
-  const [allowNewRegistrations, setAllowNewRegistrations] = useState(true);
-  const [defaultUsdRate, setDefaultUsdRate] = useState('15850');
-
-  // Toast feedback
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 4000);
-  };
-
-  const loadAdminData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const [ovRes, usRes, setRes] = await Promise.all([
-        api.getAdminOverview(),
-        api.getAdminUsers(),
-        api.getAdminSystemSettings(),
-      ]);
-
-      setOverview(ovRes);
-      setUsers(usRes.users || []);
-      if (setRes.settings) {
-        setSystemSettings(setRes.settings);
-        setAnnMessage(setRes.settings.announcement?.message || '');
-        setAnnType(setRes.settings.announcement?.type || 'info');
-        setAnnEnabled(Boolean(setRes.settings.announcement?.enabled));
-        setMaintenanceMode(Boolean(setRes.settings.maintenanceMode));
-        setAllowNewRegistrations(setRes.settings.allowNewRegistrations !== false);
-        setDefaultUsdRate(String(setRes.settings.defaultUsdIdrRate || 15850));
-      }
-    } catch (err: any) {
-      console.error('Failed to load admin console data:', err);
-      showToast(err.message || 'Failed to load admin console data', 'error');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const [annMessage, setAnnMessage] = useState('');
+  const [annType, setAnnType] = useState<AnnouncementType>('info');
+  const [annDirty, setAnnDirty] = useState(false);
+  const [savingAnn, setSavingAnn] = useState(false);
+  const [savingInvite, setSavingInvite] = useState(false);
 
   useEffect(() => {
-    if (isUserAdmin(user)) {
-      loadAdminData();
-    }
-  }, [user, loadAdminData]);
+    if (!isAdmin || !isFirebase) return;
+    const unsubUsers = accessService.watchUsers(
+      (r) => {
+        setRows(r);
+        setUsersError(null);
+      },
+      (permission) => setUsersError(permission ? 'permission' : 'other')
+    );
+    const unsubCfg = accessService.watchConfig(setConfig);
+    return () => {
+      unsubUsers();
+      unsubCfg();
+    };
+  }, [isAdmin, isFirebase]);
 
-  if (!isUserAdmin(user)) {
+  // Load the saved announcement into the form until the admin starts editing
+  useEffect(() => {
+    if (annDirty) return;
+    setAnnEnabled(config.announcement.enabled);
+    setAnnMessage(config.announcement.message);
+    setAnnType(config.announcement.type);
+  }, [config, annDirty]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), 3500);
+    return () => window.clearTimeout(id);
+  }, [notice]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (rows || []).filter((r) => !q || r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q));
+  }, [rows, search]);
+  const pending = (rows || []).filter((r) => r.status === 'pending');
+  const counts = useMemo(() => {
+    const list = rows || [];
+    const weekAgo = Date.now() - 7 * 86400000;
+    return {
+      total: list.length,
+      active7d: list.filter((r) => r.lastActiveAt && new Date(r.lastActiveAt).getTime() > weekAgo).length,
+      admins: list.filter((r) => r.role === 'admin').length,
+      blocked: list.filter((r) => r.status === 'blocked').length,
+    };
+  }, [rows]);
+
+  if (!isAdmin) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-6">
         <div className="w-14 h-14 rounded-[18px] bg-expense/10 flex items-center justify-center text-expense mb-4">
           <Lock className="w-6 h-6" />
         </div>
-        <h2 className="font-serif text-lg font-bold text-ink mb-2">
-          Restricted Access
-        </h2>
-        <p className="text-ink-soft max-w-md text-sm">
-          This governance console is restricted to authorized platform administrators (
-          <span className="text-income ">{PRIMARY_ADMIN_EMAIL}</span>).
-        </p>
+        <h2 className="text-lg font-semibold text-ink mb-1">Restricted</h2>
+        <p className="text-ink-soft max-w-md text-sm">Only admins can open the Admin Console.</p>
       </div>
     );
   }
 
-  const handleToggleUserRole = async (targetUser: AdminUserListItem) => {
-    if (targetUser.email.toLowerCase() === PRIMARY_ADMIN_EMAIL) {
-      showToast('Cannot demote the primary master administrator.', 'error');
-      return;
-    }
-    const nextRole = targetUser.role === 'admin' ? 'user' : 'admin';
+  const run = async (uid: string, fn: () => Promise<void>, done: string) => {
+    setBusyUid(uid);
     try {
-      await api.setAdminUserRole(targetUser.id, nextRole, targetUser.email);
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === targetUser.id || u.email.toLowerCase() === targetUser.email.toLowerCase()
-            ? { ...u, role: nextRole }
-            : u
-        )
-      );
-      showToast(`Updated ${targetUser.email} role to ${nextRole.toUpperCase()}`);
-      await loadAdminData();
+      await fn();
+      setNotice({ text: done });
     } catch (err: any) {
-      showToast(err.message || 'Failed to update user role', 'error');
+      setNotice({ text: err?.message || 'Could not save the change', error: true });
+    } finally {
+      setBusyUid(null);
+      setConfirmBlock(null);
     }
   };
 
-  const handleAddAdminEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetEmail = newAdminEmail.trim().toLowerCase();
-    if (!targetEmail || !targetEmail.includes('@')) {
-      showToast('Please enter a valid email address', 'error');
-      return;
-    }
+  const saveAnnouncement = async () => {
+    setSavingAnn(true);
     try {
-      const res = await api.addAdminEmail(targetEmail);
-      setOverview((prev) =>
-        prev
-          ? {
-              ...prev,
-              registeredAdmins: res.adminEmails,
-              adminCount: res.adminEmails.length,
-            }
-          : prev
-      );
-      setNewAdminEmail('');
-      showToast(`Granted administrator privileges to ${targetEmail}`);
-      await loadAdminData();
-    } catch (err: any) {
-      showToast(err.message || 'Failed to add admin email', 'error');
-    }
-  };
-
-  const handleRemoveAdminEmail = async (email: string) => {
-    const cleanEmail = email.trim().toLowerCase();
-    if (cleanEmail === PRIMARY_ADMIN_EMAIL) {
-      showToast('Cannot revoke primary super admin privileges', 'error');
-      return;
-    }
-    try {
-      const res = await api.removeAdminEmail(cleanEmail);
-      setOverview((prev) =>
-        prev
-          ? {
-              ...prev,
-              registeredAdmins: res.adminEmails,
-              adminCount: res.adminEmails.length,
-            }
-          : prev
-      );
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.email.toLowerCase() === cleanEmail ? { ...u, role: 'user' } : u
-        )
-      );
-      showToast(`Revoked admin privileges from ${cleanEmail}`);
-      await loadAdminData();
-    } catch (err: any) {
-      showToast(err.message || 'Failed to remove admin email', 'error');
-    }
-  };
-
-  const handleDeleteUser = async (userId: string) => {
-    try {
-      const res = await api.deleteAdminUser(userId);
-      showToast(res.message || 'User account deleted');
-      setConfirmDeleteUserId(null);
-      loadAdminData();
-    } catch (err: any) {
-      showToast(err.message || 'Failed to delete user', 'error');
-    }
-  };
-
-  const handleSaveSystemSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSavingSettings(true);
-    try {
-      await api.updateAdminSystemSettings({
+      const now = new Date().toISOString();
+      const changedText = annMessage.trim() !== config.announcement.message.trim();
+      await accessService.saveConfig({
         announcement: {
-          id: systemSettings?.announcement?.id || 'ann_' + Date.now(),
+          // A new id re-shows the banner to users who dismissed the previous message
+          id: changedText || !config.announcement.id ? `ann_${Date.now()}` : config.announcement.id,
+          enabled: annEnabled && Boolean(annMessage.trim()),
           message: annMessage.trim(),
           type: annType,
-          enabled: annEnabled,
-          updatedAt: new Date().toISOString(),
+          updatedAt: now,
         },
-        maintenanceMode,
-        allowNewRegistrations,
-        defaultUsdIdrRate: Number(defaultUsdRate) || 15850,
       });
-      showToast('System settings and broadcast policies saved');
-      loadAdminData();
+      setAnnDirty(false);
+      setNotice({ text: annEnabled && annMessage.trim() ? 'Announcement is live' : 'Announcement turned off' });
     } catch (err: any) {
-      showToast(err.message || 'Failed to save system settings', 'error');
+      setNotice({ text: err?.message || 'Could not save the announcement', error: true });
     } finally {
-      setIsSavingSettings(false);
+      setSavingAnn(false);
     }
   };
 
-  const handleExportConfig = async () => {
+  const setInviteOnly = async (value: boolean) => {
+    setSavingInvite(true);
     try {
-      const dump = await api.exportDatabase();
-      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `wealthtrack-governance-config-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Exported non-financial governance snapshot');
+      await accessService.saveConfig({ inviteOnly: value });
+      setNotice({ text: value ? 'New users now need approval' : 'Anyone can sign up again' });
     } catch (err: any) {
-      showToast(err.message || 'Failed to export configuration', 'error');
+      setNotice({ text: err?.message || 'Could not save the setting', error: true });
+    } finally {
+      setSavingInvite(false);
     }
   };
 
-  const filteredUsers = users.filter((u) => {
-    const matchesSearch =
-      u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
-      u.email.toLowerCase().includes(userSearch.toLowerCase());
-    const matchesRole = roleFilter === 'all' || u.role === roleFilter;
-    return matchesSearch && matchesRole;
-  });
+  const badge = (r: AdminUserRow) => {
+    if (r.status === 'blocked') return <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-expense/10 text-expense">Blocked</span>;
+    if (r.status === 'pending') return <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-warn/10 text-warn">Waiting</span>;
+    if (r.role === 'admin') return <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-hero/10 text-hero dark:text-on-hero">Admin</span>;
+    return null;
+  };
 
-  const totalUsersCount = overview?.totalUsers ?? users.length;
-  const cloudSyncConnectedCount = users.filter((u) => u.hasSheetSync).length;
-  const localOnlyUsersCount = Math.max(0, totalUsersCount - cloudSyncConnectedCount);
-
-  const navItems: { id: AdminSubTab; label: string; icon: React.ElementType; badge?: number }[] = [
-    { id: 'overview', label: 'Overview & Health', icon: Activity },
-    { id: 'users', label: 'Users & Access', icon: Users, badge: users.length },
-    { id: 'settings', label: 'Site Settings & Broadcast', icon: Sliders },
-  ];
+  const rulesMissing = usersError === 'permission';
 
   return (
-    <div className="space-y-3 sm:space-y-4 pb-12">
-      {/* Toast Feedback */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: -12, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12, scale: 0.96 }}
-            className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-panel border text-sm font-semibold ${
-              toast.type === 'success'
-                ? 'bg-income/95 border-rule text-income'
-                : 'bg-expense/95 border-rule text-expense'
-            }`}
-          >
-            {toast.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-income shrink-0" />
-            ) : (
-              <AlertTriangle className="w-4 h-4 text-expense shrink-0" />
-            )}
-            <span>{toast.message}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-12 min-w-0">
+      <h2 className="sr-only">Admin console</h2>
 
-      {/* Top Governance Header Card */}
-      <div className="rounded-panel bg-sheet p-4 sm:p-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-accent/10 text-accent text-xs font-semibold">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Platform Governance Console
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[16px] bg-ink/[0.04] text-ink-soft text-xs ">
-                {user?.email}
-              </span>
-            </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-ink">
-              System Administration &amp; Access Control
-            </h1>
-            <p className="text-xs sm:text-sm text-ink-soft max-w-2xl">
-              Manage platform accounts, administrator permissions, and global broadcast announcements.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              onClick={loadAdminData}
-              disabled={isLoading}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-control bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule text-xs font-semibold transition-colors whitespace-nowrap"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-ink' : ''}`} />
-              Refresh Status
-            </button>
-            <button
-              onClick={handleExportConfig}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-colors whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export Config JSON
-            </button>
-          </div>
-        </div>
-
-        {/* Zero-Knowledge Financial Privacy Shield Banner */}
-        <div className="mt-5 pt-4 border-t border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center text-accent shrink-0">
-              <EyeOff className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-ink">
-                  Zero-Knowledge Financial Privacy Enforced
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-accent/10 text-accent border border-accent/30">
-                  Strict
-                </span>
-              </div>
-              <p className="text-xs text-ink-soft mt-0.5">
-                Administrators cannot view, query, or export any user&apos;s net worth, account balances, investment holdings, or expenses.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-ink-soft shrink-0">
-            <span className="w-2 h-2 rounded-full bg-income" />
-            Wealth &amp; Expense Telemetry Disabled
-          </div>
-        </div>
-      </div>
-
-      {/* Animated Sub-Tab Bar */}
-      <div className="flex items-center gap-1.5 p-1.5 bg-ink/5 rounded-full overflow-x-auto no-scrollbar">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = subTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => setSubTab(item.id)}
-              className={`relative flex items-center gap-2 px-4 py-2.5 rounded-control text-xs font-semibold transition-colors whitespace-nowrap ${
-                isActive
-                  ? 'text-ink '
-                  : 'text-ink-soft hover:text-ink '
-              }`}
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="admin-subtab-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-control bg-sheet border border-rule"
-                />
-              )}
-              <span className="relative z-10 flex items-center gap-2">
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-ink ' : ''}`} />
-                <span>{item.label}</span>
-                {item.badge !== undefined && (
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                      isActive
-                        ? 'bg-accent/15 text-accent '
-                        : 'bg-ink/10 text-ink-soft '
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Sub-Tab Content Area with Framer Motion Transition */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={subTab}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      {notice && (
+        <div
+          role="status"
+          className={`fixed z-50 bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full text-[13px] font-medium shadow-lg ${
+            notice.error ? 'bg-expense text-white' : 'bg-ink text-paper'
+          }`}
         >
-          {/* TAB 1: OVERVIEW & HEALTH */}
-          {subTab === 'overview' && (
-            <div className="space-y-3 sm:space-y-4">
-              {/* 3 Non-Financial Governance KPI Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-panel bg-sheet p-4 sm:p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-ink-soft">
-                      Registered Users
-                    </span>
-                    <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center text-accent">
-                      <Users className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="text-2xl font-semibold tabular-nums text-ink">
-                    {overview?.totalUsers ?? users.length}
-                  </div>
-                  <p className="text-xs text-ink-soft mt-1">
-                    Active platform accounts
-                  </p>
-                </div>
+          {notice.text}
+        </div>
+      )}
 
-                <div className="rounded-panel bg-sheet p-4 sm:p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-ink-soft">
-                      Administrator Seats
-                    </span>
-                    <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center text-accent">
-                      <ShieldCheck className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="text-2xl font-semibold tabular-nums text-ink">
-                    {overview?.adminCount || 1}
-                  </div>
-                  <p className="text-xs text-ink-soft mt-1">
-                    Whitelisted governance emails
-                  </p>
-                </div>
+      {!isFirebase && (
+        <div className="rounded-panel bg-warn/10 text-warn p-4 text-[13px]">
+          The Admin Console needs Firebase. This session runs without it, so there is nothing to manage here.
+        </div>
+      )}
 
-                <div className="rounded-panel bg-sheet p-4 sm:p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold text-ink-soft">
-                      Broadcast &amp; Access Policy
-                    </span>
-                    <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center text-accent">
-                      <Megaphone className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="text-2xl font-semibold tabular-nums text-ink">
-                    {annEnabled ? 'Active' : 'Standby'}
-                  </div>
-                  <p className="text-xs text-ink-soft mt-1">
-                    {allowNewRegistrations ? 'Open user sign-up' : 'Invite-only access'}
-                  </p>
-                </div>
-              </div>
+      {rulesMissing && (
+        <div className="rounded-panel bg-warn/10 p-4 sm:p-5 space-y-1.5">
+          <p className="flex items-center gap-2 text-sm font-semibold text-warn">
+            <AlertTriangle className="w-4 h-4" />
+            Firestore rules are not published yet
+          </p>
+          <p className="text-[13px] text-ink-soft">
+            Copy <code className="font-mono text-ink">firestore.rules</code> from the project into Firebase Console →
+            Firestore Database → Rules, then press Publish. The user list, approvals and the announcement work after that.
+          </p>
+        </div>
+      )}
 
-              {/* System Architecture & Quick Governance Actions */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
-                <div className="rounded-panel bg-sheet p-4 sm:p-5 lg:col-span-2 space-y-5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <Database className="w-4 h-4 text-ink" />
-                      <h3 className="font-serif text-lg font-bold text-ink">
-                        System &amp; Privacy Architecture
-                      </h3>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-income/10 text-income text-xs font-semibold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-income" />
-                      Operational
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="p-3.5 rounded-[16px] bg-ink/[0.04]">
-                      <div className="text-xs text-ink-soft mb-1">
-                        Storage Engine
-                      </div>
-                      <div className="text-sm font-semibold text-ink ">
-                        {overview?.dbType || 'JSON Persistent Store'}
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-[16px] bg-ink/[0.04]">
-                      <div className="text-xs text-ink-soft mb-1">
-                        Financial Data Isolation
-                      </div>
-                      <div className="text-sm font-semibold text-ink">
-                        Zero-Knowledge (Wealth &amp; Expenses Hidden)
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-[16px] bg-ink/[0.04]">
-                      <div className="text-xs text-ink-soft mb-1">
-                        Public User Registration
-                      </div>
-                      <div className="text-sm font-semibold text-ink">
-                        {allowNewRegistrations ? 'Enabled (Open Sign-Up)' : 'Disabled (Invite Only)'}
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-[16px] bg-ink/[0.04]">
-                      <div className="text-xs text-ink-soft mb-1">
-                        Primary Super Administrator
-                      </div>
-                      <div className="text-sm font-semibold text-ink truncate">
-                        {PRIMARY_ADMIN_EMAIL}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Quick Governance Actions */}
-                <div className="rounded-panel bg-sheet p-4 sm:p-5 flex flex-col justify-between space-y-4">
-                  <div className="space-y-2">
-                    <h3 className="font-serif text-lg font-bold text-ink">
-                      Quick Governance Actions
-                    </h3>
-                    <p className="text-xs text-ink-soft">
-                      Jump directly to user role management or site-wide broadcast announcements.
-                    </p>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <button
-                      onClick={() => setSubTab('users')}
-                      className="w-full flex items-center justify-between px-4 py-3 rounded-control bg-ink/[0.04] hover:bg-ink/[0.06] border border-rule text-xs font-semibold text-ink transition-colors"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Users className="w-4 h-4 text-ink" />
-                        Manage Users &amp; Admin Seats
-                      </span>
-                      <span className=" text-ink-soft">{users.length}</span>
-                    </button>
-
-                    <button
-                      onClick={() => setSubTab('settings')}
-                      className="w-full flex items-center justify-between px-4 py-3 rounded-control bg-ink/[0.04] hover:bg-ink/[0.06] border border-rule text-xs font-semibold text-ink transition-colors"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Megaphone className="w-4 h-4 text-warn" />
-                        Broadcast Banner &amp; Policies
-                      </span>
-                      <span className="text-xs text-ink">
-                        {annEnabled ? 'Live' : 'Off'}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </div>
+      {/* Summary */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: 'Users', value: counts.total },
+          { label: 'Active this week', value: counts.active7d },
+          { label: 'Waiting for approval', value: pending.length, warn: pending.length > 0 },
+          { label: 'Blocked', value: counts.blocked },
+        ].map((s) => (
+          <div key={s.label} className="rounded-panel bg-sheet p-4 min-w-0">
+            <div className={`text-2xl font-semibold tabular-nums ${s.warn ? 'text-warn' : 'text-ink'}`}>
+              {rows ? s.value : '–'}
             </div>
+            <div className="text-xs text-ink-soft truncate mt-0.5">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
+        <div className="space-y-3 sm:space-y-4 min-w-0">
+          {/* Approvals */}
+          {pending.length > 0 && (
+            <Section icon={UserCheck} title="Waiting for approval" aside={<span className="text-xs font-semibold text-warn">{pending.length}</span>}>
+              <div className="divide-y divide-rule">
+                {pending.map((r) => (
+                  <div key={r.uid} className="py-3 flex flex-wrap items-center gap-3">
+                    <div className="flex-1 min-w-[10rem]">
+                      <div className="text-[13px] font-semibold text-ink truncate">{r.name}</div>
+                      <div className="text-xs text-ink-soft truncate">
+                        {r.email} · signed up {timeAgo(r.createdAt)}
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={busyUid === r.uid}
+                        onClick={() => run(r.uid, () => accessService.setAccess(r.uid, { status: 'blocked' }), `${r.name} blocked`)}
+                        className={PAGE_BTN_SECONDARY}
+                      >
+                        Decline
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyUid === r.uid}
+                        onClick={() => run(r.uid, () => accessService.setAccess(r.uid, { status: 'active', role: 'user' }), `${r.name} approved`)}
+                        className={PAGE_BTN_PRIMARY}
+                      >
+                        <Check className="w-4 h-4" />
+                        Approve
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Section>
           )}
 
-          {/* TAB 2: USERS & ACCESS */}
-          {subTab === 'users' && (
-            <div className="space-y-3 sm:space-y-4">
-              {/* Grant Admin Access + Whitelist */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
-                <form
-                  onSubmit={handleAddAdminEmail}
-                  className="rounded-panel bg-sheet p-4 sm:p-5 lg:col-span-5 space-y-4"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center text-accent">
-                      <UserPlus className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="font-serif text-lg font-bold text-ink">
-                        Authorize Administrator Email
-                      </h3>
-                      <p className="text-xs text-ink-soft">
-                        Whitelist an email for governance access
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Mail className="w-4 h-4 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="email"
-                        value={newAdminEmail}
-                        onChange={(e) => setNewAdminEmail(e.target.value)}
-                        placeholder="colleague@company.com"
-                        className="w-full pl-9 pr-3 py-2 bg-ink/[0.04] border border-rule rounded-control text-xs text-ink focus:outline-none focus:border-accent"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="px-4 py-2 bg-accent hover:opacity-90 text-on-accent text-xs font-semibold rounded-control transition-colors whitespace-nowrap"
-                    >
-                      Grant Admin
-                    </button>
-                  </div>
-                </form>
-
-                <div className="rounded-panel bg-sheet p-4 sm:p-5 lg:col-span-7 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-serif text-lg font-bold text-ink">
-                      Whitelisted Administrators
-                    </h3>
-                    <span className="text-xs text-ink-soft">
-                      {(overview?.registeredAdmins || [PRIMARY_ADMIN_EMAIL]).length} Active
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {(overview?.registeredAdmins || [PRIMARY_ADMIN_EMAIL]).map((email) => {
-                      const isMaster = email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
-                      return (
-                        <div
-                          key={email}
-                          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-control border text-xs ${
-                            isMaster
-                              ? 'bg-accent/10 border-accent/30 text-accent font-semibold'
-                              : 'bg-ink/[0.04] border-rule text-ink '
-                          }`}
-                        >
-                          <ShieldCheck className="w-3.5 h-3.5 text-ink shrink-0" />
-                          <span>{email}</span>
-                          {isMaster ? (
-                            <span className="px-2 py-0.5 rounded-full bg-accent/20 text-xs font-sans font-semibold">
-                              Primary
+          {/* Users */}
+          <Section icon={Users} title="Users" aside={<span className="text-xs text-ink-soft">{counts.admins} admin{counts.admins === 1 ? '' : 's'}</span>}>
+            <div className="relative mb-2">
+              <Search className="w-4 h-4 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search name or email"
+                className="w-full pl-9 pr-3 py-2 bg-ink/[0.04] border border-rule rounded-control text-[13px] text-ink focus:outline-none focus:border-ink/40"
+              />
+            </div>
+            {!rows && !usersError && <p className="py-6 text-center text-[13px] text-ink-soft">Loading users…</p>}
+            {usersError === 'other' && <p className="py-6 text-center text-[13px] text-expense">Could not load users. Check the connection.</p>}
+            {rows && filtered.length === 0 && (
+              <p className="py-6 text-center text-[13px] text-ink-soft">
+                {rows.length === 0 ? 'No users yet. People appear here after they open the app.' : 'No user matches your search.'}
+              </p>
+            )}
+            <div className="divide-y divide-rule">
+              {filtered.map((r) => {
+                const isSelf = r.uid === user?.id;
+                const locked = isSelf || isPrimaryAdminEmail(r.email);
+                const busy = busyUid === r.uid;
+                return (
+                  <div key={r.uid} className="py-3 space-y-2">
+                    <div className="flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-full bg-hero/10 text-hero dark:text-on-hero flex items-center justify-center text-sm font-semibold shrink-0">
+                        {(r.name || r.email || '?').trim().charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[13px] font-semibold text-ink truncate">{r.name}</span>
+                          {isSelf && <span className="text-[11px] text-ink-soft">(you)</span>}
+                          {badge(r)}
+                        </div>
+                        <div className="text-xs text-ink-soft truncate">{r.email || r.uid}</div>
+                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink-soft">
+                          <span>Active {timeAgo(r.lastActiveAt)}</span>
+                          {r.platform && <span>{r.platform}</span>}
+                          {r.sheetConnected && (
+                            <span className="inline-flex items-center gap-1">
+                              <FileSpreadsheet className="w-3 h-3" />
+                              Sheet
                             </span>
-                          ) : (
+                          )}
+                          {r.appVersion && <span>Build {r.appVersion}</span>}
+                          {r.createdAt && <span>Joined {formatDate(r.createdAt.slice(0, 10))}</span>}
+                        </div>
+                      </div>
+                    </div>
+                    {!locked && (
+                      <div className="flex flex-wrap justify-end gap-2 pl-12">
+                        {confirmBlock === r.uid ? (
+                          <>
+                            <span className="text-xs text-ink-soft self-center mr-auto">They lose access to the app and their data.</span>
+                            <button type="button" onClick={() => setConfirmBlock(null)} className={PAGE_BTN_SECONDARY}>
+                              Cancel
+                            </button>
                             <button
                               type="button"
-                              onClick={() => handleRemoveAdminEmail(email)}
-                              className="inline-flex items-center gap-1 ml-1 px-2 py-0.5 rounded-full text-xs font-sans font-semibold text-ink-soft hover:text-expense hover:bg-expense/10 focus:outline-none transition-colors cursor-pointer"
-                              title={`Revoke admin privileges from ${email}`}
+                              disabled={busy}
+                              onClick={() => run(r.uid, () => accessService.setAccess(r.uid, { status: 'blocked' }), `${r.name} blocked`)}
+                              className={`${PAGE_BTN_PRIMARY} !bg-expense !text-white`}
                             >
-                              <X className="w-3 h-3" />
-                              <span>Remove</span>
+                              Block
                             </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* User Directory Card (Zero Financial Columns) */}
-              <div className="rounded-panel bg-sheet p-4 sm:p-5 overflow-hidden">
-                <div className="p-5 border-b border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h3 className="font-serif text-lg font-bold text-ink">
-                      Registered User Directory
-                    </h3>
-                    <p className="text-xs text-ink-soft mt-0.5">
-                      Identity and role governance only — personal balances, holdings, and expenses are private.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        value={userSearch}
-                        onChange={(e) => setUserSearch(e.target.value)}
-                        placeholder="Search name or email..."
-                        className="pl-8 pr-3 py-1.5 bg-ink/[0.04] border border-rule rounded-control text-xs text-ink focus:outline-none focus:border-accent"
-                      />
-                    </div>
-
-                    <div className="flex items-center bg-ink/[0.04] p-0.5 rounded-control border border-rule">
-                      {(['all', 'admin', 'user'] as const).map((r) => (
-                        <button
-                          key={r}
-                          onClick={() => setRoleFilter(r)}
-                          className={`px-2.5 py-1 rounded-control text-xs font-semibold capitalize transition-colors ${
-                            roleFilter === r
-                              ? 'bg-sheet text-ink '
-                              : 'text-ink-soft '
-                          }`}
-                        >
-                          {r}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Mobile User Card Stack (< 768px) */}
-                <div className="md:hidden divide-y divide-rule">
-                  {filteredUsers.map((u) => {
-                    const isMaster = u.email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
-                    return (
-                      <div key={u.id} className="p-4 space-y-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="font-semibold text-sm text-ink truncate">
-                              {u.name}
-                            </div>
-                            <div className="text-xs text-ink-soft truncate">
-                              {u.email}
-                            </div>
-                          </div>
-                          <span
-                            className={`px-2 py-0.5 rounded-control text-xs font-semibold shrink-0 ${
-                              u.role === 'admin'
-                                ? 'bg-income/10 text-income border border-rule'
-                                : 'bg-ink/[0.04] text-ink-soft '
-                            }`}
-                          >
-                            {u.role === 'admin' ? 'Admin' : 'Member'}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between text-xs text-ink-soft">
-                          <span className="">Joined {formatDate(u.createdAt)}</span>
-                          <span className="inline-flex items-center gap-1 text-income">
-                            <EyeOff className="w-3 h-3" />
-                            Financials Private
-                          </span>
-                        </div>
-
-                        {!isMaster && (
-                          <div className="flex items-center justify-end gap-2 pt-1">
-                            <button
-                              onClick={() => handleToggleUserRole(u)}
-                              className="px-3 py-1.5 rounded-control border border-rule text-xs font-semibold text-ink"
-                            >
-                              {u.role === 'admin' ? 'Demote to Member' : 'Make Admin'}
-                            </button>
-                            <button
-                              onClick={() => setConfirmDeleteUserId(u.id)}
-                              className="p-1.5 rounded-control text-expense hover:bg-expense/10"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
+                          </>
+                        ) : (
+                          <>
+                            {r.status === 'active' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  run(
+                                    r.uid,
+                                    () => accessService.setAccess(r.uid, { role: r.role === 'admin' ? 'user' : 'admin' }),
+                                    r.role === 'admin' ? `${r.name} is no longer an admin` : `${r.name} is now an admin`
+                                  )
+                                }
+                                className={PAGE_BTN_SECONDARY}
+                              >
+                                {r.role === 'admin' ? <ShieldOff className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
+                                {r.role === 'admin' ? 'Remove admin' : 'Make admin'}
+                              </button>
+                            )}
+                            {r.status === 'blocked' ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => run(r.uid, () => accessService.setAccess(r.uid, { status: 'active' }), `${r.name} unblocked`)}
+                                className={PAGE_BTN_SECONDARY}
+                              >
+                                <Check className="w-4 h-4" />
+                                Unblock
+                              </button>
+                            ) : (
+                              r.status !== 'pending' && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => setConfirmBlock(r.uid)}
+                                  className={`${PAGE_BTN_SECONDARY} hover:!text-expense`}
+                                >
+                                  <Ban className="w-4 h-4" />
+                                  Block
+                                </button>
+                              )
+                            )}
+                          </>
                         )}
                       </div>
-                    );
-                  })}
-                </div>
-
-                {/* Desktop Governance Table (>= 768px) */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-rule text-xs font-semibold text-ink-soft bg-ink/[0.04]">
-                        <th className="py-3 px-5">User Identity</th>
-                        <th className="py-3 px-4">Access Role</th>
-                        <th className="py-3 px-4">Cloud Sheet Link</th>
-                        <th className="py-3 px-4">Financial Privacy</th>
-                        <th className="py-3 px-4">Registered Date</th>
-                        <th className="py-3 px-5 text-right">Governance Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-rule text-xs">
-                      {filteredUsers.map((u) => {
-                        const isMaster = u.email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
-                        return (
-                          <tr
-                            key={u.id}
-                            className="hover:bg-ink/[0.06] transition-colors"
-                          >
-                            <td className="py-3.5 px-5">
-                              <div className="font-semibold text-ink">
-                                {u.name}
-                              </div>
-                              <div className=" text-ink-soft">
-                                {u.email}
-                              </div>
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control text-xs font-semibold ${
-                                  u.role === 'admin'
-                                    ? 'bg-income/10 text-income border border-rule'
-                                    : 'bg-ink/[0.04] text-ink-soft border border-rule '
-                                }`}
-                              >
-                                {u.role === 'admin' && <ShieldCheck className="w-3.5 h-3.5" />}
-                                {u.role === 'admin' ? 'Administrator' : 'Standard User'}
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4">
-                              {u.hasSheetSync ? (
-                                <span className="inline-flex items-center gap-1.5 text-income font-medium">
-                                  <FileSpreadsheet className="w-3.5 h-3.5" />
-                                  Connected
-                                </span>
-                              ) : (
-                                <span className="text-ink-soft">
-                                  Local Only
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-control bg-ink/[0.04] text-ink-soft text-xs">
-                                <EyeOff className="w-3 h-3 text-income" />
-                                Wealth &amp; Expenses Encrypted
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4 text-ink-soft">
-                              {formatDate(u.createdAt)}
-                            </td>
-                            <td className="py-3.5 px-5 text-right">
-                              {isMaster ? (
-                                <span className="text-xs text-income">
-                                  Protected Master Admin
-                                </span>
-                              ) : confirmDeleteUserId === u.id ? (
-                                <div className="inline-flex items-center gap-1.5">
-                                  <button
-                                    onClick={() => handleDeleteUser(u.id)}
-                                    className="px-2.5 py-1 rounded-control bg-expense text-on-accent text-xs font-semibold"
-                                  >
-                                    Confirm Delete
-                                  </button>
-                                  <button
-                                    onClick={() => setConfirmDeleteUserId(null)}
-                                    className="px-2 py-1 rounded-control bg-ink/10 text-ink text-xs"
-                                  >
-                                    Cancel
-                                  </button>
-                                </div>
-                              ) : (
-                                <div className="inline-flex items-center gap-2">
-                                  <button
-                                    onClick={() => handleToggleUserRole(u)}
-                                    className="px-2.5 py-1 rounded-control bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule text-xs font-semibold transition-colors whitespace-nowrap"
-                                  >
-                                    {u.role === 'admin' ? 'Revoke Admin' : 'Make Admin'}
-                                  </button>
-                                  <button
-                                    onClick={() => setConfirmDeleteUserId(u.id)}
-                                    className="p-1.5 rounded-control text-ink-soft hover:text-expense hover:bg-expense/10 transition-colors"
-                                    title="Delete user account"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          )}
+            <p className="pt-2 text-[11px] text-ink-soft">
+              Admins never see balances, transactions or investments. Deleting a sign-in account is done in Firebase
+              Console → Authentication.
+            </p>
+          </Section>
+        </div>
 
-          {/* TAB 3: SITE SETTINGS & BROADCAST */}
-          {subTab === 'settings' && (
-            <form onSubmit={handleSaveSystemSettings} className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
-              <div className="rounded-panel bg-sheet p-4 sm:p-5 lg:col-span-7 space-y-5">
-                <div className="flex items-center gap-2.5">
-                  <Megaphone className="w-4 h-4 text-ink" />
-                  <div>
-                    <h3 className="font-serif text-lg font-bold text-ink">
-                      Global Announcement Banner
-                    </h3>
-                    <p className="text-xs text-ink-soft">
-                      Broadcast a non-intrusive system notice at the top of the workspace for all users.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <label className="flex items-center justify-between p-3.5 rounded-[16px] bg-ink/[0.04] cursor-pointer">
-                    <div>
-                      <div className="text-xs font-semibold text-ink">
-                        Enable Broadcast Banner
-                      </div>
-                      <div className="text-xs text-ink-soft">
-                        Display announcement across all user sessions
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={annEnabled}
-                      onChange={(e) => setAnnEnabled(e.target.checked)}
-                      className="w-4 h-4 accent-accent rounded-control"
-                    />
-                  </label>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-ink-soft mb-1.5">
-                      Announcement Message
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={annMessage}
-                      onChange={(e) => setAnnMessage(e.target.value)}
-                      placeholder="e.g. Scheduled Google Sheets cloud sync maintenance this Sunday at 02:00 WIB."
-                      className="w-full p-3 bg-ink/[0.04] border border-rule rounded-control text-xs text-ink focus:outline-none focus:border-accent"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-ink-soft mb-1.5">
-                        Banner Severity Style
-                      </label>
-                      <select
-                        value={annType}
-                        onChange={(e) => setAnnType(e.target.value as any)}
-                        className="w-full px-3 py-2 bg-ink/[0.04] border border-rule rounded-control text-xs text-ink"
-                      >
-                        <option value="info">Info (Blue)</option>
-                        <option value="success">Success (Emerald)</option>
-                        <option value="warning">Warning (Amber)</option>
-                        <option value="alert">Critical Alert (Rose)</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-ink-soft mb-1.5">
-                        Default Fallback USD/IDR Rate
-                      </label>
-                      <input
-                        type="number"
-                        value={defaultUsdRate}
-                        onChange={(e) => setDefaultUsdRate(e.target.value)}
-                        className="w-full px-3 py-2 bg-ink/[0.04] border border-rule rounded-control text-xs text-ink"
-                      />
-                    </div>
-                  </div>
-                </div>
+        <div className="space-y-3 sm:space-y-4 min-w-0">
+          {/* Announcement */}
+          <Section
+            icon={Megaphone}
+            title="Announcement"
+            aside={
+              <span className={`text-xs font-semibold ${config.announcement.enabled ? 'text-income' : 'text-ink-soft'}`}>
+                {config.announcement.enabled ? 'Live' : 'Off'}
+              </span>
+            }
+          >
+            <div className="space-y-3">
+              <label className="flex items-center justify-between gap-3 text-[13px] text-ink">
+                Show to all users
+                <Toggle
+                  label="Show announcement"
+                  checked={annEnabled}
+                  onChange={(v) => {
+                    setAnnEnabled(v);
+                    setAnnDirty(true);
+                  }}
+                />
+              </label>
+              <textarea
+                rows={3}
+                value={annMessage}
+                onChange={(e) => {
+                  setAnnMessage(e.target.value);
+                  setAnnDirty(true);
+                }}
+                maxLength={280}
+                placeholder="Sheet sync maintenance on Sunday at 02:00 WIB"
+                className="w-full p-3 bg-ink/[0.04] border border-rule rounded-control text-[13px] text-ink focus:outline-none focus:border-ink/40 resize-none"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {ANN_TYPES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setAnnType(t.id);
+                      setAnnDirty(true);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer ${
+                      annType === t.id ? 'border-ink text-ink' : 'border-rule text-ink-soft'
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${t.dot}`} />
+                    {t.label}
+                  </button>
+                ))}
               </div>
+              <button
+                type="button"
+                onClick={saveAnnouncement}
+                disabled={savingAnn || !annDirty || rulesMissing}
+                className={`${PAGE_BTN_PRIMARY} w-full`}
+              >
+                {savingAnn ? 'Saving…' : annDirty ? 'Save announcement' : 'Saved'}
+              </button>
+            </div>
+          </Section>
 
-              <div className="rounded-panel bg-sheet p-4 sm:p-5 lg:col-span-5 flex flex-col justify-between space-y-5">
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2.5">
-                    <Globe className="w-4 h-4 text-ink" />
-                    <h3 className="font-serif text-lg font-bold text-ink">
-                      Access &amp; Security Policies
-                    </h3>
-                  </div>
-
-                  <label className="flex items-center justify-between p-3.5 rounded-[16px] bg-ink/[0.04] cursor-pointer">
-                    <div>
-                      <div className="text-xs font-semibold text-ink">
-                        Allow Public User Registrations
-                      </div>
-                      <div className="text-xs text-ink-soft">
-                        Permit new users to create accounts
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={allowNewRegistrations}
-                      onChange={(e) => setAllowNewRegistrations(e.target.checked)}
-                      className="w-4 h-4 accent-accent rounded-control"
-                    />
-                  </label>
-
-                  <label className="flex items-center justify-between p-3.5 rounded-[16px] bg-ink/[0.04] cursor-pointer">
-                    <div>
-                      <div className="text-xs font-semibold text-ink">
-                        Maintenance Mode Indicator
-                      </div>
-                      <div className="text-xs text-ink-soft">
-                        Show maintenance badge on public header
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={maintenanceMode}
-                      onChange={(e) => setMaintenanceMode(e.target.checked)}
-                      className="w-4 h-4 accent-accent rounded-control"
-                    />
-                  </label>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isSavingSettings}
-                  className="w-full py-2.5 px-4 rounded-control bg-accent hover:opacity-90 text-on-accent text-xs font-semibold transition-colors"
-                >
-                  {isSavingSettings ? 'Saving Policies...' : 'Save Governance Settings'}
-                </button>
-              </div>
-            </form>
-          )}
-        </motion.div>
-      </AnimatePresence>
+          {/* Sign-up policy */}
+          <Section icon={UserCheck} title="New users">
+            <label className="flex items-start justify-between gap-3">
+              <span className="min-w-0">
+                <span className="block text-[13px] text-ink font-medium">Require approval</span>
+                <span className="block text-xs text-ink-soft mt-0.5">
+                  New sign-ups wait on a "Waiting for approval" screen until you approve them here.
+                </span>
+              </span>
+              <Toggle
+                label="Require approval"
+                checked={config.inviteOnly}
+                disabled={savingInvite || rulesMissing}
+                onChange={setInviteOnly}
+              />
+            </label>
+          </Section>
+        </div>
+      </div>
     </div>
   );
 };

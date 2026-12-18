@@ -1,9 +1,10 @@
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { User } from '../types';
 import { api, getAuthToken, removeAuthToken } from '../lib/api';
 import { isFirebaseActive } from '../lib/firebase';
 import { firestoreService } from '../lib/firestoreService';
 import { forgetGeminiKeyOnDevice } from '../lib/geminiDirect';
+import { accessService, AccessStatus, AccessRole } from '../lib/accessService';
 
 const PIN_STORAGE_PREFIX = 'wealthtrack_app_pin_uid_';
 const PIN_EMAIL_STORAGE_PREFIX = 'wealthtrack_app_pin_email_';
@@ -77,14 +78,37 @@ interface AuthContextType {
   openChangePin: () => void;
   closeChangePin: () => void;
   forgotPinRelogin: () => void;
+  /** Firestore access status: 'active' unless an admin has not approved or has blocked this user. */
+  accessStatus: AccessStatus;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [authUser, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const isFirebase = isFirebaseActive();
+
+  // Access control (approval / block / admin role) from Firestore access/{uid}
+  const [accessStatus, setAccessStatus] = useState<AccessStatus>('active');
+  const [accessRole, setAccessRole] = useState<AccessRole>('user');
+  useEffect(() => {
+    setAccessStatus('active');
+    setAccessRole('user');
+    if (!isFirebase || !authUser) return;
+    return accessService.watchOwnAccess(authUser, (status, role) => {
+      setAccessStatus(status);
+      setAccessRole(role);
+    });
+    // Re-subscribe only when the signed-in account changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFirebase, authUser?.id]);
+
+  // Admins appointed in the Admin Console get the admin role everywhere in the app.
+  const user = useMemo<User | null>(
+    () => (authUser && accessRole === 'admin' && authUser.role !== 'admin' ? { ...authUser, role: 'admin' } : authUser),
+    [authUser, accessRole]
+  );
 
   // 4-Digit App PIN State
   const [savedPin, setSavedPin] = useState<string>('');
@@ -430,6 +454,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         openChangePin,
         closeChangePin,
         forgotPinRelogin,
+        accessStatus,
       }}
     >
       {children}

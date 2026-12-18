@@ -188,7 +188,7 @@ export interface BudgetProgress {
   color?: string;
 }
 
-export type ActiveTab = 'dashboard' | 'expenses' | 'accounts' | 'investments' | 'budgeting' | 'stats' | 'admin';
+export type ActiveTab = 'dashboard' | 'expenses' | 'accounts' | 'investments' | 'budgeting' | 'stats' | 'health' | 'admin';
 
 export interface NotificationPopupItem {
   id: string;

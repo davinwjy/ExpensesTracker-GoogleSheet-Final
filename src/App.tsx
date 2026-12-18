@@ -12,7 +12,6 @@ import { InvestmentsView } from './components/InvestmentsView';
 import { BudgetingView } from './components/BudgetingView';
 import { StatsView } from './components/StatsView';
 import { AdminView } from './components/AdminView';
-import { GlobalAnnouncementBanner } from './components/GlobalAnnouncementBanner';
 import { AuthModal } from './components/AuthModal';
 import { GlobalNotificationPopup } from './components/GlobalNotificationPopup';
 import { OfflineSyncBanner } from './components/OfflineSyncBanner';
@@ -32,6 +31,10 @@ import { FirebaseSetupModal } from './components/Modals/FirebaseSetupModal';
 import { GoogleSheetSetupModal } from './components/Modals/GoogleSheetSetupModal';
 import { MobileAppModal } from './components/Modals/MobileAppModal';
 import { PinLockScreen } from './components/PinLockScreen';
+import { AccessGateScreen } from './components/AccessGateScreen';
+import { GlobalAnnouncementBanner } from './components/GlobalAnnouncementBanner';
+import { DataHealthView } from './components/DataHealthView';
+import { useProfileHeartbeat } from './hooks/useProfileHeartbeat';
 import { Wallet, Loader2 } from 'lucide-react';
 
 const TAB_ORDER = [
@@ -41,6 +44,7 @@ const TAB_ORDER = [
   'accounts',
   'investments',
   'stats',
+  'health',
   'admin',
 ] as const;
 
@@ -78,6 +82,9 @@ const MainAppContent: React.FC = () => {
     isPinLocked,
     hasPin,
     isChangePinOpen,
+    accessStatus,
+    user,
+    logout,
   } = useAuth();
   const {
     activeTab,
@@ -89,7 +96,11 @@ const MainAppContent: React.FC = () => {
     setIsGoogleSheetSetupOpen,
     isMobileMenuOpen,
     setIsMobileMenuOpen,
+    isAppsScriptConnected,
   } = useFinance();
+
+  // Keeps the non-sensitive profile the Admin Console shows (last active, platform, version, Sheet).
+  useProfileHeartbeat(user, isAppsScriptConnected);
 
   // Home-screen shortcuts and images shared to the app open the Add Expense modal once unlocked.
   useLaunchActions(isAuthenticated && !authLoading && !isPinChecking && hasPin && !isPinLocked && !isChangePinOpen);
@@ -176,6 +187,10 @@ const MainAppContent: React.FC = () => {
     return <AuthModal />;
   }
 
+  if (accessStatus === 'pending' || accessStatus === 'blocked') {
+    return <AccessGateScreen status={accessStatus} email={user?.email} onSignOut={logout} />;
+  }
+
   const isPinGateActive = isPinLocked || !hasPin || isChangePinOpen;
 
   return (
@@ -219,6 +234,7 @@ const MainAppContent: React.FC = () => {
                   {activeTab === 'accounts' && <AccountsView />}
                   {activeTab === 'investments' && <InvestmentsView />}
                   {activeTab === 'stats' && <StatsView />}
+                  {activeTab === 'health' && <DataHealthView />}
                   {activeTab === 'admin' && <AdminView />}
                 </motion.div>
               </AnimatePresence>

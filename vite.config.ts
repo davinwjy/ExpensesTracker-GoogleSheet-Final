@@ -7,6 +7,10 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(() => {
   return {
     base: './',
+    define: {
+      __BUILD_SHA__: JSON.stringify((process.env.GITHUB_SHA || 'local').slice(0, 7)),
+      __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    },
     plugins: [
       react(),
       tailwindcss(),
