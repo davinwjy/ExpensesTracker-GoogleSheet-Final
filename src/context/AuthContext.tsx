@@ -159,14 +159,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // 1. Instant 0ms check from local cache
       const localPin = getLocalCachedPin(currentUser.id, currentUser.email);
-      const cameFromPasswordLogin = justLoggedInWithCredentialsRef.current;
 
       if (localPin) {
         if (isMounted) {
           setSavedPin(localPin);
-          // If they opened the app already logged in, always lock with PIN.
-          // If they just typed their password to log in and already have a PIN, unlock into workspace.
-          setIsPinLocked(cameFromPasswordLogin ? false : true);
+          // Always ask for the PIN, also right after a password sign-in.
+          setIsPinLocked(true);
           setIsPinChecking(false);
         }
       } else {
@@ -189,7 +187,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setLocalCachedPin(cloudPin, currentUser.id, currentUser.email);
             setSavedPin(cloudPin);
             if (!localPin) {
-              setIsPinLocked(cameFromPasswordLogin ? false : true);
+              setIsPinLocked(true);
             }
           } else if (localPin) {
             // Backfill local PIN to Cloud if Cloud did not have it yet

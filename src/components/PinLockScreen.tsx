@@ -17,7 +17,31 @@ import {
   authenticateBiometric,
   isBiometricAvailable,
   isBiometricUnlockEnabled,
+  haptic,
 } from '../lib/nativeBridge';
+
+/**
+ * Press feedback for keypad keys: the key sinks the moment a finger touches it (not on
+ * release, when the click fires) and the phone gives a light tap. The pressed look stays
+ * on for a short minimum so even a quick tap is visible.
+ */
+const MIN_PRESS_MS = 120;
+const releaseKey = (el: HTMLElement) => {
+  const since = Date.now() - Number(el.dataset.pressAt || 0);
+  window.setTimeout(() => el.classList.remove('is-pressed'), Math.max(0, MIN_PRESS_MS - since));
+};
+const keyPress = {
+  onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+    const el = e.currentTarget;
+    if (el.disabled) return;
+    el.dataset.pressAt = String(Date.now());
+    el.classList.add('is-pressed');
+    haptic('tap');
+  },
+  onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => releaseKey(e.currentTarget),
+  onPointerCancel: (e: React.PointerEvent<HTMLButtonElement>) => releaseKey(e.currentTarget),
+  onPointerLeave: (e: React.PointerEvent<HTMLButtonElement>) => releaseKey(e.currentTarget),
+};
 
 export const PinLockScreen: React.FC = () => {
   const {
@@ -71,6 +95,7 @@ export const PinLockScreen: React.FC = () => {
   const triggerError = useCallback((msg: string) => {
     setErrorMsg(msg);
     setShakeKey((prev) => prev + 1);
+    haptic('error');
     setTimeout(() => {
       setDigits('');
     }, 200);
@@ -366,6 +391,7 @@ export const PinLockScreen: React.FC = () => {
               type="button"
               disabled={isSaving}
               onClick={() => handleDigitPress(num)}
+              {...keyPress}
               className="pin-key-btn h-14 sm:h-11 rounded-full border text-2xl sm:text-lg font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-50"
             >
               <span>{num}</span>
@@ -379,7 +405,8 @@ export const PinLockScreen: React.FC = () => {
             onClick={() => void promptBiometric()}
             title="Buka dengan sidik jari"
             aria-label="Buka dengan sidik jari"
-            className="pin-key-action-btn h-14 sm:h-11 rounded-full border flex items-center justify-center text-accent transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
+            {...keyPress}
+              className="pin-key-action-btn h-14 sm:h-11 rounded-full border flex items-center justify-center text-accent transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
           >
             <Fingerprint className="w-6 h-6 sm:w-4 sm:h-4" />
           </button>
@@ -389,7 +416,8 @@ export const PinLockScreen: React.FC = () => {
             disabled={isSaving || digits.length === 0}
             onClick={handleClear}
             title="Reset"
-            className="pin-key-action-btn h-14 sm:h-11 rounded-full border text-xs sm:text-xs font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
+            {...keyPress}
+              className="pin-key-action-btn h-14 sm:h-11 rounded-full border text-xs sm:text-xs font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
           >
             <RotateCcw className="w-4.5 h-4.5 sm:w-3.5 sm:h-3.5" />
           </button>
@@ -399,7 +427,8 @@ export const PinLockScreen: React.FC = () => {
             type="button"
             disabled={isSaving}
             onClick={() => handleDigitPress('0')}
-            className="pin-key-btn h-14 sm:h-11 rounded-full border text-2xl sm:text-lg font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-50"
+            {...keyPress}
+              className="pin-key-btn h-14 sm:h-11 rounded-full border text-2xl sm:text-lg font-semibold flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-50"
           >
             <span>0</span>
           </button>
@@ -409,7 +438,8 @@ export const PinLockScreen: React.FC = () => {
             disabled={isSaving || digits.length === 0}
             onClick={handleBackspace}
             title="Delete"
-            className="pin-key-action-btn h-14 sm:h-11 rounded-full border flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
+            {...keyPress}
+              className="pin-key-action-btn h-14 sm:h-11 rounded-full border flex items-center justify-center transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
           >
             <Delete className="w-5 h-5 sm:w-4 sm:h-4" />
           </button>

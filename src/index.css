@@ -190,9 +190,11 @@ html:not(.dark) .fixed.inset-0.bg-black\/75 {
     color: var(--ink);
   }
 
-  .pin-key-btn:hover {
-    background-color: color-mix(in srgb, var(--ink) 6%, var(--sheet));
-    border-color: var(--accent);
+  @media (hover: hover) {
+    .pin-key-btn:hover {
+      background-color: color-mix(in srgb, var(--ink) 6%, var(--sheet));
+      border-color: var(--accent);
+    }
   }
 
   .pin-key-action-btn {
@@ -201,10 +203,32 @@ html:not(.dark) .fixed.inset-0.bg-black\/75 {
     color: var(--ink-soft);
   }
 
-  .pin-key-action-btn:hover {
-    background-color: color-mix(in srgb, var(--ink) 6%, transparent);
-    color: var(--ink);
+  @media (hover: hover) {
+    .pin-key-action-btn:hover {
+      background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+      color: var(--ink);
+    }
   }
+
+  .pin-key-btn,
+  .pin-key-action-btn {
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 90ms ease-out, background-color 90ms ease-out, border-color 90ms ease-out;
+  }
+
+  .pin-key-btn:active:not(:disabled),
+  .pin-key-btn.is-pressed {
+    transform: scale(0.92);
+    background-color: color-mix(in srgb, var(--ink) 14%, var(--sheet));
+    border-color: var(--accent);
+  }
+
+  .pin-key-action-btn:active:not(:disabled),
+  .pin-key-action-btn.is-pressed {
+    transform: scale(0.92);
+    background-color: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+
 }
 
 /* =============================================================

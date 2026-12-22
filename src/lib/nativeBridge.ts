@@ -42,6 +42,7 @@ const ShareIntent = registerPlugin<ShareIntentPlugin>('WTShareIntent');
 const HomeWidget = registerPlugin<WidgetPlugin>('WTWidget');
 const Biometric = registerPlugin<BiometricPlugin>('WTBiometric');
 const FileShare = registerPlugin<FileSharePlugin>('WTFileShare');
+const Haptics = registerPlugin<{ tap(): Promise<void>; error(): Promise<void> }>('WTHaptics');
 
 export const isNativeAndroid = (): boolean =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
@@ -159,4 +160,22 @@ export async function shareNativeFile(options: {
   if (!hasPlugin('WTFileShare')) return false;
   await FileShare.share(options);
   return true;
+}
+
+/**
+ * Light haptic feedback: a key click ("tap") or a double buzz ("error"). Uses the app's
+ * native plugin on Android and the Vibration API in browsers that support it.
+ */
+export function haptic(kind: 'tap' | 'error' = 'tap'): void {
+  if (hasPlugin('WTHaptics')) {
+    void (kind === 'error' ? Haptics.error() : Haptics.tap()).catch(() => undefined);
+    return;
+  }
+  try {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(kind === 'error' ? [40, 60, 40] : 10);
+    }
+  } catch {
+    // ignore
+  }
 }

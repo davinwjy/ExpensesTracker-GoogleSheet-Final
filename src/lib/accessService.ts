@@ -64,6 +64,9 @@ export const isPrimaryAdminEmail = (email?: string | null) =>
 export const isAccessExempt = (email?: string | null) =>
   isPrimaryAdminEmail(email) || EXEMPT_EMAILS.has((email || '').trim().toLowerCase());
 
+/** The shared demo sign-ins: nobody may change their password. */
+export const isDemoAccountEmail = (email?: string | null) => EXEMPT_EMAILS.has((email || '').trim().toLowerCase());
+
 const isPermissionError = (err: unknown) =>
   String((err as any)?.code || (err as any)?.message || '').includes('permission');
 

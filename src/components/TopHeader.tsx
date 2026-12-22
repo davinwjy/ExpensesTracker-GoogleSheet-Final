@@ -27,6 +27,8 @@ import {
   Shield,
   Lock,
   KeyRound,
+  LockKeyhole,
+  ShieldCheck,
   ScanLine,
   Fingerprint,
   MessageSquareText,
@@ -46,6 +48,8 @@ import { useFinance } from '../context/FinanceContext';
 import { isUserAdmin } from '../lib/admin';
 import { useNavItems } from './Sidebar';
 import { AiScanKeyModal } from './Modals/AiScanKeyModal';
+import { ChangePasswordModal } from './Modals/ChangePasswordModal';
+import { isDemoAccountEmail } from '../lib/accessService';
 import { useBackClose } from '../lib/backStack';
 import { AvatarPicker, UserAvatar, applyAvatarStyleFromAccount, setAvatarRemoteSaver } from './UserAvatar';
 import { firestoreService } from '../lib/firestoreService';
@@ -161,7 +165,7 @@ const BiometricUnlockToggle: React.FC<{ userId?: string }> = ({ userId }) => {
     >
       <span className="flex items-center gap-2.5">
         <Fingerprint className="w-4 h-4 text-ink-soft shrink-0" />
-        <span className="font-medium">Buka dengan sidik jari</span>
+        <span className="font-medium">Fingerprint Unlock</span>
       </span>
       <span
         className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${
@@ -224,9 +228,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const [isNewMenuOpen, setIsNewMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isAiScanKeyOpen, setIsAiScanKeyOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [isSecurityOpen, setIsSecurityOpen] = useState(false);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
   useEffect(() => {
     if (!isUserMenuOpen) setIsAvatarPickerOpen(false);
+    if (!isUserMenuOpen) setIsSecurityOpen(false);
   }, [isUserMenuOpen]);
   useBackClose(isNewMenuOpen, () => setIsNewMenuOpen(false));
   useBackClose(isUserMenuOpen, () => setIsUserMenuOpen(false));
@@ -752,21 +759,52 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   </button>
                   )}
 
-                  {/* Change 4-Digit PIN */}
+                  {/* Security: PIN, password and biometric unlock, folded into one row */}
                   <button
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      openChangePin();
-                    }}
+                    type="button"
+                    onClick={() => setIsSecurityOpen((o) => !o)}
+                    aria-expanded={isSecurityOpen}
                     className="w-full flex items-center justify-between px-3 py-2 text-[13px] text-ink hover:bg-ink/5 rounded-control cursor-pointer transition-colors"
                   >
                     <span className="flex items-center gap-2.5">
-                      <KeyRound className="w-4 h-4 text-ink-soft shrink-0" />
-                      <span className="font-medium">Change 4-Digit PIN</span>
+                      <ShieldCheck className="w-4 h-4 text-ink-soft shrink-0" />
+                      <span className="font-medium">Security</span>
                     </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-ink-soft transition-transform duration-200 ${isSecurityOpen ? 'rotate-180' : ''}`}
+                    />
                   </button>
 
-                  <BiometricUnlockToggle userId={user?.id} />
+                  {isSecurityOpen && (
+                    <div className="ml-[1.375rem] pl-2 border-l border-rule space-y-0.5">
+                      <button
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          openChangePin();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-ink hover:bg-ink/5 rounded-control cursor-pointer transition-colors"
+                      >
+                        <KeyRound className="w-4 h-4 text-ink-soft shrink-0" />
+                        <span className="font-medium">Change PIN</span>
+                      </button>
+
+                      {/* Sign-in password (Firebase accounts; the shared demo account is excluded) */}
+                      {isFirebase && !isDemoAccountEmail(user?.email) && (
+                        <button
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            setIsChangePasswordOpen(true);
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-ink hover:bg-ink/5 rounded-control cursor-pointer transition-colors"
+                        >
+                          <LockKeyhole className="w-4 h-4 text-ink-soft shrink-0" />
+                          <span className="font-medium">Change Password</span>
+                        </button>
+                      )}
+
+                      <BiometricUnlockToggle userId={user?.id} />
+                    </div>
+                  )}
                 </div>
 
                 <div className="border-t border-rule my-1" />
@@ -788,7 +826,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
       </div>
       {createPortal(
-        <AiScanKeyModal isOpen={isAiScanKeyOpen} onClose={() => setIsAiScanKeyOpen(false)} />,
+        <>
+          <AiScanKeyModal isOpen={isAiScanKeyOpen} onClose={() => setIsAiScanKeyOpen(false)} />
+          <ChangePasswordModal
+            isOpen={isChangePasswordOpen}
+            onClose={() => setIsChangePasswordOpen(false)}
+            email={user?.email}
+          />
+        </>,
         document.body
       )}
     </header>

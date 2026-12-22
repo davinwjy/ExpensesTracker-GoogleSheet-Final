@@ -4,6 +4,9 @@ import {
   signOut,
   updateProfile,
   onAuthStateChanged,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
   User as FirebaseUser,
 } from 'firebase/auth';
 import {
@@ -94,6 +97,43 @@ export const firestoreService = {
       role: isUserAdmin({ id: fbUser.uid, email: uEmail, name: uName }) ? 'admin' : 'user',
       createdAt: fbUser.metadata.creationTime,
     };
+  },
+
+  /**
+   * Changes the signed-in user's password. Firebase requires a recent sign-in, so the
+   * current password is verified first; this also stops someone using an unlocked phone.
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    const fbUser = firebaseAuth?.currentUser;
+    if (!fbUser || !fbUser.email) {
+      throw new Error('Sign in again before changing your password.');
+    }
+    if (!fbUser.providerData.some((p) => p.providerId === 'password')) {
+      throw new Error('This account does not sign in with a password.');
+    }
+    try {
+      await reauthenticateWithCredential(fbUser, EmailAuthProvider.credential(fbUser.email, currentPassword));
+    } catch (err: any) {
+      const code = String(err?.code || '');
+      if (code.includes('wrong-password') || code.includes('invalid-credential') || code.includes('invalid-login')) {
+        throw new Error('Current password is incorrect.');
+      }
+      if (code.includes('too-many-requests')) {
+        throw new Error('Too many attempts. Wait a few minutes and try again.');
+      }
+      if (code.includes('network')) {
+        throw new Error('No internet connection. Try again when online.');
+      }
+      throw new Error('Could not verify your current password. Try again.');
+    }
+    try {
+      await updatePassword(fbUser, newPassword);
+    } catch (err: any) {
+      const code = String(err?.code || '');
+      if (code.includes('weak-password')) throw new Error('New password is too weak. Use at least 8 characters.');
+      if (code.includes('network')) throw new Error('No internet connection. Try again when online.');
+      throw new Error('Could not change your password. Try again.');
+    }
   },
 
   async logout(): Promise<void> {
@@ -554,6 +594,27 @@ export const firestoreService = {
         { merge: true }
       ),
     ]);
+  },
+
+  /** Duplicate groups the user marked as "not a duplicate" in Data & Sync (sorted tx ids joined by ","). */
+  async getUserDismissedDuplicates(userId: string): Promise<string[]> {
+    if (!firestoreDb || !userId) return [];
+    try {
+      const snap = await getDoc(doc(firestoreDb, 'users', userId));
+      const list = snap.exists() ? (snap.data() as any)?.dismissedDuplicates : undefined;
+      return Array.isArray(list) ? list.map(String) : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async saveUserDismissedDuplicates(userId: string, list: string[]): Promise<void> {
+    if (!firestoreDb || !userId) return;
+    await setDoc(
+      doc(firestoreDb, 'users', userId),
+      sanitizeForFirestore({ id: userId, dismissedDuplicates: list, updatedAt: new Date().toISOString() }),
+      { merge: true }
+    );
   },
 
   async saveUserGeminiKey(userId: string, key: string): Promise<void> {

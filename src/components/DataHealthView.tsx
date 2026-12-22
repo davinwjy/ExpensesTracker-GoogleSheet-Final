@@ -22,6 +22,7 @@ import { isNativeAndroid } from '../lib/nativeBridge';
 import { BUILD_SHA, BUILD_TIME } from '../lib/buildInfo';
 import { categoryUsage } from '../lib/categoryUsage';
 import { formatDate, formatIdr, isTransactionLocked } from '../lib/formatters';
+import { firestoreService } from '../lib/firestoreService';
 import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
 import type { Transaction } from '../types';
 
@@ -84,7 +85,21 @@ interface HealthCheck {
   status: CheckStatus;
   count: number;
   hint: string;
-  items: Array<{ key: string; title: string; meta: string; tx?: Transaction }>;
+  items: Array<{ key: string; title: string; meta: string; tx?: Transaction; dupSignature?: string }>;
+  /** How many findings the user hid (duplicates marked as not a duplicate). */
+  hidden?: number;
+}
+
+const dupSignature = (group: Transaction[]) => group.map((t) => t.id).sort().join(',');
+const dismissedKey = (uid?: string) => `wealthtrack_dismissed_duplicates_${uid || 'local'}`;
+
+function readDismissed(uid?: string): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(dismissedKey(uid)) || '[]');
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch {
+    return [];
+  }
 }
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -148,6 +163,43 @@ export const DataHealthView: React.FC = () => {
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearMsg, setClearMsg] = useState('');
 
+  // Duplicate groups the user marked as "not a duplicate". Kept on the device and on the
+  // account, so the mark follows the user to other devices.
+  const [dismissedDups, setDismissedDups] = useState<string[]>(() => readDismissed(user?.id));
+  useEffect(() => {
+    setDismissedDups(readDismissed(user?.id));
+    if (!user?.id) return;
+    let alive = true;
+    firestoreService.getUserDismissedDuplicates(user.id).then((remote) => {
+      if (!alive || remote.length === 0) return;
+      setDismissedDups((local) => {
+        const merged = [...new Set([...local, ...remote])];
+        try {
+          localStorage.setItem(dismissedKey(user.id), JSON.stringify(merged));
+        } catch {
+          // ignore
+        }
+        return merged;
+      });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [user?.id]);
+
+  const saveDismissed = useCallback(
+    (next: string[]) => {
+      setDismissedDups(next);
+      try {
+        localStorage.setItem(dismissedKey(user?.id), JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      if (user?.id) firestoreService.saveUserDismissedDuplicates(user.id, next).catch(() => undefined);
+    },
+    [user?.id]
+  );
+
   useEffect(() => {
     const id = window.setInterval(() => setTick((t) => t + 1), 5000);
     return () => window.clearInterval(id);
@@ -199,7 +251,14 @@ export const DataHealthView: React.FC = () => {
       if (list) list.push(tx);
       else groups.set(key, [tx]);
     });
-    const dupGroups = [...groups.values()].filter((g) => g.length > 1).sort((a, b) => (a[0].date < b[0].date ? 1 : -1));
+    // A group stays hidden only while it holds exactly the transactions that were marked;
+    // a new look-alike entry brings it back.
+    const dismissed = new Set(dismissedDups);
+    const allDupGroups = [...groups.values()].filter((g) => g.length > 1);
+    const dupGroups = allDupGroups
+      .filter((g) => !dismissed.has(dupSignature(g)))
+      .sort((a, b) => (a[0].date < b[0].date ? 1 : -1));
+    const hiddenDups = allDupGroups.length - dupGroups.length;
 
     // 3. Custom categories with no transactions
     const used = new Set(categoryUsage(transactions).map((u) => `${u.kind}|${u.name.toLowerCase()}`));
@@ -227,12 +286,14 @@ export const DataHealthView: React.FC = () => {
         okText: 'No duplicate transactions',
         status: dupGroups.length ? 'warn' : 'ok',
         count: dupGroups.length,
-        hint: 'Same date, amount, account and category. Check whether they were entered twice.',
+        hint: 'Same date, amount, account and category. Delete the extra entry, or mark it as not a duplicate if both are real.',
+        hidden: hiddenDups,
         items: dupGroups.slice(0, 20).map((g) => ({
           key: g[0].id,
           title: `${txTitle(g[0])} ×${g.length}`,
           meta: `${txMeta(g[0])} · ${accountName(g[0].accountId)}`,
           tx: g[0],
+          dupSignature: dupSignature(g),
         })),
       },
       {
@@ -263,7 +324,7 @@ export const DataHealthView: React.FC = () => {
         items: negative.map((a) => ({ key: a.id, title: a.name, meta: formatIdr(Number(a.balance) || 0) })),
       },
     ];
-  }, [accounts, transactions, investments, customCategories]);
+  }, [accounts, transactions, investments, customCategories, dismissedDups]);
 
   const issueCount = checks.filter((c) => c.status === 'warn').length;
   const syncOk = isOnline && sheetQueue === 0 && pendingSyncCount === 0;
@@ -374,8 +435,8 @@ export const DataHealthView: React.FC = () => {
           </div>
           <div className="divide-y divide-rule">
             {checks.map((c) => {
-              const open = openCheck === c.id;
               const canOpen = c.status === 'warn' && c.items.length > 0;
+              const open = canOpen && openCheck === c.id;
               return (
                 <div key={c.id}>
                   <button
@@ -399,6 +460,18 @@ export const DataHealthView: React.FC = () => {
                       <ChevronDown className={`w-4 h-4 text-ink-soft transition-transform ${open ? 'rotate-180' : ''}`} />
                     )}
                   </button>
+                  {!!c.hidden && !open && (
+                    <p className="-mt-1 pb-2.5 pl-6.5 text-xs text-ink-soft">
+                      {c.hidden} marked as not a duplicate ·{' '}
+                      <button
+                        type="button"
+                        onClick={() => saveDismissed([])}
+                        className="font-semibold text-ink-soft underline underline-offset-2 hover:text-ink cursor-pointer"
+                      >
+                        Show again
+                      </button>
+                    </p>
+                  )}
                   {open && (
                     <div className="pb-3 pl-6.5 space-y-1.5">
                       <p className="text-xs text-ink-soft">{c.hint}</p>
@@ -413,24 +486,47 @@ export const DataHealthView: React.FC = () => {
                             <span className={`block text-xs text-ink-soft truncate ${blur}`}>{it.meta}</span>
                           </>
                         );
-                        return editable ? (
+                        const main = editable ? (
                           <button
-                            key={it.key}
                             type="button"
                             onClick={() => {
                               setEditingTransaction(it.tx!);
                               setIsAddExpenseOpen(true);
                             }}
-                            className="w-full text-left rounded-control bg-ink/[0.04] hover:bg-ink/[0.07] px-3 py-2 cursor-pointer"
+                            className="flex-1 min-w-0 text-left px-3 py-2 cursor-pointer hover:bg-ink/[0.03] rounded-control"
                           >
                             {body}
                           </button>
                         ) : (
-                          <div key={it.key} className="rounded-control bg-ink/[0.04] px-3 py-2">
-                            {body}
+                          <div className="flex-1 min-w-0 px-3 py-2">{body}</div>
+                        );
+                        return (
+                          <div key={it.key} className="flex items-center gap-1 rounded-control bg-ink/[0.04] pr-1.5">
+                            {main}
+                            {it.dupSignature && (
+                              <button
+                                type="button"
+                                onClick={() => saveDismissed([...dismissedDups, it.dupSignature!])}
+                                className="shrink-0 px-2.5 py-1.5 rounded-control text-xs font-semibold text-ink-soft hover:text-ink hover:bg-ink/[0.06] cursor-pointer whitespace-nowrap"
+                              >
+                                Not a duplicate
+                              </button>
+                            )}
                           </div>
                         );
                       })}
+                      {!!c.hidden && (
+                        <p className="pt-1 text-xs text-ink-soft">
+                          {c.hidden} marked as not a duplicate ·{' '}
+                          <button
+                            type="button"
+                            onClick={() => saveDismissed([])}
+                            className="font-semibold underline underline-offset-2 hover:text-ink cursor-pointer"
+                          >
+                            Show again
+                          </button>
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
