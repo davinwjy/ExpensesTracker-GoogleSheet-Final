@@ -17,7 +17,7 @@ function nextDue(dueDay: number, today = new Date()): { days: number; date: Date
   return { days: Math.round((due.getTime() - start.getTime()) / 86400000), date: due };
 }
 
-const ALLOC_COLORS = ['#e4e4e7', '#7dd3fc', '#fbbf24', '#86efac'];
+const ALLOC_COLORS = ['#3b82f6', '#d97706', '#ec4899', '#8b5cf6'];
 
 interface Props {
   stats: DashboardStats | null | undefined;
@@ -111,7 +111,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
             <span>Net Worth</span>
             <button
               onClick={togglePrivacyMode}
-              className="p-1.5 -m-1 rounded-full hover:bg-white/15 transition-colors cursor-pointer"
+              className="p-1.5 -m-1 rounded-full hover:bg-on-hero/10 transition-colors cursor-pointer"
               title={isPrivacyMode ? 'Reveal values' : 'Hide values'}
             >
               {isPrivacyMode ? <EyeOff className="w-4 h-4 text-amber" /> : <Eye className="w-4 h-4" />}
@@ -120,7 +120,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
           <span
             className={`px-2.5 py-1 rounded-full text-xs font-bold tabular-nums ${
               unrealizedPnlIdr === 0
-                ? 'bg-white/15 text-on-hero'
+                ? 'bg-on-hero/10 text-on-hero'
                 : unrealizedPnlIdr > 0
                 ? 'bg-amber text-on-amber'
                 : 'bg-white text-expense'
@@ -137,18 +137,18 @@ export const NetWorthCarousel: React.FC<Props> = ({
           <span className={`block mt-2 text-sm tabular-nums opacity-80 ${blur}`}>≈ {formatUsd(netWorthUsd)}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <span className="px-3 py-1.5 rounded-full bg-white/15">
+          <span className="px-3 py-1.5 rounded-full bg-on-hero/10">
             Liquid Cash: <strong className={`tabular-nums font-medium ${blur}`}>{formatIdr(liquidCashIdr)}</strong>
           </span>
-          <span className="px-3 py-1.5 rounded-full bg-white/15">
+          <span className="px-3 py-1.5 rounded-full bg-on-hero/10">
             Investments: <strong className={`tabular-nums font-medium ${blur}`}>{formatIdr(investmentValueIdr)}</strong>
           </span>
         </div>
         {netWorthIdr > 0 && (
           <div className="space-y-1.5 mt-auto">
-            <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden flex">
+            <div className="w-full h-2 rounded-full bg-on-hero/15 overflow-hidden flex">
               <div style={{ width: `${liquidRatio}%` }} className="h-full bg-amber transition-all duration-300" />
-              <div style={{ width: `${100 - liquidRatio}%` }} className="h-full bg-white/45 transition-all duration-300" />
+              <div style={{ width: `${100 - liquidRatio}%` }} className="h-full bg-on-hero/40 transition-all duration-300" />
             </div>
             <div className="flex items-center justify-between text-xs gap-2 opacity-90">
               <span>Cash {liquidRatio}%</span>
@@ -193,7 +193,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
                   <span className="opacity-90">{row.label}</span>
                   <strong className={`tabular-nums font-medium ${blur}`}>{formatIdr(row.value)}</strong>
                 </div>
-                <div className="h-2 rounded-full bg-white/20 overflow-hidden">
+                <div className="h-2 rounded-full bg-on-hero/15 overflow-hidden">
                   <div style={{ width: `${(row.value / max) * 100}%` }} className={`h-full rounded-full ${row.color}`} />
                 </div>
               </div>
@@ -221,7 +221,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
           </div>
           {used !== null && (
             <div className="space-y-1.5">
-              <div className="h-2 rounded-full bg-white/20 overflow-hidden">
+              <div className="h-2 rounded-full bg-on-hero/15 overflow-hidden">
                 <div style={{ width: `${used}%` }} className="h-full rounded-full bg-amber" />
               </div>
               <div className="text-xs opacity-90">
@@ -231,7 +231,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
           )}
           <button
             onClick={onOpenAccounts}
-            className="mt-auto w-full flex items-center justify-between gap-2 rounded-control bg-white/15 hover:bg-white/20 px-3 py-2.5 text-[13px] text-left transition-colors cursor-pointer"
+            className="mt-auto w-full flex items-center justify-between gap-2 rounded-control bg-on-hero/10 hover:bg-on-hero/15 px-3 py-2.5 text-[13px] text-left transition-colors cursor-pointer"
           >
             {next ? (
               <>
@@ -239,7 +239,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
                   {next.account.name} · due{' '}
                   {next.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                 </span>
-                <strong className={`shrink-0 font-semibold ${next.days <= 3 ? 'text-amber' : ''}`}>
+                <strong className={`shrink-0 font-semibold ${next.days <= 3 ? 'text-warn' : ''}`}>
                   {next.days === 0 ? 'Due today' : next.days === 1 ? 'Tomorrow' : `${next.days} days left`}
                 </strong>
               </>
@@ -266,7 +266,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
             <span
               className={`px-2.5 py-1 rounded-full text-xs font-bold tabular-nums ${
                 unrealizedPnlIdr === 0
-                  ? 'bg-white/15 text-on-hero'
+                  ? 'bg-on-hero/10 text-on-hero'
                   : unrealizedPnlIdr > 0
                   ? 'bg-amber text-on-amber'
                   : 'bg-white text-expense'
@@ -287,7 +287,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
           </div>
           {allocation.length > 0 && (
             <button onClick={onOpenInvestments} className="mt-auto space-y-1.5 text-left cursor-pointer">
-              <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden flex">
+              <div className="w-full h-2 rounded-full bg-on-hero/15 overflow-hidden flex">
                 {allocation.map((a) => (
                   <div key={a.label} style={{ width: `${a.percent}%`, background: a.color }} className="h-full" />
                 ))}

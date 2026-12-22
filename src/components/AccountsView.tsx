@@ -102,7 +102,7 @@ export const AccountsView: React.FC = () => {
           <span className="block mt-2 text-xs opacity-75">Banks & cash minus card and PayLater debt</span>
         </div>
         <div className="grid grid-cols-2 gap-2 min-w-0">
-          <div className="rounded-[16px] bg-white/15 px-3 py-2.5 min-w-0">
+          <div className="rounded-[16px] bg-on-hero/10 px-3 py-2.5 min-w-0">
             <span className="flex items-center gap-1.5 text-xs opacity-85">
               <Landmark className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Banks & Cash · {liquidAccounts.length}</span>
@@ -111,7 +111,7 @@ export const AccountsView: React.FC = () => {
               {money(totalBankBalance + totalCashBalance)}
             </span>
           </div>
-          <div className="rounded-[16px] bg-white/15 px-3 py-2.5 min-w-0">
+          <div className="rounded-[16px] bg-on-hero/10 px-3 py-2.5 min-w-0">
             <span className="flex items-center gap-1.5 text-xs opacity-85">
               <CreditCard className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Debt · {creditFacilities.length}</span>

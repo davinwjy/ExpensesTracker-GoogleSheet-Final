@@ -39,7 +39,7 @@ function timeAgo(iso?: string): string {
 }
 
 const ANN_TYPES: Array<{ id: AnnouncementType; label: string; dot: string }> = [
-  { id: 'info', label: 'Info', dot: 'bg-hero' },
+  { id: 'info', label: 'Info', dot: 'bg-accent' },
   { id: 'success', label: 'Good news', dot: 'bg-income' },
   { id: 'warning', label: 'Warning', dot: 'bg-warn' },
   { id: 'alert', label: 'Urgent', dot: 'bg-expense' },
@@ -219,7 +219,7 @@ export const AdminView: React.FC = () => {
   const badge = (r: AdminUserRow) => {
     if (r.status === 'blocked') return <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-expense/10 text-expense">Blocked</span>;
     if (r.status === 'pending') return <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-warn/10 text-warn">Waiting</span>;
-    if (r.role === 'admin') return <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-hero/10 text-hero dark:text-on-hero">Admin</span>;
+    if (r.role === 'admin') return <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-accent/10 text-accent">Admin</span>;
     return null;
   };
 
@@ -342,7 +342,7 @@ export const AdminView: React.FC = () => {
                 return (
                   <div key={r.uid} className="py-3 space-y-2">
                     <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-full bg-hero/10 text-hero dark:text-on-hero flex items-center justify-center text-sm font-semibold shrink-0">
+                      <div className="w-9 h-9 rounded-full bg-accent/10 text-accent flex items-center justify-center text-sm font-semibold shrink-0">
                         {(r.name || r.email || '?').trim().charAt(0).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">

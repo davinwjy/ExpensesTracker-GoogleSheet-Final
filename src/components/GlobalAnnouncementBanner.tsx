@@ -36,7 +36,7 @@ export const GlobalAnnouncementBanner: React.FC = () => {
     warning: { bg: 'bg-warn/15 text-warn', icon: AlertTriangle },
     alert: { bg: 'bg-expense/15 text-expense', icon: AlertTriangle },
     success: { bg: 'bg-income/15 text-income', icon: CheckCircle2 },
-    info: { bg: 'bg-hero/10 text-ink', icon: Megaphone },
+    info: { bg: 'bg-hero text-on-hero', icon: Megaphone },
   }[ann.type || 'info'];
   const Icon = typeConfig.icon;
 

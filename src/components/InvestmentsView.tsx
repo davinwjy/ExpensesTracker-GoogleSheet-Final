@@ -220,19 +220,19 @@ export const InvestmentsView: React.FC = () => {
               ≈ {formatMasked(totalValueUsd, 'USD', isPrivacyMode)}
             </span>
           </div>
-          <span className="shrink-0 px-2.5 h-7 rounded-full bg-white/20 text-xs font-semibold tabular-nums flex items-center">
+          <span className="shrink-0 px-2.5 h-7 rounded-full bg-on-hero/15 text-xs font-semibold tabular-nums flex items-center">
             {totalPnlPercent >= 0 ? '+' : ''}
             {totalPnlPercent.toFixed(2)}%
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2 min-w-0">
-          <div className="rounded-[16px] bg-white/15 px-3 py-2.5 min-w-0">
+          <div className="rounded-[16px] bg-on-hero/10 px-3 py-2.5 min-w-0">
             <span className="block text-xs opacity-85">Cost Basis</span>
             <span className={`block mt-1 text-[15px] font-semibold tabular-nums truncate ${blur}`}>
               {formatMasked(totalInvestedIdr, 'IDR', isPrivacyMode)}
             </span>
           </div>
-          <div className="rounded-[16px] bg-white/15 px-3 py-2.5 min-w-0">
+          <div className="rounded-[16px] bg-on-hero/10 px-3 py-2.5 min-w-0">
             <span className="block text-xs opacity-85">Unrealized PnL</span>
             <span className={`block mt-1 text-[15px] font-semibold tabular-nums truncate ${blur}`}>
               {totalPnlIdr >= 0 ? '+' : ''}

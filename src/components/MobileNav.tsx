@@ -88,7 +88,7 @@ export const MobileNav: React.FC = () => {
                 }}
                 className="h-14 flex items-center gap-2.5 px-3 rounded-[16px] bg-hero text-on-hero text-left hover:opacity-95 transition-opacity cursor-pointer min-w-0"
               >
-                <span className="w-8 h-8 rounded-[10px] bg-white/15 flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-[10px] bg-on-hero/10 flex items-center justify-center shrink-0">
                   <ScanLine className="w-4 h-4" />
                 </span>
                 <span className="text-[13px] font-semibold leading-tight truncate">Scan Bill</span>

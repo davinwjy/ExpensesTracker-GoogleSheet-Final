@@ -2,45 +2,45 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* =============================================================
-   Desain "Bento Ringkas" (palet Emerald Ledger): token inti.
+   Desain "Bento Ringkas" (palet Mint & Navy): token inti.
    Terang = bawaan, gelap = html.dark. Dipakai komponen lewat
    utilitas bg-paper, bg-sheet, text-ink, text-ink-soft,
    border-rule, text-accent, text-income, text-expense, text-warn,
    plus bg-hero/text-on-hero (kartu utama) dan bg-amber (aksen).
    ============================================================= */
 :root {
-  /* Sky & Neutral Gray */
-  --paper: #eef6fb;
+  /* Mint & Navy */
+  --paper: #f0fdf7;
   --sheet: #ffffff;
-  --ink: #0c2233;
-  --ink-soft: #53687a;
-  --rule: #dbe8f1;
-  --accent: #52525b;
+  --ink: #0f2742;
+  --ink-soft: #4d6176;
+  --rule: #d3eadf;
+  --accent: #0f2742;
   --income: #047857;
   --expense: #b42318;
   --warn: #b45309;
   --on-accent: #ffffff;
-  --amber: #f59e0b;
-  --on-amber: #1c1300;
-  --hero: #0369a1;
-  --on-hero: #ffffff;
+  --amber: #047857;
+  --on-amber: #ffffff;
+  --hero: #d1fae5;
+  --on-hero: #0f2742;
 }
 
 html.dark {
-  --paper: #07131c;
-  --sheet: #0f1e2a;
-  --ink: #e8f1f7;
-  --ink-soft: #93a7b6;
-  --rule: #1d3242;
-  --accent: #d4d4d8;
+  --paper: #0a1524;
+  --sheet: #111f33;
+  --ink: #e8f3ee;
+  --ink-soft: #9db0c2;
+  --rule: #1f334d;
+  --accent: #6ee7b7;
   --income: #4ade80;
   --expense: #f87171;
   --warn: #fbbf24;
-  --on-accent: #18181b;
-  --amber: #fbbf24;
-  --on-amber: #1c1300;
-  --hero: #075985;
-  --on-hero: #f0f9ff;
+  --on-accent: #062a1e;
+  --amber: #6ee7b7;
+  --on-amber: #062a1e;
+  --hero: #0f4f3c;
+  --on-hero: #ecfdf5;
 }
 
 @theme inline {
