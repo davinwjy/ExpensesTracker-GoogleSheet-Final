@@ -5,6 +5,7 @@
  *   "kemarin makan siang 45.000" -> expense, yesterday
  *   "laundry 30rb tgl 12"        -> expense on the 12th
  *   "andi bayar utang ke saya 50rb bca" -> income 50.000, Debt Repayment
+ *   "kevin bayar hutang 16500 ke bca"   -> income 16.500, Debt Repayment
  */
 
 import { parseAmount } from './searchQuery';
@@ -149,6 +150,34 @@ export function isRepaymentToMe(text: string): boolean {
   return RETURNED_TO_ME.test(value) && !STARTS_WITH_ME.test(value);
 }
 
+const DEBT_PAY_VERBS = /^(bayar|byr|bayarin|membayar|lunasin|ngelunasin|melunasi|nyicil|cicil|nyicilin)$/;
+const DEBT_WORDS = /^(utang|hutang|utangnya|hutangnya|pinjaman|pinjamannya)$/;
+const FIRST_PERSON_WORD = new RegExp(`^${FIRST_PERSON}$`);
+// Words before the verb that are not a person: time words, "udah", "baru", ...
+const NOT_A_SUBJECT =
+  /^(udah|sudah|dah|uda|baru|barusan|tadi|td|lagi|mau|akan|abis|habis|kemarin|kmrn|kemaren|lalu|pagi|siang|sore|malam|malem|minggu|bulan|senin|selasa|rabu|kamis|jumat|sabtu|ahad)$/;
+
+/**
+ * "Kevin bayar hutang 16500 ke bca": someone else is named before the verb, so the debt being paid
+ * is one owed to me. "bayar hutang 50rb bca" (no one named) and "bayar hutang ke kevin" stay my payment.
+ * `skip` holds the word indexes already read as the amount, the date or my account.
+ */
+function isDebtPaidByOther(words: string[], skip: Set<number>): boolean {
+  const verbIdx = words.findIndex((w) => DEBT_PAY_VERBS.test(w));
+  if (verbIdx < 0 || !words.slice(verbIdx + 1).some((w) => DEBT_WORDS.test(w))) return false;
+  const namesSomeone = (w: string, i: number) =>
+    !skip.has(i) && /[a-z]/.test(w) && !FILLER_WORDS.test(w) && !NOT_A_SUBJECT.test(w);
+  const subject = words.slice(0, verbIdx).filter(namesSomeone);
+  if (subject.length === 0 || subject.some((w) => FIRST_PERSON_WORD.test(w))) return false;
+  // "... bayar hutang ke budi": the money goes to someone else, not to me or my account.
+  for (let i = verbIdx + 1; i < words.length - 1; i++) {
+    if (!/^(ke|buat|untuk|sama|kepada)$/.test(words[i])) continue;
+    const target = words[i + 1];
+    if (!skip.has(i + 1) && /[a-z]/.test(target) && !FIRST_PERSON_WORD.test(target)) return false;
+  }
+  return true;
+}
+
 export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntryResult {
   const today = ctx.today || new Date();
   const original = String(text || '').trim();
@@ -188,7 +217,7 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
   );
   accountHit?.used.forEach((i) => used.add(i));
 
-  const repaymentToMe = isRepaymentToMe(original);
+  const repaymentToMe = isRepaymentToMe(original) || isDebtPaidByOther(words, used);
   const type: 'expense' | 'income' =
     markedIncome || repaymentToMe || words.some((w) => INCOME_WORDS.test(w)) ? 'income' : 'expense';
 
