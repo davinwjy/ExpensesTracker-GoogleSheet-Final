@@ -101,7 +101,6 @@ export const QuickChatSheet: React.FC = () => {
     incomeCategories,
     addTransaction,
     payCreditCardBill,
-    isPrivacyMode,
   } = useFinance();
   const { user } = useAuth();
 
@@ -299,7 +298,7 @@ export const QuickChatSheet: React.FC = () => {
     }
   };
 
-  const money = (v: number) => (isPrivacyMode ? 'Rp •••••' : formatIdr(v));
+  const money = (v: number) => formatIdr(v);
 
   return (
     <div

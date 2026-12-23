@@ -180,7 +180,7 @@ export const StatsView: React.FC = () => {
           ].map((m) => (
             <div key={m.label} className="p-3 rounded-[16px] bg-ink/[0.04] min-w-0">
               <p className="text-xs text-ink-soft truncate">{m.label}</p>
-              <p className={`text-sm sm:text-base font-semibold tabular-nums truncate ${m.tone} ${blur}`}>
+              <p className={`text-sm sm:text-base font-semibold tabular-nums truncate ${m.tone}`}>
                 {m.label === 'Net cashflow' && m.value > 0 ? '+' : ''}
                 {formatIdr(m.value)}
               </p>
@@ -232,7 +232,7 @@ export const StatsView: React.FC = () => {
           </div>
           <p className="text-xs text-ink-soft">
             Total {periodText}:{' '}
-            <span className={`font-semibold tabular-nums ${categoryTab === 'expense' ? 'text-expense' : 'text-income'} ${blur}`}>
+            <span className={`font-semibold tabular-nums ${categoryTab === 'expense' ? 'text-expense' : 'text-income'}`}>
               {formatIdr(categoryTotal)}
             </span>
           </p>
@@ -247,7 +247,7 @@ export const StatsView: React.FC = () => {
                 const pct = categoryTotal > 0 ? (amount / categoryTotal) * 100 : 0;
                 const color = CATEGORY_COLORS[category] || (categoryTab === 'expense' ? '#4f7cac' : '#5e8c61');
                 return (
-                  <BarRow key={category} label={category} pct={pct} amount={amount} color={color} blur={blur} />
+                  <BarRow key={category} label={category} pct={pct} amount={amount} color={color} />
                 );
               })}
             </div>
@@ -271,7 +271,6 @@ export const StatsView: React.FC = () => {
                   pct={monthlyExpenses > 0 ? (item.amount / monthlyExpenses) * 100 : 0}
                   amount={item.amount}
                   color="var(--color-accent)"
-                  blur={blur}
                 />
               ))}
             </div>
@@ -445,8 +444,7 @@ const BarRow: React.FC<{
   pct: number;
   amount: number;
   color: string;
-  blur: string;
-}> = ({ label, sublabel, pct, amount, color, blur }) => (
+}> = ({ label, sublabel, pct, amount, color }) => (
   <div className="space-y-1 min-w-0">
     <div className="flex items-center justify-between gap-2 text-xs">
       <span className="font-medium text-ink truncate min-w-0">
@@ -455,7 +453,7 @@ const BarRow: React.FC<{
       </span>
       <span className="flex items-center gap-2 shrink-0 tabular-nums">
         <span className="text-ink-soft">{pct.toFixed(1)}%</span>
-        <span className={`font-semibold text-ink ${blur}`}>{formatIdr(amount)}</span>
+        <span className="font-semibold text-ink">{formatIdr(amount)}</span>
       </span>
     </div>
     <div className="w-full h-1.5 rounded-full bg-ink/[0.06] overflow-hidden">

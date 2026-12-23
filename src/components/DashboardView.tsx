@@ -170,7 +170,7 @@ export const DashboardView: React.FC = () => {
               <span className="sm:hidden truncate">Expenses</span>
               <span className="hidden sm:inline truncate">Monthly Expenses</span>
             </div>
-            <p className={`text-[15px] sm:text-xl font-medium text-expense tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-[15px] sm:text-xl font-medium text-expense tabular-nums truncate`}>
               {formatIdr(monthlyExpenses)}
             </p>
           </div>
@@ -184,7 +184,7 @@ export const DashboardView: React.FC = () => {
               <span className="sm:hidden truncate">Inflow</span>
               <span className="hidden sm:inline truncate">Monthly Inflow</span>
             </div>
-            <p className={`text-[15px] sm:text-xl font-medium text-income tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-[15px] sm:text-xl font-medium text-income tabular-nums truncate`}>
               {formatIdr(monthlyIncomes)}
             </p>
           </div>
@@ -198,7 +198,7 @@ export const DashboardView: React.FC = () => {
               <span className="sm:hidden truncate">Invested</span>
               <span className="hidden sm:inline truncate">Invested This Month</span>
             </div>
-            <p className={`text-[15px] sm:text-xl font-medium text-ink tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-[15px] sm:text-xl font-medium text-ink tabular-nums truncate`}>
               {formatIdr(monthlyTransfersToInv)}
             </p>
           </div>
@@ -335,16 +335,16 @@ export const DashboardView: React.FC = () => {
                 {/* Mobile inline headline next to pie chart */}
                 <div className="sm:hidden min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-baseline gap-x-1.5">
-                    <span className={`font-serif text-xl font-semibold text-ink lining-nums tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                    <span className={`font-serif text-xl font-semibold text-ink lining-nums tabular-nums`}>
                       {formatIdr(budgetSummary.totalSpent)}
                     </span>
                     {budgetSummary.totalBudgeted > 0 && (
-                      <span className={`text-xs text-ink-soft tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                      <span className={`text-xs text-ink-soft tabular-nums`}>
                         / {formatIdr(budgetSummary.totalBudgeted)}
                       </span>
                     )}
                   </div>
-                  <p className={`text-xs ${budgetSummary.isOverBudget ? 'text-expense' : 'text-ink-soft'} tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                  <p className={`text-xs ${budgetSummary.isOverBudget ? 'text-expense' : 'text-ink-soft'} tabular-nums`}>
                     {budgetSummary.totalBudgeted === 0
                       ? 'Spending across categories'
                       : budgetSummary.isOverBudget
@@ -358,16 +358,16 @@ export const DashboardView: React.FC = () => {
               <div className="min-w-0 flex-1 space-y-2.5">
                 <div className="hidden sm:flex flex-wrap items-baseline justify-between gap-2">
                   <div className="flex items-baseline gap-2">
-                    <span className={`font-serif text-2xl font-semibold text-ink lining-nums tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                    <span className={`font-serif text-2xl font-semibold text-ink lining-nums tabular-nums`}>
                       {formatIdr(budgetSummary.totalSpent)}
                     </span>
                     {budgetSummary.totalBudgeted > 0 && (
-                      <span className={`text-[13px] text-ink-soft tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                      <span className={`text-[13px] text-ink-soft tabular-nums`}>
                         / {formatIdr(budgetSummary.totalBudgeted)} limit
                       </span>
                     )}
                   </div>
-                  <span className={`text-[13px] ${budgetSummary.isOverBudget ? 'text-expense' : 'text-ink-soft'} tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                  <span className={`text-[13px] ${budgetSummary.isOverBudget ? 'text-expense' : 'text-ink-soft'} tabular-nums`}>
                     {budgetSummary.totalBudgeted === 0
                       ? 'No limit set'
                       : budgetSummary.isOverBudget
@@ -416,7 +416,7 @@ export const DashboardView: React.FC = () => {
                             <span className="text-ink-soft">
                               {slice.percent.toFixed(0)}%
                             </span>
-                            <span className={`font-semibold text-[13px] text-ink ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                            <span className={`font-semibold text-[13px] text-ink`}>
                               {formatIdr(slice.amount)}
                             </span>
                           </div>
@@ -614,13 +614,13 @@ export const DashboardView: React.FC = () => {
                       <div
                         className={`text-[13px] tabular-nums font-medium whitespace-nowrap ${
                           tx.type === 'cc_debt' ? 'text-warn' : tx.type === 'income' ? 'text-income' : 'text-ink'
-                        } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+                        }`}
                       >
                         {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
                         {formatIdr(tx.amount)}
                       </div>
                       {tx.type === 'bank_to_investment' && tx.amountUsd && (
-                        <div className={`text-[11px] leading-4 text-ink-soft tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                        <div className={`text-[11px] leading-4 text-ink-soft tabular-nums`}>
                           +{formatUsd(tx.amountUsd)}
                         </div>
                       )}

@@ -174,7 +174,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
             <span className="font-medium">{monthLabel}</span>
           </div>
           <div className="min-w-0">
-            <h2 className={`text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words ${blur}`}>
+            <h2 className={`text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words`}>
               {net >= 0 ? '+' : '−'}
               {formatIdr(Math.abs(net))}
             </h2>
@@ -191,7 +191,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
               <div key={row.label} className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="opacity-90">{row.label}</span>
-                  <strong className={`tabular-nums font-medium ${blur}`}>{formatIdr(row.value)}</strong>
+                  <strong className={`tabular-nums font-medium`}>{formatIdr(row.value)}</strong>
                 </div>
                 <div className="h-2 rounded-full bg-on-hero/15 overflow-hidden">
                   <div style={{ width: `${(row.value / max) * 100}%` }} className={`h-full rounded-full ${row.color}`} />
@@ -225,7 +225,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
                 <div style={{ width: `${used}%` }} className="h-full rounded-full bg-amber" />
               </div>
               <div className="text-xs opacity-90">
-                {used}% of <span className={blur}>{formatIdr(debt.limit)}</span> limit used
+                {used}% of {formatIdr(debt.limit)} limit used
               </div>
             </div>
           )}

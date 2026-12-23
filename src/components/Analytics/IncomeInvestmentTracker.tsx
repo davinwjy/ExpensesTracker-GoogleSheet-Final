@@ -662,10 +662,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <span className="font-medium truncate">Income {selectedYear}</span>
               <div className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
             </div>
-            <p className={`text-xs sm:text-base font-semibold tabular-nums text-income truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs sm:text-base font-semibold tabular-nums text-income truncate mt-0.5`}>
               {formatMasked(ytdStats.totalIncome, 'IDR', isPrivacyMode)}
             </p>
-            <p className={`text-xs text-ink-soft tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs text-ink-soft tabular-nums truncate`}>
               Avg {formatMasked(ytdStats.totalIncome / 12, 'IDR', isPrivacyMode)}/mo
             </p>
           </div>
@@ -676,10 +676,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <span className="font-medium truncate">Expenses {selectedYear}</span>
               <div className="w-1.5 h-1.5 rounded-full bg-expense shrink-0" />
             </div>
-            <p className={`text-xs sm:text-base font-semibold tabular-nums text-ink truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs sm:text-base font-semibold tabular-nums text-ink truncate mt-0.5`}>
               {formatMasked(ytdStats.totalExpense, 'IDR', isPrivacyMode)}
             </p>
-            <p className={`text-xs text-ink-soft tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs text-ink-soft tabular-nums truncate`}>
               Avg {formatMasked(ytdStats.totalExpense / 12, 'IDR', isPrivacyMode)}/mo
             </p>
           </div>
@@ -690,10 +690,10 @@ export const IncomeInvestmentTracker: React.FC = () => {
               <span className="font-medium truncate">Invested {selectedYear}</span>
               <div className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
             </div>
-            <p className={`text-xs sm:text-base font-semibold tabular-nums text-ink truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs sm:text-base font-semibold tabular-nums text-ink truncate mt-0.5`}>
               {formatMasked(ytdStats.totalInvestment, 'IDR', isPrivacyMode)}
             </p>
-            <p className={`text-xs text-ink-soft tabular-nums truncate ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs text-ink-soft tabular-nums truncate`}>
               Avg {formatMasked(ytdStats.totalInvestment / 12, 'IDR', isPrivacyMode)}/mo
             </p>
           </div>
@@ -1339,7 +1339,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                     <span className="w-1.5 h-1.5 rounded-full bg-warn shrink-0" />
                     Account Balance
                   </span>
-                  <strong className="text-warn font-semibold text-xs sm:text-sm tabular-nums break-words">
+                  <strong className={`text-warn font-semibold text-xs sm:text-sm tabular-nums break-words ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                     {formatMasked(activeMonthPoint.accountBalance, 'IDR', isPrivacyMode)}
                   </strong>
                 </div>
@@ -1826,7 +1826,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                     <span className="w-1.5 h-1.5 rounded-full bg-warn shrink-0" />
                     Account Balance
                   </span>
-                  <strong className="text-warn font-semibold text-xs sm:text-sm tabular-nums break-words">
+                  <strong className={`text-warn font-semibold text-xs sm:text-sm tabular-nums break-words ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                     {formatMasked(activeYearPoint.accountBalance, 'IDR', isPrivacyMode)}
                   </strong>
                 </div>
@@ -1899,7 +1899,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                             <td className="py-2 px-4 text-right text-ink font-semibold whitespace-nowrap">
                               {formatMasked(row.investment, 'IDR', isPrivacyMode)}
                             </td>
-                            <td className="py-2 px-4 text-right text-warn font-semibold whitespace-nowrap">
+                            <td className={`py-2 px-4 text-right text-warn font-semibold whitespace-nowrap ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                               {formatMasked(row.accountBalance, 'IDR', isPrivacyMode)}
                             </td>
                             <td className="py-2 px-4 text-right whitespace-nowrap">
@@ -1942,7 +1942,7 @@ export const IncomeInvestmentTracker: React.FC = () => {
                             <td className="py-2 px-4 text-right text-ink font-semibold whitespace-nowrap">
                               {formatMasked(row.investment, 'IDR', isPrivacyMode)}
                             </td>
-                            <td className="py-2 px-4 text-right text-warn font-semibold whitespace-nowrap">
+                            <td className={`py-2 px-4 text-right text-warn font-semibold whitespace-nowrap ${isPrivacyMode ? 'privacy-blur' : ''}`}>
                               {formatMasked(row.accountBalance, 'IDR', isPrivacyMode)}
                             </td>
                             <td className="py-2 px-4 text-right whitespace-nowrap">

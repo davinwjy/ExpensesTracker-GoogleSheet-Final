@@ -35,7 +35,6 @@ const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep'
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const rupiah = (n: number) => `Rp ${Math.round(Math.max(0, n)).toLocaleString('id-ID')}`;
-const MASK = 'Rp •••••';
 
 /** Real spending only: expenses that are not transfers or investment funding. */
 const isSpending = (tx: SummaryTransaction) => isSpendingTransaction(tx);
@@ -43,7 +42,6 @@ const isSpending = (tx: SummaryTransaction) => isSpendingTransaction(tx);
 export function buildWidgetSummary(
   transactions: SummaryTransaction[],
   budget: BudgetTotals | null,
-  isPrivacyMode: boolean,
   now: Date = new Date()
 ): WidgetSummary {
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -59,7 +57,8 @@ export function buildWidgetSummary(
     if (date.startsWith(today)) todaySpent += amount;
   }
 
-  const show = (n: number) => (isPrivacyMode ? MASK : rupiah(n));
+  // Spending and budget are not hidden by Hide Balance (only net worth, portfolio and account balances are).
+  const show = rupiah;
   const hasBudget = !!budget && budget.totalBudgeted > 0;
   let budgetText = 'Belum ada anggaran bulan ini';
   let budgetShort = 'Belum ada anggaran';

@@ -43,7 +43,6 @@ export const ExpensesView: React.FC = () => {
     transactions,
     accounts,
     investments,
-    isPrivacyMode,
     setIsAddExpenseOpen,
     setTransactionInitialType,
     setEditingTransaction,
@@ -648,7 +647,7 @@ export const ExpensesView: React.FC = () => {
           <div className={`grid ${totalFilteredIncome > 0 ? 'grid-cols-3' : 'grid-cols-2'} sm:flex sm:flex-wrap items-stretch gap-2 min-w-0`}>
             <div className="min-w-0 rounded-[16px] bg-sheet px-3 py-2.5 sm:px-4">
               <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Expenses</span>
-              <span className={`text-[13px] font-medium text-expense tabular-nums truncate block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+              <span className={`text-[13px] font-medium text-expense tabular-nums truncate block sm:inline`}>
                 {formatIdr(totalFilteredExpense)}
               </span>
             </div>
@@ -656,7 +655,7 @@ export const ExpensesView: React.FC = () => {
             {totalFilteredIncome > 0 && (
               <div className="min-w-0 rounded-[16px] bg-sheet px-3 py-2.5 sm:px-4">
                 <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Inflows</span>
-                <span className={`text-[13px] font-medium text-income tabular-nums truncate block sm:inline ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                <span className={`text-[13px] font-medium text-income tabular-nums truncate block sm:inline`}>
                   {formatIdr(totalFilteredIncome)}
                 </span>
               </div>
@@ -667,7 +666,7 @@ export const ExpensesView: React.FC = () => {
               <span
                 className={`text-[13px] font-semibold tabular-nums truncate block sm:inline ${
                   netCashFlow === 0 ? 'text-ink-soft' : netCashFlow > 0 ? 'text-income' : 'text-expense'
-                } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+                }`}
               >
                 {netCashFlow >= 0 ? '+' : ''}
                 {formatIdr(netCashFlow)}
@@ -808,7 +807,7 @@ export const ExpensesView: React.FC = () => {
                               : tx.type === 'income'
                               ? 'text-income'
                               : 'text-ink'
-                          } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+                          }`}
                         >
                           {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
                           {formatIdr(tx.amount)}
@@ -968,7 +967,7 @@ export const ExpensesView: React.FC = () => {
                                 : tx.type === 'bank_to_investment'
                                 ? 'text-ink'
                                 : 'text-ink'
-                            } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+                            }`}
                           >
                             {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
                             {formatIdr(tx.amount)}

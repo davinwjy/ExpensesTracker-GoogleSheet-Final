@@ -274,7 +274,7 @@ export const AccountsView: React.FC = () => {
                         <span className="truncate">
                           <span className={`text-warn font-semibold ${blur}`}>{money(debt)}</span>
                           <span className="mx-1">of</span>
-                          <span className={blur}>{money(limit)}</span>
+                          <span>{money(limit)}</span>
                         </span>
                         <span className={`shrink-0 ${utilization > 70 ? 'text-expense font-semibold' : ''}`}>
                           {utilization}% used

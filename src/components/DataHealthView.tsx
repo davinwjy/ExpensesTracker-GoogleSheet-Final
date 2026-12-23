@@ -85,7 +85,7 @@ interface HealthCheck {
   status: CheckStatus;
   count: number;
   hint: string;
-  items: Array<{ key: string; title: string; meta: string; tx?: Transaction; dupSignature?: string }>;
+  items: Array<{ key: string; title: string; meta: string; sensitive?: boolean; tx?: Transaction; dupSignature?: string }>;
   /** How many findings the user hid (duplicates marked as not a duplicate). */
   hidden?: number;
 }
@@ -321,7 +321,7 @@ export const DataHealthView: React.FC = () => {
         status: negative.length ? 'warn' : 'ok',
         count: negative.length,
         hint: 'Usually a missing income or transfer. Use Cocokkan on the account to fix the balance.',
-        items: negative.map((a) => ({ key: a.id, title: a.name, meta: formatIdr(Number(a.balance) || 0) })),
+        items: negative.map((a) => ({ key: a.id, title: a.name, meta: formatIdr(Number(a.balance) || 0), sensitive: true })),
       },
     ];
   }, [accounts, transactions, investments, customCategories, dismissedDups]);
@@ -483,7 +483,7 @@ export const DataHealthView: React.FC = () => {
                         const body = (
                           <>
                             <span className="block text-[13px] text-ink truncate">{it.title}</span>
-                            <span className={`block text-xs text-ink-soft truncate ${blur}`}>{it.meta}</span>
+                            <span className={`block text-xs text-ink-soft truncate ${it.sensitive ? blur : ''}`}>{it.meta}</span>
                           </>
                         );
                         const main = editable ? (

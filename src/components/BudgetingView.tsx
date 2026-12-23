@@ -364,7 +364,7 @@ export const BudgetingView: React.FC = () => {
                     totalMomDeltaAmount <= 0
                       ? 'text-income '
                       : 'text-expense '
-                  } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+                  }`}
                 >
                   {totalMomDeltaAmount > 0 ? '+' : ''}
                   {totalMomDeltaPercent !== null ? `${totalMomDeltaPercent.toFixed(1)}%` : ''} vs {prevMonthDisplay}
@@ -410,7 +410,7 @@ export const BudgetingView: React.FC = () => {
                   : isOverBudget
                   ? 'text-expense '
                   : 'text-ink '
-              } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+              }`}
             >
               {totalBudgeted === 0
                 ? totalSpent > 0
@@ -424,7 +424,7 @@ export const BudgetingView: React.FC = () => {
             {totalPrevMonthSpent > 0 && (
               <span className="text-ink-soft whitespace-nowrap tabular-nums">
                 {prevMonthDisplay}:{' '}
-                <strong className={`font-semibold text-ink-soft ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                <strong className={`font-semibold text-ink-soft`}>
                   {formatMasked(totalPrevMonthSpent, 'IDR', isPrivacyMode)}
                 </strong>
               </span>
@@ -438,7 +438,7 @@ export const BudgetingView: React.FC = () => {
             <span className="text-xs sm:text-xs text-ink-soft font-medium block truncate">
               Ceiling
             </span>
-            <p className={`text-xs sm:text-sm font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs sm:text-sm font-semibold text-ink tabular-nums truncate mt-0.5`}>
               {formatMasked(totalBudgeted, 'IDR', isPrivacyMode)}
             </p>
           </div>
@@ -446,7 +446,7 @@ export const BudgetingView: React.FC = () => {
             <span className="text-xs sm:text-xs text-ink-soft font-medium block truncate">
               Spent ({monthDisplay.split(' ')[0]})
             </span>
-            <p className={`text-xs sm:text-sm font-semibold text-expense tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs sm:text-sm font-semibold text-expense tabular-nums truncate mt-0.5`}>
               {formatMasked(totalSpent, 'IDR', isPrivacyMode)}
             </p>
           </div>
@@ -454,7 +454,7 @@ export const BudgetingView: React.FC = () => {
             <span className="text-xs sm:text-xs text-ink-soft font-medium block truncate">
               Last Month ({prevMonthDisplay.split(' ')[0]})
             </span>
-            <p className={`text-xs sm:text-sm font-semibold text-ink tabular-nums truncate mt-0.5 ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+            <p className={`text-xs sm:text-sm font-semibold text-ink tabular-nums truncate mt-0.5`}>
               {formatMasked(totalPrevMonthSpent, 'IDR', isPrivacyMode)}
             </p>
           </div>
@@ -468,7 +468,7 @@ export const BudgetingView: React.FC = () => {
                   totalMomDeltaAmount <= 0
                     ? 'text-income '
                     : 'text-expense '
-                } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+                }`}
               >
                 {totalMomDeltaAmount > 0 ? '+' : ''}
                 {formatIdr(totalMomDeltaAmount)}
@@ -477,7 +477,7 @@ export const BudgetingView: React.FC = () => {
               <p
                 className={`text-xs sm:text-sm font-semibold tabular-nums truncate mt-0.5 ${
                   isOverBudget ? 'text-expense ' : 'text-income '
-                } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+                }`}
               >
                 {isOverBudget
                   ? `-${formatIdr(totalSpent - totalBudgeted)}`
@@ -778,7 +778,7 @@ export const BudgetingView: React.FC = () => {
                         {prevSpent > 0 && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className={`tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                            <span className={`tabular-nums`}>
                               {prevMonthDisplay}: {formatMasked(prevSpent, 'IDR', isPrivacyMode)}
                             </span>
                           </>
@@ -818,11 +818,11 @@ export const BudgetingView: React.FC = () => {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
-                    <span className={`text-ink font-medium tabular-nums ${isPrivacyMode ? 'privacy-blur' : ''}`}>
+                    <span className={`text-ink font-medium tabular-nums`}>
                       {formatMasked(item.actualSpent, 'IDR', isPrivacyMode)}
                     </span>
                     <span className="text-ink-soft tabular-nums">
-                      of <span className={isPrivacyMode ? 'privacy-blur' : ''}>{formatMasked(item.monthlyLimit, 'IDR', isPrivacyMode)}</span> limit
+                      of {formatMasked(item.monthlyLimit, 'IDR', isPrivacyMode)} limit
                     </span>
                   </div>
                 </div>
@@ -838,7 +838,7 @@ export const BudgetingView: React.FC = () => {
                         item.remaining < 0
                           ? 'text-expense '
                           : 'text-ink '
-                      } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+                      }`}
                     >
                       {item.remaining < 0
                         ? formatIdr(Math.abs(item.remaining))
@@ -856,7 +856,7 @@ export const BudgetingView: React.FC = () => {
                           momDelta <= 0
                             ? 'text-income '
                             : 'text-expense '
-                        } ${isPrivacyMode ? 'privacy-blur' : ''}`}
+                        }`}
                       >
                         {momDelta <= 0 ? (
                           <TrendingDown className="w-3 h-3 shrink-0" />
