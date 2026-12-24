@@ -15,7 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
-import { formatIdr, formatMasked } from '../lib/formatters';
+import { formatIdr, formatMasked, hideDigits } from '../lib/formatters';
 import { Investment } from '../types';
 import { useBackClose } from '../lib/backStack';
 import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY, STAGGER_ITEM, staggerStyle } from '../lib/ui';
@@ -179,7 +179,6 @@ export const InvestmentsView: React.FC = () => {
     const ht = holdingTypes.find((h) => h.id === id);
     return BADGE_HEX[ht?.badgeColor || ''] || ht?.badgeColor || '#4f7cac';
   };
-  const blur = isPrivacyMode ? 'privacy-blur' : '';
   const pnlTone = totalPnlIdr >= 0 ? 'text-income' : 'text-expense';
 
   return (
@@ -213,11 +212,11 @@ export const InvestmentsView: React.FC = () => {
         <div className="flex items-start justify-between gap-3 min-w-0">
           <div className="min-w-0">
             <span className="text-[13px] font-semibold opacity-90">Total Market Value</span>
-            <p className={`mt-1.5 text-[30px] sm:text-4xl font-medium tabular-nums leading-none break-words ${blur}`}>
-              {formatMasked(totalValueIdr, 'IDR', isPrivacyMode)}
+            <p className="mt-1.5 text-[30px] sm:text-4xl font-medium tabular-nums leading-none break-words">
+              {hideDigits(formatMasked(totalValueIdr, 'IDR', isPrivacyMode), isPrivacyMode)}
             </p>
-            <span className={`block mt-2 text-xs opacity-75 tabular-nums ${blur}`}>
-              ≈ {formatMasked(totalValueUsd, 'USD', isPrivacyMode)}
+            <span className="block mt-2 text-xs opacity-75 tabular-nums">
+              ≈ {hideDigits(formatMasked(totalValueUsd, 'USD', isPrivacyMode), isPrivacyMode)}
             </span>
           </div>
           <span className="shrink-0 px-2.5 h-7 rounded-full bg-on-hero/15 text-xs font-semibold tabular-nums flex items-center">
@@ -228,15 +227,15 @@ export const InvestmentsView: React.FC = () => {
         <div className="grid grid-cols-2 gap-2 min-w-0">
           <div className="rounded-[16px] bg-on-hero/10 px-3 py-2.5 min-w-0">
             <span className="block text-xs opacity-85">Cost Basis</span>
-            <span className={`block mt-1 text-[15px] font-semibold tabular-nums truncate ${blur}`}>
-              {formatMasked(totalInvestedIdr, 'IDR', isPrivacyMode)}
+            <span className="block mt-1 text-[15px] font-semibold tabular-nums truncate">
+              {hideDigits(formatMasked(totalInvestedIdr, 'IDR', isPrivacyMode), isPrivacyMode)}
             </span>
           </div>
           <div className="rounded-[16px] bg-on-hero/10 px-3 py-2.5 min-w-0">
             <span className="block text-xs opacity-85">Unrealized PnL</span>
-            <span className={`block mt-1 text-[15px] font-semibold tabular-nums truncate ${blur}`}>
+            <span className="block mt-1 text-[15px] font-semibold tabular-nums truncate">
               {totalPnlIdr >= 0 ? '+' : ''}
-              {formatMasked(totalPnlIdr, 'IDR', isPrivacyMode)}
+              {hideDigits(formatMasked(totalPnlIdr, 'IDR', isPrivacyMode), isPrivacyMode)}
             </span>
           </div>
         </div>
@@ -308,14 +307,14 @@ export const InvestmentsView: React.FC = () => {
                     <span className="text-[11px] font-semibold text-ink-soft tabular-nums">{pct.toFixed(0)}%</span>
                   </span>
                   <span className="block mt-2 text-xs font-medium text-ink-soft truncate">{ht.label}</span>
-                  <span className={`block text-sm font-semibold text-ink tabular-nums truncate ${blur}`}>
+                  <span className="block text-sm font-semibold text-ink tabular-nums truncate">
                     {isUsd
-                      ? formatMasked(alloc?.usdValue || 0, 'USD', isPrivacyMode)
-                      : formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode)}
+                      ? hideDigits(formatMasked(alloc?.usdValue || 0, 'USD', isPrivacyMode), isPrivacyMode)
+                      : hideDigits(formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode), isPrivacyMode)}
                   </span>
                   <span className="block text-[11px] text-ink-soft tabular-nums truncate">
                     {count} {count === 1 ? 'asset' : 'assets'}
-                    {isUsd && <span className={blur}> · {formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode)}</span>}
+                    {isUsd && <span> · {hideDigits(formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode), isPrivacyMode)}</span>}
                   </span>
                 </button>
               );
@@ -410,15 +409,15 @@ export const InvestmentsView: React.FC = () => {
                             .join(' · ') || inv.category}
                         </span>
                       </span>
-                      <span className={`text-right shrink-0 tabular-nums ${blur}`}>
+                      <span className="text-right shrink-0 tabular-nums">
                         <span className="block text-sm font-semibold text-ink">
-                          {formatMasked(current, inv.currency, isPrivacyMode)}
+                          {hideDigits(formatMasked(current, inv.currency, isPrivacyMode), isPrivacyMode)}
                         </span>
                         <span className={`block text-xs font-medium ${pnl >= 0 ? 'text-income' : 'text-expense'}`}>
                           {pnlPercent >= 0 ? '+' : ''}
                           {pnlPercent.toFixed(1)}%
                           {isUsd && (
-                            <span className="text-ink-soft font-normal"> · ≈ {formatMasked(idrEquivalent, 'IDR', isPrivacyMode)}</span>
+                            <span className="text-ink-soft font-normal"> · ≈ {hideDigits(formatMasked(idrEquivalent, 'IDR', isPrivacyMode), isPrivacyMode)}</span>
                           )}
                         </span>
                       </span>
@@ -491,24 +490,24 @@ export const InvestmentsView: React.FC = () => {
                           </td>
 
                           <td className="py-3 px-3 text-right tabular-nums text-ink-soft">
-                            <span className={isPrivacyMode ? 'privacy-blur' : ''}>
-                              {formatMasked(cost, inv.currency, isPrivacyMode)}
+                            <span>
+                              {hideDigits(formatMasked(cost, inv.currency, isPrivacyMode), isPrivacyMode)}
                             </span>
                           </td>
 
                           <td className="py-3 px-3 text-right tabular-nums font-semibold text-ink">
-                            <div className={isPrivacyMode ? 'privacy-blur' : ''}>
-                              <div>{formatMasked(current, inv.currency, isPrivacyMode)}</div>
+                            <div>
+                              <div>{hideDigits(formatMasked(current, inv.currency, isPrivacyMode), isPrivacyMode)}</div>
                               {isUsd && (
                                 <div className="text-xs text-ink-soft font-normal">
-                                  ≈ {formatMasked(idrEquivalent, 'IDR', isPrivacyMode)}
+                                  ≈ {hideDigits(formatMasked(idrEquivalent, 'IDR', isPrivacyMode), isPrivacyMode)}
                                 </div>
                               )}
                             </div>
                           </td>
 
                           <td className="py-3 px-3 text-right tabular-nums">
-                            <div className={isPrivacyMode ? 'privacy-blur' : ''}>
+                            <div>
                               <span
                                 className={`font-semibold ${
                                   pnl >= 0
@@ -517,7 +516,7 @@ export const InvestmentsView: React.FC = () => {
                                 }`}
                               >
                                 {pnl >= 0 ? '+' : ''}
-                                {formatMasked(pnl, inv.currency, isPrivacyMode)}
+                                {hideDigits(formatMasked(pnl, inv.currency, isPrivacyMode), isPrivacyMode)}
                               </span>
                               <span
                                 className={`ml-1 text-xs ${

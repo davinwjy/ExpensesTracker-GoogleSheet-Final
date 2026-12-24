@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { SlidersHorizontal, Check, RefreshCw, Clock, Sparkles, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { computeMonthStats, monthsWithTransactions } from '../lib/statsHelper';
 import { useFinance } from '../context/FinanceContext';
-import { formatIdr, formatUsd, formatMasked, CATEGORY_COLORS, isMasterCategory } from '../lib/formatters';
+import { formatIdr, formatUsd, formatMasked, CATEGORY_COLORS, isMasterCategory, hideDigits } from '../lib/formatters';
 import { IncomeInvestmentTracker } from './Analytics/IncomeInvestmentTracker';
 
 /** Asset classes tracked by the stats, each with its own color so the allocation bar is readable. */
@@ -129,7 +129,6 @@ export const StatsView: React.FC = () => {
   const categoryEntries = categoryTab === 'expense' ? masterExpenseEntries : masterIncomeEntries;
   const categoryTotal = categoryTab === 'expense' ? chartExpenseTotal : chartIncomeTotal;
   const accountEntries = Object.entries(expenseByAccount).sort((a, b) => b[1].amount - a[1].amount);
-  const blur = isPrivacyMode ? 'privacy-blur' : '';
 
   return (
     <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-12 min-w-0">
@@ -284,8 +283,8 @@ export const StatsView: React.FC = () => {
           <h3 className="font-serif text-lg font-bold text-ink">
             Asset Allocation <span className="font-sans text-xs font-normal text-ink-soft">· as of today</span>
           </h3>
-          <span className={`text-xs font-semibold text-ink tabular-nums ${blur}`}>
-            {formatMasked(totalAssets, 'IDR', isPrivacyMode)}
+          <span className="text-xs font-semibold text-ink tabular-nums">
+            {hideDigits(formatMasked(totalAssets, 'IDR', isPrivacyMode), isPrivacyMode)}
           </span>
         </div>
 
@@ -312,7 +311,7 @@ export const StatsView: React.FC = () => {
                   </span>
                   <span className="flex items-center gap-2 shrink-0 tabular-nums">
                     <span className="text-ink-soft">{((a.value / totalAssets) * 100).toFixed(1)}%</span>
-                    <span className={`font-semibold text-ink ${blur}`}>{formatMasked(a.value, 'IDR', isPrivacyMode)}</span>
+                    <span className="font-semibold text-ink">{hideDigits(formatMasked(a.value, 'IDR', isPrivacyMode), isPrivacyMode)}</span>
                   </span>
                 </div>
               ))}

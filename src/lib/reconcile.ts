@@ -6,8 +6,13 @@
 import { parseAmount } from './searchQuery';
 
 export const ADJUSTMENT_CATEGORY = 'Balance Adjustment';
-/** Name used before the switch to English; old adjustments keep it. */
+/** Name used before the switch to English. Old adjustments are shown under the English name. */
 export const LEGACY_ADJUSTMENT_CATEGORY = 'Penyesuaian Saldo';
+
+/** Category as it should be shown: the old Indonesian adjustment name becomes the English one. */
+export function normalizeCategoryName(category: string): string {
+  return category.trim().toLowerCase() === LEGACY_ADJUSTMENT_CATEGORY.toLowerCase() ? ADJUSTMENT_CATEGORY : category;
+}
 
 export interface ReconcileAccount {
   id: string;

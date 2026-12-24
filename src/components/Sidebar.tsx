@@ -21,7 +21,7 @@ import {
 import { AppLogo } from './AppLogo';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
-import { formatIdr, formatUsd } from '../lib/formatters';
+import { formatIdr, formatUsd, hideDigits } from '../lib/formatters';
 import { isUserAdmin } from '../lib/admin';
 
 export type NavTabId = 'dashboard' | 'expenses' | 'accounts' | 'investments' | 'budgeting' | 'stats' | 'health' | 'admin';
@@ -243,19 +243,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
 
           <div
-            className={`font-serif font-semibold text-lg text-ink truncate lining-nums tabular-nums ${
-              isPrivacyMode ? 'privacy-blur' : ''
-            }`}
+            className="font-serif font-semibold text-lg text-ink truncate lining-nums tabular-nums"
           >
-            {formatIdr(netWorthIdr)}
+            {hideDigits(formatIdr(netWorthIdr), isPrivacyMode)}
           </div>
 
           <div
-            className={`text-xs text-ink-soft truncate mt-0.5 tabular-nums ${
-              isPrivacyMode ? 'privacy-blur' : ''
-            }`}
+            className="text-xs text-ink-soft truncate mt-0.5 tabular-nums"
           >
-            ≈ {formatUsd(netWorthUsd)}
+            ≈ {hideDigits(formatUsd(netWorthUsd), isPrivacyMode)}
           </div>
         </div>
       )}

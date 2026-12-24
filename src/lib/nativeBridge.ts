@@ -100,9 +100,9 @@ export async function authenticateBiometric(): Promise<boolean> {
   if (!hasPlugin('WTBiometric')) return false;
   try {
     const res = await Biometric.authenticate({
-      title: 'Buka WealthTrack',
-      subtitle: 'Sentuh sensor sidik jari',
-      cancelText: 'Pakai PIN',
+      title: 'Unlock WealthTrack',
+      subtitle: 'Touch the fingerprint sensor',
+      cancelText: 'Use PIN',
     });
     return Boolean(res?.success);
   } catch {

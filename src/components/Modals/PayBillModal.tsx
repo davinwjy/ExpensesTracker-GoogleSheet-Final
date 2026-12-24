@@ -11,7 +11,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
-import { formatIdr, billPaymentError } from '../../lib/formatters';
+import { formatIdr, billPaymentError, getLocalDateString } from '../../lib/formatters';
 import { SheetGrabber } from '../SheetGrabber';
 
 export const PayBillModal: React.FC = () => {
@@ -38,7 +38,7 @@ export const PayBillModal: React.FC = () => {
   const [sourceAccountId, setSourceAccountId] = useState<string>('');
   const [amountIdr, setAmountIdr] = useState<string>('');
   const [adminFee, setAdminFee] = useState<string>('');
-  const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState<string>(getLocalDateString());
   const [notes, setNotes] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -70,7 +70,7 @@ export const PayBillModal: React.FC = () => {
         }
 
         setAdminFee('');
-        setDate(new Date().toISOString().split('T')[0]);
+        setDate(getLocalDateString());
         setNotes('');
         setError('');
       }
@@ -114,7 +114,7 @@ export const PayBillModal: React.FC = () => {
       setSourceAccountId(fundingAccounts[0].id);
     }
     setAdminFee('');
-    setDate(new Date().toISOString().split('T')[0]);
+    setDate(getLocalDateString());
     setNotes('');
     setError('');
   };

@@ -21,7 +21,7 @@ public class WidgetPlugin extends Plugin {
         editor.putBoolean("hasData", call.getBoolean("hasData", true));
         editor.putString("title", call.getString("title", "WealthTrack"));
         editor.putString("today", call.getString("today", "—"));
-        editor.putString("monthLabel", call.getString("monthLabel", "Bulan ini"));
+        editor.putString("monthLabel", call.getString("monthLabel", "This month"));
         editor.putString("month", call.getString("month", "—"));
         editor.putString("budget", call.getString("budget", ""));
         editor.putString("budgetShort", call.getString("budgetShort", ""));

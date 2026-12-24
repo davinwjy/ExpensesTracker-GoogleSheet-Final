@@ -3,14 +3,13 @@ import {
   CreditCard,
   Plus,
   ArrowRightLeft,
-  TrendingUp,
   Edit2,
   Landmark,
   Coins,
   Scale,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
-import { formatDate, formatMasked } from '../lib/formatters';
+import { formatDate, formatMasked, hideDigits } from '../lib/formatters';
 import { getReconcileRecords } from '../lib/reconcile';
 import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY, STAGGER_ITEM, staggerStyle } from '../lib/ui';
 import { ReconcileModal } from './Modals/ReconcileModal';
@@ -47,10 +46,6 @@ export const AccountsView: React.FC = () => {
     setTransferInitialMode('account_to_account');
     setIsTransferOpen(true);
   };
-  const openInvest = () => {
-    setTransferInitialMode('bank_to_investment');
-    setIsTransferOpen(true);
-  };
   const openEdit = (acc: (typeof accounts)[number]) => {
     setEditingAccount(acc);
     setIsAddAccountOpen(true);
@@ -61,9 +56,8 @@ export const AccountsView: React.FC = () => {
   const reconcileRecords = React.useMemo(() => getReconcileRecords(), [reconcileId]);
   const reconciledLabel = (id: string) =>
     reconcileRecords[id]
-      ? `Dicocokkan ${formatDate(reconcileRecords[id].date).replace(/^Today$/, 'hari ini').replace(/^Yesterday$/, 'kemarin')}`
+      ? `Reconciled ${formatDate(reconcileRecords[id].date).replace(/^Today$/, 'today').replace(/^Yesterday$/, 'yesterday')}`
       : '';
-  const blur = isPrivacyMode ? 'privacy-blur' : '';
 
   return (
     <div className="space-y-4 animate-in fade-in pb-12 min-w-0">
@@ -96,8 +90,8 @@ export const AccountsView: React.FC = () => {
       <section className="rounded-panel bg-hero text-on-hero p-5 sm:p-6 flex flex-col gap-4 min-w-0">
         <div>
           <span className="text-[13px] font-semibold opacity-90">Net Liquid Cash</span>
-          <p className={`mt-1.5 text-[30px] sm:text-4xl font-medium tabular-nums leading-none break-words ${blur}`}>
-            {money(totalLiquid)}
+          <p className="mt-1.5 text-[30px] sm:text-4xl font-medium tabular-nums leading-none break-words">
+            {hideDigits(money(totalLiquid), isPrivacyMode)}
           </p>
           <span className="block mt-2 text-xs opacity-75">Banks & cash minus card and PayLater debt</span>
         </div>
@@ -107,8 +101,8 @@ export const AccountsView: React.FC = () => {
               <Landmark className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Banks & Cash · {liquidAccounts.length}</span>
             </span>
-            <span className={`block mt-1 text-[15px] font-semibold tabular-nums truncate ${blur}`}>
-              {money(totalBankBalance + totalCashBalance)}
+            <span className="block mt-1 text-[15px] font-semibold tabular-nums truncate">
+              {hideDigits(money(totalBankBalance + totalCashBalance), isPrivacyMode)}
             </span>
           </div>
           <div className="rounded-[16px] bg-on-hero/10 px-3 py-2.5 min-w-0">
@@ -116,8 +110,8 @@ export const AccountsView: React.FC = () => {
               <CreditCard className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Debt · {creditFacilities.length}</span>
             </span>
-            <span className={`block mt-1 text-[15px] font-semibold tabular-nums truncate ${blur}`}>
-              {money(totalCcDebt + totalPaylaterDebt)}
+            <span className="block mt-1 text-[15px] font-semibold tabular-nums truncate">
+              {hideDigits(money(totalCcDebt + totalPaylaterDebt), isPrivacyMode)}
             </span>
           </div>
         </div>
@@ -133,8 +127,8 @@ export const AccountsView: React.FC = () => {
                 {liquidAccounts.length}
               </span>
             </div>
-            <span className={`text-[13px] tabular-nums font-semibold text-ink shrink-0 ${blur}`}>
-              {money(totalBankBalance + totalCashBalance)}
+            <span className="text-[13px] tabular-nums font-semibold text-ink shrink-0">
+              {hideDigits(money(totalBankBalance + totalCashBalance), isPrivacyMode)}
             </span>
           </div>
 
@@ -158,39 +152,26 @@ export const AccountsView: React.FC = () => {
                         <p className="text-xs text-ink-soft truncate">
                           <span className="capitalize">{acc.type}</span>
                           {acc.accountNumber ? ` · ${acc.accountNumber}` : ''}
-                          {reconciledLabel(acc.id) ? ` · ${reconciledLabel(acc.id)}` : ''}
                         </p>
                       </div>
-                      <span className={`text-sm tabular-nums font-semibold text-ink whitespace-nowrap shrink-0 ${blur}`}>
-                        {money(acc.balance)}
+                      <span className="text-sm tabular-nums font-semibold text-ink whitespace-nowrap shrink-0">
+                        {hideDigits(money(acc.balance), isPrivacyMode)}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 pl-12">
-                      <button
-                        onClick={openTransfer}
-                        className="flex-1 sm:flex-none h-8 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                        title="Transfer funds"
-                      >
-                        <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
-                        <span>Transfer</span>
-                      </button>
-                      <button
-                        onClick={openInvest}
-                        className="flex-1 sm:flex-none h-8 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                        title="Fund investment"
-                      >
-                        <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                        <span>Invest</span>
-                      </button>
+                    <div className="flex items-center justify-between gap-2 pl-12 min-w-0">
+                      <span className="text-xs text-ink-soft truncate">
+                        {reconciledLabel(acc.id) || 'Not reconciled yet'}
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         onClick={() => setReconcileId(acc.id)}
-                        className="flex-1 sm:flex-none h-8 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                        title="Cocokkan dengan saldo asli di m-banking"
-                        aria-label={`Cocokkan saldo ${acc.name}`}
+                        className="h-8 px-3.5 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        title="Check against the real balance in m-banking"
+                        aria-label={`Reconcile ${acc.name} balance`}
                       >
                         <Scale className="w-3.5 h-3.5 shrink-0" />
-                        <span>Cocokkan</span>
+                        <span>Reconcile</span>
                       </button>
                       <button
                         onClick={() => openEdit(acc)}
@@ -200,6 +181,7 @@ export const AccountsView: React.FC = () => {
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -218,8 +200,8 @@ export const AccountsView: React.FC = () => {
                   {creditFacilities.length}
                 </span>
               </div>
-              <span className={`text-[13px] tabular-nums font-semibold text-warn shrink-0 ${blur}`}>
-                {money(totalCcDebt + totalPaylaterDebt)} debt
+              <span className="text-[13px] tabular-nums font-semibold text-warn shrink-0">
+                {hideDigits(money(totalCcDebt + totalPaylaterDebt), isPrivacyMode)} debt
               </span>
             </div>
 
@@ -250,12 +232,11 @@ export const AccountsView: React.FC = () => {
                         <p className="text-xs text-ink-soft truncate">
                           {isPaylater ? 'PayLater' : facility.cardNetwork || 'Card'}
                           {facility.last4Digits ? ` · ••${facility.last4Digits}` : ''}
-                          {reconciledLabel(facility.id) ? ` · ${reconciledLabel(facility.id)}` : ''}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className={`block text-sm tabular-nums font-semibold text-ink whitespace-nowrap ${blur}`}>
-                          {money(available)}
+                        <span className="block text-sm tabular-nums font-semibold text-ink whitespace-nowrap">
+                          {hideDigits(money(available), isPrivacyMode)}
                         </span>
                         <span className="block text-[11px] text-ink-soft leading-tight">available</span>
                       </div>
@@ -272,7 +253,7 @@ export const AccountsView: React.FC = () => {
                       </div>
                       <div className="flex items-center justify-between gap-2 text-xs text-ink-soft tabular-nums">
                         <span className="truncate">
-                          <span className={`text-warn font-semibold ${blur}`}>{money(debt)}</span>
+                          <span className="text-warn font-semibold">{hideDigits(money(debt), isPrivacyMode)}</span>
                           <span className="mx-1">of</span>
                           <span>{money(limit)}</span>
                         </span>
@@ -299,15 +280,6 @@ export const AccountsView: React.FC = () => {
                           }`}
                         >
                           Pay Bill
-                        </button>
-                        <button
-                          onClick={() => setReconcileId(facility.id)}
-                          className="h-8 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                          title="Cocokkan dengan tagihan asli"
-                          aria-label={`Cocokkan tagihan ${facility.name}`}
-                        >
-                          <Scale className="w-3.5 h-3.5 shrink-0" />
-                          <span>Cocokkan</span>
                         </button>
                         <button
                           onClick={() => openEdit(facility)}

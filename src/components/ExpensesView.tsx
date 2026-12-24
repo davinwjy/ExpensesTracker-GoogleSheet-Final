@@ -127,10 +127,10 @@ export const ExpensesView: React.FC = () => {
       map.set(t.category, (map.get(t.category) || 0) + 1);
     });
     const labels: Record<string, string> = {
-      expense: 'Pengeluaran',
-      income: 'Pemasukan',
-      bills: 'Tagihan & biaya admin',
-      transfer: 'Transfer & investasi',
+      expense: 'Expenses',
+      income: 'Income',
+      bills: 'Bills & admin fees',
+      transfer: 'Transfers & investments',
     };
     return (['expense', 'income', 'bills', 'transfer'] as const)
       .map((key) => ({
@@ -346,7 +346,7 @@ export const ExpensesView: React.FC = () => {
       await deleteTransaction(id);
       showNotification({
         type: 'info',
-        title: 'Transaksi Dihapus',
+        title: 'Transaction Deleted',
         message:
           target?.type === 'bank_to_investment'
             ? `Refunded back to ${sourceAccName || 'source account'}`
@@ -424,7 +424,7 @@ export const ExpensesView: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari catatan, kategori, atau > 100rb"
+                placeholder="Search notes, category, or > 100rb"
                 className={`${FILTER_FIELD} pl-9 pr-8`}
               />
               {searchQuery && (

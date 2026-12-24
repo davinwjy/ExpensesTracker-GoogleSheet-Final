@@ -108,17 +108,17 @@ export async function scanReceiptWithGeminiKey(
       r = await callGemini(key, model, body);
     }
 
-    if (isKeyProblem(r)) throw new GeminiKeyError('Gemini API key ditolak. Periksa key di menu AI Scan.');
+    if (isKeyProblem(r)) throw new GeminiKeyError('Gemini API key was rejected. Check the key in the AI Scan menu.');
     if (r.status === 404) {
-      lastError = `Model ${model} tidak tersedia.`;
+      lastError = `Model ${model} is not available.`;
       continue;
     }
     if (r.status === 429) {
-      lastError = 'Kuota Gemini sedang habis. Coba lagi sebentar lagi.';
+      lastError = 'Gemini quota is used up. Try again shortly.';
       continue;
     }
     if (r.status >= 500) {
-      lastError = `Gemini sedang sibuk (HTTP ${r.status}).`;
+      lastError = `Gemini is busy (HTTP ${r.status}).`;
       continue;
     }
     if (r.status !== 200) throw new Error(`Gemini error ${r.status}${errorMessage(r) ? `: ${errorMessage(r)}` : ''}`);
@@ -130,13 +130,13 @@ export async function scanReceiptWithGeminiKey(
       .join('')
       .trim();
     if (!text) {
-      lastError = 'Gemini mengembalikan jawaban kosong.';
+      lastError = 'Gemini returned an empty answer.';
       continue;
     }
     try {
       return { ...JSON.parse(text), model };
     } catch {
-      lastError = 'Format jawaban Gemini tidak dikenali.';
+      lastError = 'Gemini answer format was not recognized.';
     }
   }
   throw new Error(lastError);

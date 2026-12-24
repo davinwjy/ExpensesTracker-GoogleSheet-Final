@@ -101,7 +101,7 @@ public class SummaryWidgetProvider extends AppWidgetProvider {
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, open, flags));
 
-        // Scan button: same deep link as the "Scan struk" app shortcut.
+        // Scan button: same deep link as the "Scan receipt" app shortcut.
         Intent scan = new Intent(Intent.ACTION_VIEW, Uri.parse("wealthtrack://add?mode=scan"));
         scan.setClass(context, MainActivity.class);
         scan.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

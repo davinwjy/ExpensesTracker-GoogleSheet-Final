@@ -1,6 +1,6 @@
 import React from 'react';
 import { useFinance } from '../context/FinanceContext';
-import { formatCurrency, formatIdr, formatUsd } from '../lib/formatters';
+import { formatIdr, formatUsd, hideDigits } from '../lib/formatters';
 
 interface PrivacyValueProps {
   amount: number;
@@ -29,11 +29,9 @@ export const PrivacyValue: React.FC<PrivacyValueProps> = ({
 
   return (
     <span
-      className={`inline-block tabular-nums transition-all duration-200 ${
-        isPrivacyMode ? 'privacy-blur' : ''
-      } ${className}`}
+      className={`inline-block tabular-nums ${className}`}
     >
-      {prefix}{formattedStr}{suffix}
+      {prefix}{hideDigits(formattedStr, isPrivacyMode)}{suffix}
     </span>
   );
 };

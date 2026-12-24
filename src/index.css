@@ -112,15 +112,6 @@ html.dark {
   }
 }
 
-/* Privacy Mode CSS Filter Blur Utility */
-.privacy-blur {
-  filter: blur(8px) !important;
-  user-select: none !important;
-  pointer-events: none !important;
-  opacity: 0.85 !important;
-  transition: filter 0.2s ease-in-out, opacity 0.2s ease-in-out;
-}
-
 /* Scrollbar tipis, mengikuti tema */
 ::-webkit-scrollbar {
   width: 6px;

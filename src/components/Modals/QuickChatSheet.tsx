@@ -53,7 +53,7 @@ const greeting = (): Message => ({
   id: 0,
   from: 'bot',
   examples: true,
-  text: 'Tulis transaksinya seperti chat biasa: apa, berapa, pakai akun apa. Tanggal boleh ditambah (kemarin, tgl 12).',
+  text: 'Write the transaction like a normal chat: what, how much, which account. You can add a date (kemarin, tgl 12).',
 });
 
 // Chat history is kept per user on this device, so closing the chat does not lose it.
@@ -320,7 +320,7 @@ export const QuickChatSheet: React.FC = () => {
             <h3 id="quick-chat-title" className="text-[15px] font-semibold text-ink truncate">
               Log via Chat
             </h3>
-            <p className="text-xs text-ink-soft truncate">Ketik transaksi, cek, lalu simpan</p>
+            <p className="text-xs text-ink-soft truncate">Type a transaction, check it, then save</p>
           </div>
           {messages.length > 1 && (
             <button

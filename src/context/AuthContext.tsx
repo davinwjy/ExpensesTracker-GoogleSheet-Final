@@ -330,7 +330,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async (newPin: string): Promise<void> => {
       const cleanPin = String(newPin || '').trim();
       if (!/^\d{4}$/.test(cleanPin)) {
-        throw new Error('PIN harus terdiri dari 4 angka.');
+        throw new Error('PIN must be 4 digits.');
       }
 
       if (user) {

@@ -119,7 +119,7 @@ interface TopHeaderProps {
   onOpenMobileMenu: () => void;
 }
 
-/** "Buka dengan sidik jari" switch; only rendered in the Android app on devices with a sensor. */
+/** "Unlock with fingerprint" switch; only rendered in the Android app on devices with a sensor. */
 const BiometricUnlockToggle: React.FC<{ userId?: string }> = ({ userId }) => {
   const [available, setAvailable] = useState(false);
   const [enabled, setEnabled] = useState(() => isBiometricUnlockEnabled(userId));

@@ -18,8 +18,13 @@ export function formatCurrency(amount: number, currency: 'IDR' | 'USD' = 'IDR'):
   return formatIdr(amount);
 }
 
-export function getPrivacyClass(isPrivacyMode: boolean, extraClass: string = ''): string {
-  return `${extraClass} ${isPrivacyMode ? 'privacy-blur' : ''}`.trim();
+/**
+ * Hide Balance: every number becomes the same six stars, so the length gives nothing away
+ * ("Rp 1.250.000" -> "Rp ******", "$12" -> "$******"). Text is returned unchanged when not hidden.
+ */
+export function hideDigits(text: string, hidden: boolean): string {
+  if (!hidden) return text;
+  return String(text).replace(/\d[\d.,]*/g, '******');
 }
 
 export function formatMasked(
@@ -28,6 +33,13 @@ export function formatMasked(
   _isPrivacy: boolean = false
 ): string {
   return formatCurrency(amount, currency);
+}
+
+/** Local calendar date (YYYY-MM-DD) of a stored timestamp such as createdAt; '' when it cannot be read. */
+export function localDateOfTimestamp(timestamp?: string | number | null): string {
+  if (!timestamp) return '';
+  const d = new Date(timestamp);
+  return Number.isNaN(d.getTime()) ? String(timestamp).slice(0, 10) : getLocalDateString(d);
 }
 
 export function getLocalDateString(dateInput?: Date): string {

@@ -29,9 +29,9 @@ public class BiometricPlugin extends Plugin {
 
     @PluginMethod
     public void authenticate(PluginCall call) {
-        final String title = call.getString("title", "Buka WealthTrack");
+        final String title = call.getString("title", "Unlock WealthTrack");
         final String subtitle = call.getString("subtitle", "");
-        final String cancelText = call.getString("cancelText", "Pakai PIN");
+        final String cancelText = call.getString("cancelText", "Use PIN");
 
         getActivity().runOnUiThread(() -> {
             try {

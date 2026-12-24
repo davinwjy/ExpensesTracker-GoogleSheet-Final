@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
 import type { Account, DashboardStats, HoldingType, Investment } from '../types';
-import { formatIdr, formatUsd } from '../lib/formatters';
+import { formatIdr, formatUsd, hideDigits } from '../lib/formatters';
 
 const isLiability = (type: string) => type === 'credit_card' || type === 'paylater';
 
@@ -43,7 +43,6 @@ export const NetWorthCarousel: React.FC<Props> = ({
   onOpenAccounts,
   onOpenInvestments,
 }) => {
-  const blur = isPrivacyMode ? 'privacy-blur' : '';
   const netWorthIdr = stats?.totalNetWorthIdr || 0;
   const netWorthUsd = usdIdrRate > 0 ? netWorthIdr / usdIdrRate : 0;
   const liquidCashIdr = stats?.totalLiquidCashIdr || 0;
@@ -131,17 +130,17 @@ export const NetWorthCarousel: React.FC<Props> = ({
           </span>
         </div>
         <div className="min-w-0">
-          <h2 className={`text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words ${blur}`}>
-            {formatIdr(netWorthIdr)}
+          <h2 className="text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words">
+            {hideDigits(formatIdr(netWorthIdr), isPrivacyMode)}
           </h2>
-          <span className={`block mt-2 text-sm tabular-nums opacity-80 ${blur}`}>≈ {formatUsd(netWorthUsd)}</span>
+          <span className="block mt-2 text-sm tabular-nums opacity-80">≈ {hideDigits(formatUsd(netWorthUsd), isPrivacyMode)}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <span className="px-3 py-1.5 rounded-full bg-on-hero/10">
-            Liquid Cash: <strong className={`tabular-nums font-medium ${blur}`}>{formatIdr(liquidCashIdr)}</strong>
+            Liquid Cash: <strong className="tabular-nums font-medium">{hideDigits(formatIdr(liquidCashIdr), isPrivacyMode)}</strong>
           </span>
           <span className="px-3 py-1.5 rounded-full bg-on-hero/10">
-            Investments: <strong className={`tabular-nums font-medium ${blur}`}>{formatIdr(investmentValueIdr)}</strong>
+            Investments: <strong className="tabular-nums font-medium">{hideDigits(formatIdr(investmentValueIdr), isPrivacyMode)}</strong>
           </span>
         </div>
         {netWorthIdr > 0 && (
@@ -174,7 +173,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
             <span className="font-medium">{monthLabel}</span>
           </div>
           <div className="min-w-0">
-            <h2 className={`text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words`}>
+            <h2 className="text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words">
               {net >= 0 ? '+' : '−'}
               {formatIdr(Math.abs(net))}
             </h2>
@@ -191,7 +190,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
               <div key={row.label} className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="opacity-90">{row.label}</span>
-                  <strong className={`tabular-nums font-medium`}>{formatIdr(row.value)}</strong>
+                  <strong className="tabular-nums font-medium">{formatIdr(row.value)}</strong>
                 </div>
                 <div className="h-2 rounded-full bg-on-hero/15 overflow-hidden">
                   <div style={{ width: `${(row.value / max) * 100}%` }} className={`h-full rounded-full ${row.color}`} />
@@ -214,8 +213,8 @@ export const NetWorthCarousel: React.FC<Props> = ({
         <>
           <div className="text-[13px] font-semibold opacity-90">Bills &amp; Debt</div>
           <div className="min-w-0">
-            <h2 className={`text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words ${blur}`}>
-              {formatIdr(debt.total)}
+            <h2 className="text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words">
+              {hideDigits(formatIdr(debt.total), isPrivacyMode)}
             </h2>
             <span className="block mt-2 text-sm opacity-80">Outstanding on credit cards &amp; PayLater</span>
           </div>
@@ -277,12 +276,12 @@ export const NetWorthCarousel: React.FC<Props> = ({
             </span>
           </div>
           <div className="min-w-0">
-            <h2 className={`text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words ${blur}`}>
-              {formatIdr(investmentValueIdr)}
+            <h2 className="text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words">
+              {hideDigits(formatIdr(investmentValueIdr), isPrivacyMode)}
             </h2>
-            <span className={`block mt-2 text-sm tabular-nums opacity-80 ${blur}`}>
+            <span className="block mt-2 text-sm tabular-nums opacity-80">
               {unrealizedPnlIdr >= 0 ? '+' : '−'}
-              {formatIdr(Math.abs(unrealizedPnlIdr))} unrealized
+              {hideDigits(formatIdr(Math.abs(unrealizedPnlIdr)), isPrivacyMode)} unrealized
             </span>
           </div>
           {allocation.length > 0 && (
@@ -322,8 +321,8 @@ export const NetWorthCarousel: React.FC<Props> = ({
             </span>
           </div>
           <div className="min-w-0">
-            <h2 className={`text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words ${blur}`}>
-              {formatIdr(liquidCashIdr)}
+            <h2 className="text-[34px] sm:text-5xl font-medium tabular-nums leading-none break-words">
+              {hideDigits(formatIdr(liquidCashIdr), isPrivacyMode)}
             </h2>
             <span className="block mt-2 text-sm opacity-80">Bank &amp; cash</span>
           </div>
@@ -331,7 +330,7 @@ export const NetWorthCarousel: React.FC<Props> = ({
             {top.map((a) => (
               <div key={a.id} className="flex items-center justify-between gap-3">
                 <span className="min-w-0 truncate opacity-90">{a.name}</span>
-                <strong className={`shrink-0 tabular-nums font-medium ${blur}`}>{formatIdr(Number(a.balance) || 0)}</strong>
+                <strong className="shrink-0 tabular-nums font-medium">{hideDigits(formatIdr(Number(a.balance) || 0), isPrivacyMode)}</strong>
               </div>
             ))}
             <button

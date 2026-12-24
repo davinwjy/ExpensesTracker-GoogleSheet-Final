@@ -403,8 +403,8 @@ export const PinLockScreen: React.FC = () => {
             type="button"
             disabled={isSaving || isSuccess}
             onClick={() => void promptBiometric()}
-            title="Buka dengan sidik jari"
-            aria-label="Buka dengan sidik jari"
+            title="Unlock with fingerprint"
+            aria-label="Unlock with fingerprint"
             {...keyPress}
               className="pin-key-action-btn h-14 sm:h-11 rounded-full border flex items-center justify-center text-accent transition-all duration-100 cursor-pointer touch-manipulation disabled:opacity-35"
           >

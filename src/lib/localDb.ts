@@ -14,7 +14,7 @@ import {
   CategoryBudget,
 } from '../types';
 import { computeStats } from './statsHelper';
-import { isTransactionLocked, formatSameAccountTransferError, findBillPaymentFee, billFeeIdFor, billPaymentError } from './formatters';
+import { isTransactionLocked, formatSameAccountTransferError, findBillPaymentFee, billFeeIdFor, billPaymentError, getLocalDateString } from './formatters';
 import {
   PRIMARY_ADMIN_EMAIL,
   getCustomAdminEmails,
@@ -211,7 +211,7 @@ function getStore(): LocalStorageSchema {
     },
   ];
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateString();
   const initialTransactions: Transaction[] = [
     {
       id: 'tx_local_1',
@@ -744,7 +744,7 @@ export const localDb = {
     if (!fromAcc) throw new Error('Source account not found');
 
     const amount = Math.abs(Number(data.amountIdr));
-    const txDate = data.date || new Date().toISOString().split('T')[0];
+    const txDate = data.date || getLocalDateString();
 
     if (data.type === 'bank_to_investment') {
       const inv = store.investments.find(i => i.id === data.toInvestmentId && i.userId === userId);
@@ -844,7 +844,7 @@ export const localDb = {
     const amount = Math.abs(Number(data.amountIdr));
     const adminFee = Math.abs(Number(data.adminFee || 0));
     const totalDeduction = amount + adminFee;
-    const txDate = data.date || new Date().toISOString().split('T')[0];
+    const txDate = data.date || getLocalDateString();
     const validationError = billPaymentError({ card: ccAcc, source: sourceAcc, amount, adminFee });
     if (validationError) throw new Error(validationError);
 

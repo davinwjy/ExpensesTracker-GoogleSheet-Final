@@ -37,6 +37,12 @@ const ai = new GoogleGenAI({
   }
 });
 
+/** Today's calendar date (YYYY-MM-DD) in the server's local time, not UTC. */
+const localToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -315,7 +321,7 @@ app.post('/api/auth/register', (req: Request, res: Response): void => {
     db.data.investments.push(...initialInvestments);
 
     // Initial starter transactions
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localToday();
     const initialTransactions: Transaction[] = [
       {
         id: 'tx_' + Date.now() + '_1',
@@ -678,7 +684,7 @@ app.post('/api/ai/scan-receipt', authenticateAiSession, async (req: Authenticate
     const fallbackToday =
       typeof todayDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(todayDate.trim())
         ? todayDate.trim()
-        : new Date().toISOString().split('T')[0];
+        : localToday();
 
     const promptText = buildReceiptPrompt(effectiveCategories, fallbackToday);
     const customModel = (process.env.GEMINI_MODEL || '').trim();
@@ -827,7 +833,7 @@ app.post('/api/transactions', authenticateToken, (req: AuthenticatedRequest, res
       amount: parsedAmount,
       accountId,
       category: category ? String(category).trim() : 'General',
-      date: date || new Date().toISOString().split('T')[0],
+      date: date || localToday(),
       notes: notes ? String(notes).trim() : '',
       createdAt: new Date().toISOString(),
       idempotencyKey: idempotencyKey ? String(idempotencyKey) : undefined,
@@ -1054,7 +1060,7 @@ app.post('/api/transfers', authenticateToken, (req: AuthenticatedRequest, res: R
       return;
     }
 
-    const txDate = date || new Date().toISOString().split('T')[0];
+    const txDate = date || localToday();
 
     // Scenario 1: Bank to Investment
     if (type === 'bank_to_investment') {

@@ -17,7 +17,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
-import { formatIdr, formatUsd, formatSameAccountTransferError } from '../../lib/formatters';
+import { formatIdr, formatUsd, formatSameAccountTransferError, getLocalDateString } from '../../lib/formatters';
 import { InvestmentCategory } from '../../types';
 import { SheetGrabber } from '../SheetGrabber';
 
@@ -72,7 +72,7 @@ export const TransferModal: React.FC = () => {
   const [amountIdr, setAmountIdr] = useState<string>('');
   const [amountUsd, setAmountUsd] = useState<string>('');
   const [exchangeRate, setExchangeRate] = useState<string>(usdIdrRate.toString());
-  const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState<string>(getLocalDateString());
   const [notes, setNotes] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -159,7 +159,7 @@ export const TransferModal: React.FC = () => {
 
     const initialRate = firstInv?.customExchangeRate || usdIdrRate;
     setExchangeRate(initialRate.toString());
-    setDate(new Date().toISOString().split('T')[0]);
+    setDate(getLocalDateString());
     setNotes('');
     setError('');
   };

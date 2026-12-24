@@ -30,6 +30,11 @@ import { isEmailExplicitlyDisconnected } from './appsScriptService';
  * Recursively removes all properties with undefined values.
  * Firestore throws a runtime error if any field in a document is undefined.
  */
+import { normalizeCategoryName } from './reconcile';
+
+const withEnglishCategory = (tx: Transaction): Transaction =>
+  tx.category ? { ...tx, category: normalizeCategoryName(tx.category) } : tx;
+
 export function sanitizeForFirestore<T>(data: T): T {
   if (data === null || data === undefined) {
     return data;
@@ -304,7 +309,7 @@ export const firestoreService = {
     // 2. Transactions listener
     const qTransactions = query(collection(firestoreDb, 'transactions'), where('userId', '==', userId));
     const unsubTransactions = onSnapshot(qTransactions, (snapshot) => {
-      const list = snapshot.docs.map((d) => d.data() as Transaction);
+      const list = snapshot.docs.map((d) => withEnglishCategory(d.data() as Transaction));
       // Sort newest first
       list.sort((a, b) => new Date(b.createdAt || b.date).getTime() - new Date(a.createdAt || a.date).getTime());
       currentTransactions = list;
@@ -407,7 +412,7 @@ export const firestoreService = {
       ]);
 
       const accounts = accSnap.docs.map((d) => d.data() as Account);
-      const transactions = txSnap.docs.map((d) => d.data() as Transaction);
+      const transactions = txSnap.docs.map((d) => withEnglishCategory(d.data() as Transaction));
       const investments = invSnap.docs.map((d) => d.data() as Investment);
       const budgets = bgtSnap.docs.map((d) => d.data() as CategoryBudget);
 

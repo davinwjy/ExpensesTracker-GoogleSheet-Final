@@ -1,5 +1,6 @@
 import { Account, Transaction, Investment, CategoryBudget } from '../types';
 import { getLocalDateString } from './formatters';
+import { normalizeCategoryName } from './reconcile';
 import { RECEIPT_PROMPT_TEMPLATE, RECEIPT_SCAN_MODELS, DEFAULT_EXPENSE_CATEGORIES, buildReceiptResponseSchema } from './receiptPrompt';
 
 export const APPS_SCRIPT_URL_STORAGE_KEY = 'wealthtrack_apps_script_url';
@@ -98,7 +99,7 @@ function handleRequest(params) {
     try {
       lock.waitLock(LOCK_TIMEOUT_MS);
     } catch (err) {
-      return jsonOut({ success: false, retryable: true, error: 'Server sedang sibuk, coba lagi.' });
+      return jsonOut({ success: false, retryable: true, error: 'Server is busy, try again.' });
     }
   }
 
@@ -137,7 +138,7 @@ function handleRequest(params) {
 
     } else if (action === 'batch') {
       ensureTabsOnce(ss, true);
-      if (!Array.isArray(params.ops)) throw new Error('ops wajib berupa array');
+      if (!Array.isArray(params.ops)) throw new Error('ops must be an array');
       if (params.ops.length > MAX_BATCH_OPS) throw new Error('Terlalu banyak operasi dalam satu batch (maks ' + MAX_BATCH_OPS + ')');
       // Hasil per operasi: yang gagal dilaporkan satu per satu, tidak menggagalkan yang lain.
       result.results = applyOperations(ss, params.ops);
@@ -341,7 +342,7 @@ function applyOperationsToSheet(sheet, entries, results) {
     try {
       if (kind === 'delete') {
         const delId = normalizeId(op.id);
-        if (!delId) throw new Error('delete membutuhkan id');
+        if (!delId) throw new Error('delete requires an id');
         if (createIndex[delId] !== undefined) {
           creates[createIndex[delId]] = null;
           delete createIndex[delId];
@@ -352,12 +353,12 @@ function applyOperationsToSheet(sheet, entries, results) {
 
       } else if (kind === 'create' || kind === 'append' || kind === 'update') {
         if (!Array.isArray(op.values) || op.values.length === 0) {
-          throw new Error('values wajib berupa array');
+          throw new Error('values must be an array');
         }
         const values = op.values.slice();
         let id = normalizeId(op.id) || normalizeId(values[0]);
         if (!id) {
-          if (kind === 'update') throw new Error('update membutuhkan id');
+          if (kind === 'update') throw new Error('update requires an id');
           id = Utilities.getUuid();
         }
         values[0] = id;
@@ -475,7 +476,7 @@ function removeAllDuplicates() {
         removed++;
       }
     });
-    Logger.log('Baris ganda yang dihapus: ' + removed);
+    Logger.log('Duplicate rows removed: ' + removed);
   } finally {
     SpreadsheetApp.flush();
     lock.releaseLock();
@@ -543,15 +544,15 @@ function scanReceiptWithGemini(params) {
   const props = PropertiesService.getScriptProperties();
   const apiKey = String(props.getProperty('GEMINI_API_KEY') || '').trim();
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY belum diatur di Script Properties Apps Script.');
+    throw new Error('GEMINI_API_KEY is not set in the Apps Script Script Properties.');
   }
 
   let image = String(params.imageBase64 || '').trim();
   if (image.indexOf('data:') === 0 && image.indexOf(',') > 0) {
     image = image.slice(image.indexOf(',') + 1);
   }
-  if (!image) throw new Error('Gambar struk kosong.');
-  if (image.length > MAX_RECEIPT_BASE64_LENGTH) throw new Error('Gambar struk terlalu besar.');
+  if (!image) throw new Error('Receipt image is empty.');
+  if (image.length > MAX_RECEIPT_BASE64_LENGTH) throw new Error('Receipt image is too large.');
 
   const mimeType = String(params.mimeType || '').indexOf('image/') === 0 ? String(params.mimeType) : 'image/jpeg';
 
@@ -573,7 +574,7 @@ function scanReceiptWithGemini(params) {
   const customModel = String(props.getProperty('GEMINI_MODEL') || '').trim();
   const models = customModel ? [customModel].concat(RECEIPT_SCAN_MODELS) : RECEIPT_SCAN_MODELS;
 
-  let lastError = 'Gemini tidak merespons.';
+  let lastError = 'Gemini did not respond.';
   for (let m = 0; m < models.length; m++) {
     const body = {
       contents: [{ role: 'user', parts: [
@@ -603,14 +604,14 @@ function scanReceiptWithGemini(params) {
     }
 
     const apiMessage = res.json && res.json.error && res.json.error.message ? String(res.json.error.message) : '';
-    if (res.code === 404) { lastError = 'Model ' + models[m] + ' tidak tersedia.'; continue; }
+    if (res.code === 404) { lastError = 'Model ' + models[m] + ' is not available.'; continue; }
     if (res.code === 400 && apiMessage.toLowerCase().indexOf('api key') >= 0) {
-      throw new Error('GEMINI_API_KEY tidak valid. Periksa Script Properties.');
+      throw new Error('GEMINI_API_KEY is invalid. Check Script Properties.');
     }
-    if (res.code === 403) throw new Error('GEMINI_API_KEY ditolak Google (403). Periksa key dan aksesnya.');
-    // Kuota dan gangguan dihitung per model: coba model berikutnya.
-    if (res.code === 429) { lastError = 'Kuota Gemini sedang habis. Coba lagi beberapa saat lagi.'; continue; }
-    if (res.code >= 500) { lastError = 'Gemini sedang sibuk/gangguan (HTTP ' + res.code + '). Coba lagi sebentar lagi.'; continue; }
+    if (res.code === 403) throw new Error('GEMINI_API_KEY was rejected by Google (403). Check the key and its access.');
+    // Quota and outages are per model: try the next model.
+    if (res.code === 429) { lastError = 'Gemini quota is used up. Try again in a little while.'; continue; }
+    if (res.code >= 500) { lastError = 'Gemini is busy or down (HTTP ' + res.code + '). Try again shortly.'; continue; }
     if (res.code !== 200) throw new Error('Gemini error ' + res.code + (apiMessage ? ': ' + apiMessage : ''));
 
     const candidate = res.json && res.json.candidates && res.json.candidates[0];
@@ -620,21 +621,21 @@ function scanReceiptWithGemini(params) {
       .map(function (p) { return p.text; })
       .join('')
       .trim();
-    if (!text) { lastError = 'Gemini mengembalikan jawaban kosong.'; continue; }
+    if (!text) { lastError = 'Gemini returned an empty answer.'; continue; }
 
     let parsed;
-    try { parsed = JSON.parse(text); } catch (e) { lastError = 'Format jawaban Gemini tidak dikenali.'; continue; }
+    try { parsed = JSON.parse(text); } catch (e) { lastError = 'Gemini answer format was not recognized.'; continue; }
     parsed.model = models[m];
     return parsed;
   }
   throw new Error(lastError);
 }
 
-/** Jalankan sekali dari editor untuk mengecek API key dan memberi izin UrlFetchApp. */
+/** Run once from the editor to check the API key and grant UrlFetchApp permission. */
 function testGeminiKey() {
   const props = PropertiesService.getScriptProperties();
   const apiKey = String(props.getProperty('GEMINI_API_KEY') || '').trim();
-  if (!apiKey) throw new Error('GEMINI_API_KEY belum diatur di Script Properties.');
+  if (!apiKey) throw new Error('GEMINI_API_KEY is not set in Script Properties.');
   const customModel = String(props.getProperty('GEMINI_MODEL') || '').trim();
   const models = customModel ? [customModel].concat(RECEIPT_SCAN_MODELS) : RECEIPT_SCAN_MODELS;
   const body = { contents: [{ role: 'user', parts: [{ text: 'Reply with the single word OK.' }] }] };
@@ -645,13 +646,13 @@ function testGeminiKey() {
     const message = res.json && res.json.error && res.json.error.message ? String(res.json.error.message) : '';
     Logger.log(models[m] + ' -> HTTP ' + res.code + (message ? ': ' + message : ''));
     if (res.code === 200) {
-      Logger.log('GEMINI_API_KEY berfungsi (model ' + models[m] + ').');
+      Logger.log('GEMINI_API_KEY works (model ' + models[m] + ').');
       return;
     }
     if (res.code === 400 || res.code === 401 || res.code === 403) keyRejected = true;
   }
-  if (keyRejected) throw new Error('GEMINI_API_KEY ditolak. Periksa key di Script Properties. Lihat log.');
-  throw new Error('Key tidak ditolak, tetapi server Gemini sedang sibuk. Coba jalankan lagi beberapa menit lagi. Lihat log.');
+  if (keyRejected) throw new Error('GEMINI_API_KEY was rejected. Check the key in Script Properties. See the log.');
+  throw new Error('The key was not rejected, but the Gemini server is busy. Run it again in a few minutes. See the log.');
 }
 `;
 
@@ -1277,7 +1278,7 @@ export class AppsScriptService {
 
   private async sendRequest(scriptUrl: string, payload: any): Promise<any> {
     if (!scriptUrl) {
-      throw new Error('Google Apps Script URL belum diatur.');
+      throw new Error('Google Apps Script URL is not set.');
     }
 
     const res = await fetch(scriptUrl, {
@@ -1307,7 +1308,7 @@ export class AppsScriptService {
   ): Promise<any> {
     const res = await this.sendRequest(scriptUrl, { action: 'scanReceipt', ...payload });
     if (!res || res.success === false) {
-      throw new Error(String(res?.error || 'Apps Script gagal memproses scan.'));
+      throw new Error(String(res?.error || 'Apps Script could not process the scan.'));
     }
     if (!res.result || typeof res.result !== 'object') {
       // An older script ignores unknown fields and may answer with something else.
@@ -1381,7 +1382,7 @@ export class AppsScriptService {
         id: String(row[0]),
         date: parseSheetDate(row[1]),
         amount: Number(row[2]) || 0,
-        category: String(row[3] || 'General'),
+        category: normalizeCategoryName(String(row[3] || 'General')),
         notes: String(row[4] || ''),
         accountId: String(row[5] || ''),
         type: (row[6] || 'expense') as any,
@@ -1487,7 +1488,7 @@ export class AppsScriptService {
   /** Balasan { success: false } dari skrip dianggap gagal agar antrean mengirim ulang (aman: skrip upsert + terkunci). */
   private assertScriptSuccess(res: any): void {
     if (res && res.success === false) {
-      throw new Error(String(res.error || 'Apps Script menolak permintaan'));
+      throw new Error(String(res.error || 'Apps Script rejected the request'));
     }
   }
 

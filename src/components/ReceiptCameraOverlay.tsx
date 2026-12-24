@@ -306,17 +306,17 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
 
   const hint =
     status === 'starting'
-      ? 'Membuka kamera…'
+      ? 'Opening camera…'
       : status === 'error'
-      ? 'Kamera tidak bisa dibuka'
+      ? 'Camera could not be opened'
       : steady
-      ? 'Struk terdeteksi, siap difoto'
+      ? 'Receipt detected, ready to capture'
       : detected
-      ? 'Tahan sebentar…'
-      : 'Arahkan kamera ke struk';
+      ? 'Hold still…'
+      : 'Point the camera at the receipt';
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] bg-black flex flex-col select-none" role="dialog" aria-label="Scan struk">
+    <div className="fixed inset-0 z-[200] bg-black flex flex-col select-none" role="dialog" aria-label="Scan receipt">
       <div className="relative flex-1 overflow-hidden">
         <video
           ref={videoRef}
@@ -331,21 +331,21 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
         {status === 'starting' && (
           <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-white/80">
             <Loader2 className="w-5 h-5 animate-spin" />
-            <span>Membuka kamera…</span>
+            <span>Opening camera…</span>
           </div>
         )}
 
         {status === 'error' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-8 text-center">
             <Camera className="w-8 h-8 text-white/70" />
-            <p className="text-sm text-white/85">Kamera tidak bisa dibuka di sini. Pakai kamera bawaan HP saja.</p>
+            <p className="text-sm text-white/85">The camera could not be opened here. Use your phone's camera app instead.</p>
             <label
               htmlFor={nativeCameraInputId}
               onClick={onClose}
               className="h-10 px-5 rounded-full bg-white text-black text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
               <Camera className="w-4 h-4" />
-              Kamera bawaan
+              Phone camera
             </label>
           </div>
         )}
@@ -358,12 +358,12 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
           <button
             type="button"
             onClick={onCancel || onClose}
-            aria-label="Tutup kamera"
+            aria-label="Close camera"
             className="w-10 h-10 rounded-full bg-black/40 text-white flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
-          <span className="text-sm font-semibold text-white">Scan struk</span>
+          <span className="text-sm font-semibold text-white">Scan receipt</span>
           {torchSupported ? (
             <button
               type="button"
@@ -402,7 +402,7 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
         <label
           htmlFor={uploadInputId}
           onClick={onClose}
-          aria-label="Pilih dari galeri"
+          aria-label="Choose from gallery"
           className="justify-self-start w-12 h-12 rounded-full bg-white/10 text-white flex items-center justify-center cursor-pointer"
         >
           <ImageIcon className="w-5 h-5" />
@@ -412,7 +412,7 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
           type="button"
           onClick={capture}
           disabled={status !== 'ready' || isCapturing}
-          aria-label="Ambil foto struk"
+          aria-label="Take receipt photo"
           className="justify-self-center w-[72px] h-[72px] rounded-full border-4 border-white/90 flex items-center justify-center cursor-pointer disabled:opacity-40"
         >
           <span
@@ -425,7 +425,7 @@ export const ReceiptCameraOverlay: React.FC<ReceiptCameraOverlayProps> = ({
         </button>
 
         <span className="justify-self-end text-[11px] text-white/60 text-right leading-tight w-14">
-          {detected ? 'Otomatis dipotong' : ''}
+          {detected ? 'Auto-cropped' : ''}
         </span>
       </div>
     </div>,

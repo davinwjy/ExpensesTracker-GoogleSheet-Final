@@ -39,6 +39,7 @@ import {
   findCanonicalMasterCategory,
   isMasterCategory,
   isExcludedSystemExpenseTransaction,
+  getLocalDateString,
 } from '../lib/formatters';
 import {
   googleSheetsService,
@@ -474,7 +475,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const res = await requestGoogleSheetsAccess();
       token = res.accessToken;
     }
-    if (!token) throw new Error('Otorisasi Google Sheets belum diberikan.');
+    if (!token) throw new Error('Google Sheets access has not been granted.');
 
     setIsSheetsSyncing(true);
     try {
@@ -924,8 +925,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     }
     showNotification({
-      title: 'Google Sheet Terputus',
-      message: 'Koneksi Apps Script telah diputus dari akun Anda.',
+      title: 'Google Sheet Disconnected',
+      message: 'The Apps Script connection was removed from your account.',
       type: 'info',
     });
   }, [user?.id, user?.email, settings, isFirebase, showNotification]);
@@ -933,7 +934,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const pushAllDataToGoogleSheet = useCallback(async (targetScriptUrl?: string) => {
     const scriptUrl = targetScriptUrl || appsScriptUrl;
     if (!scriptUrl && !spreadsheetId) {
-      throw new Error('Belum ada Google Sheet / Apps Script yang terhubung.');
+      throw new Error('No Google Sheet / Apps Script is connected yet.');
     }
 
     let sourceAccounts = accounts;
@@ -1023,7 +1024,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
     } else if (spreadsheetId) {
       const token = getCachedAccessToken();
-      if (!token) throw new Error('Otorisasi Google Sheets belum diberikan.');
+      if (!token) throw new Error('Google Sheets access has not been granted.');
       await googleSheetsService.ensureSpreadsheetStructure(spreadsheetId, token);
       for (const row of expensesRows) {
         await googleSheetsService.appendRow(spreadsheetId, token, SHEET_TAB_NAMES.EXPENSES, row);
@@ -1962,7 +1963,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (validationError) throw new Error(validationError);
     const now = new Date().toISOString();
     const txId = 'tx_cc_' + Date.now();
-    const txDate = data.date || now.split('T')[0];
+    const txDate = data.date || getLocalDateString();
     const isPayLater = ccAcc.type === 'paylater';
 
     const billIdempotencyKey = await generateIdempotencyKey({
@@ -2493,7 +2494,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const toAcc = accounts.find((a) => a.id === normalizedToId);
       if (fromAcc && toAcc) {
         const transferKey = await generateIdempotencyKey({
-          date: data.date || now.split('T')[0],
+          date: data.date || getLocalDateString(),
           amount: data.amountIdr,
           category: `Transfer to ${toAcc.name}`,
           accountId: normalizedFromId,
@@ -2526,7 +2527,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           accountId: normalizedFromId,
           toAccountId: normalizedToId,
           category: `Transfer to ${toAcc.name}`,
-          date: data.date || now.split('T')[0],
+          date: data.date || getLocalDateString(),
           notes: data.notes,
           createdAt: now,
           idempotencyKey: transferKey,
@@ -2611,7 +2612,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           amountUsd: isUsd ? amountUsd : undefined,
           exchangeRate: isUsd ? rate : undefined,
           category: `Funded ${targetInv.name}`,
-          date: data.date || now.split('T')[0],
+          date: data.date || getLocalDateString(),
           notes: data.notes || `Initial funding for ${targetInv.name} from ${fromAcc.name}`,
           createdAt: now,
         };
@@ -2677,7 +2678,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           amountUsd: isUsd ? amountUsd : undefined,
           exchangeRate: isUsd ? rate : undefined,
           category: `Funded ${targetInv.name}`,
-          date: data.date || now.split('T')[0],
+          date: data.date || getLocalDateString(),
           notes: data.notes,
           createdAt: now,
         };
@@ -3785,8 +3786,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setPendingSyncCount(offlineSyncManager.getPendingQueue().length);
       if (res.syncedCount > 0) {
         showNotification({
-          title: 'Sinkronisasi Berhasil',
-          message: `${res.syncedCount} data perubahan offline berhasil disinkronkan ke Firebase.`,
+          title: 'Sync Complete',
+          message: `${res.syncedCount} offline change${res.syncedCount === 1 ? '' : 's'} synced to Firebase.`,
           type: 'success',
           durationMs: 4000,
         });
@@ -3814,8 +3815,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           setPendingSyncCount(offlineSyncManager.getPendingQueue().length);
           if (res.syncedCount > 0) {
             showNotification({
-              title: 'Online Kembali',
-              message: `${res.syncedCount} data offline otomatis tersinkronisasi ke Firebase.`,
+              title: 'Back Online',
+              message: `${res.syncedCount} offline change${res.syncedCount === 1 ? '' : 's'} synced to Firebase automatically.`,
               type: 'info',
               durationMs: 4000,
             });

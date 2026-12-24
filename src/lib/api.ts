@@ -912,7 +912,7 @@ export const api = {
         return { result: { ...normalizeReceiptResult(raw, categories, payload.todayDate), source: 'ai' } };
       } catch (err: any) {
         if (err instanceof ReceiptScanRejected) throw err;
-        aiUnavailableReason = String(err?.message || '') || 'AI Scan dengan Gemini API key gagal.';
+        aiUnavailableReason = String(err?.message || '') || 'AI Scan with the Gemini API key failed.';
       }
     }
 
@@ -931,14 +931,14 @@ export const api = {
         if (err instanceof ReceiptScanRejected) throw err;
         const message = String(err?.message || '');
         aiUnavailableReason = /unknown action/i.test(message)
-          ? 'Apps Script belum diperbarui ke versi yang mendukung AI Scan.'
-          : message || 'AI Scan lewat Apps Script gagal.';
+          ? 'Apps Script has not been updated to a version that supports AI Scan.'
+          : message || 'AI Scan through Apps Script failed.';
       }
     } else if (!aiUnavailableReason) {
       aiUnavailableReason =
         !isOnline && (scriptUrl || geminiKey)
-          ? 'Sedang offline.'
-          : 'AI Scan belum diatur. Isi Gemini API key di menu AI Scan.';
+          ? 'You are offline.'
+          : 'AI Scan is not set up. Add a Gemini API key in the AI Scan menu.';
     }
 
     // 4. On-device OCR fallback.

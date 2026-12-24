@@ -21,7 +21,7 @@ import { getGeminiApiKey } from '../lib/geminiDirect';
 import { isNativeAndroid } from '../lib/nativeBridge';
 import { BUILD_SHA, BUILD_TIME } from '../lib/buildInfo';
 import { categoryUsage } from '../lib/categoryUsage';
-import { formatDate, formatIdr, isTransactionLocked } from '../lib/formatters';
+import { formatDate, formatIdr, isTransactionLocked, hideDigits } from '../lib/formatters';
 import { firestoreService } from '../lib/firestoreService';
 import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
 import type { Transaction } from '../types';
@@ -219,7 +219,6 @@ export const DataHealthView: React.FC = () => {
   const isStandalone =
     typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches;
   const platform = isNativeAndroid() ? 'Android app' : isStandalone ? 'Installed web app' : 'Web browser';
-  const blur = isPrivacyMode ? 'privacy-blur' : '';
   const busy = isSyncing || isAppsScriptSyncing;
 
   const syncNow = useCallback(async () => {
@@ -483,7 +482,7 @@ export const DataHealthView: React.FC = () => {
                         const body = (
                           <>
                             <span className="block text-[13px] text-ink truncate">{it.title}</span>
-                            <span className={`block text-xs text-ink-soft truncate ${it.sensitive ? blur : ''}`}>{it.meta}</span>
+                            <span className="block text-xs text-ink-soft truncate">{it.sensitive ? hideDigits(it.meta, isPrivacyMode) : it.meta}</span>
                           </>
                         );
                         const main = editable ? (

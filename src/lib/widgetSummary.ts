@@ -31,7 +31,7 @@ interface BudgetTotals {
   overallPercent: number;
 }
 
-const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const rupiah = (n: number) => `Rp ${Math.round(Math.max(0, n)).toLocaleString('id-ID')}`;
@@ -60,27 +60,27 @@ export function buildWidgetSummary(
   // Spending and budget are not hidden by Hide Balance (only net worth, portfolio and account balances are).
   const show = rupiah;
   const hasBudget = !!budget && budget.totalBudgeted > 0;
-  let budgetText = 'Belum ada anggaran bulan ini';
-  let budgetShort = 'Belum ada anggaran';
+  let budgetText = 'No budget set for this month';
+  let budgetShort = 'No budget set';
   if (hasBudget && budget) {
     const over = budget.totalSpent - budget.totalBudgeted;
     budgetText =
       over > 0
-        ? `Lewat anggaran ${show(over)}`
-        : `Sisa anggaran ${show(budget.totalRemaining)} dari ${show(budget.totalBudgeted)}`;
-    budgetShort = over > 0 ? `Lewat ${show(over)}` : `Sisa ${show(budget.totalRemaining)}`;
+        ? `Over budget by ${show(over)}`
+        : `${show(budget.totalRemaining)} left of ${show(budget.totalBudgeted)} budget`;
+    budgetShort = over > 0 ? `Over ${show(over)}` : `${show(budget.totalRemaining)} left`;
   }
 
   return {
     hasData: true,
-    title: `WealthTrack · ${MONTHS_ID[now.getMonth()]} ${now.getFullYear()}`,
+    title: `WealthTrack · ${MONTHS[now.getMonth()]} ${now.getFullYear()}`,
     today: show(todaySpent),
-    monthLabel: 'Bulan ini',
+    monthLabel: 'This month',
     month: show(monthSpent),
     budget: budgetText,
     budgetShort,
     hasBudget,
     budgetPercent: hasBudget && budget ? Math.round(Math.max(0, Math.min(100, budget.overallPercent))) : 0,
-    updated: `Diperbarui ${pad(now.getHours())}:${pad(now.getMinutes())}`,
+    updated: `Updated ${pad(now.getHours())}:${pad(now.getMinutes())}`,
   };
 }

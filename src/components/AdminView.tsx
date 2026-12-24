@@ -22,7 +22,7 @@ import {
   isPrimaryAdminEmail,
   SystemConfig,
 } from '../lib/accessService';
-import { formatDate } from '../lib/formatters';
+import { formatDate, localDateOfTimestamp } from '../lib/formatters';
 import { PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
 
 function timeAgo(iso?: string): string {
@@ -35,7 +35,7 @@ function timeAgo(iso?: string): string {
   const hours = Math.round(mins / 60);
   if (hours < 24) return `${hours} h ago`;
   const days = Math.round(hours / 24);
-  return days < 60 ? `${days} days ago` : formatDate(iso.slice(0, 10));
+  return days < 60 ? `${days} days ago` : formatDate(localDateOfTimestamp(iso));
 }
 
 const ANN_TYPES: Array<{ id: AnnouncementType; label: string; dot: string }> = [
@@ -362,7 +362,7 @@ export const AdminView: React.FC = () => {
                             </span>
                           )}
                           {r.appVersion && <span>Build {r.appVersion}</span>}
-                          {r.createdAt && <span>Joined {formatDate(r.createdAt.slice(0, 10))}</span>}
+                          {r.createdAt && <span>Joined {formatDate(localDateOfTimestamp(r.createdAt))}</span>}
                         </div>
                       </div>
                     </div>

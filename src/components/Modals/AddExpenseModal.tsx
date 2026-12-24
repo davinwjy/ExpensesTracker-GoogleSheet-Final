@@ -84,7 +84,7 @@ export const AddExpenseModal: React.FC = () => {
   // Why the category was picked for the user: their own history, or keyword rules.
   const [categoryHint, setCategoryHint] = useState<'' | 'history' | 'keyword'>('');
   const categoryTouchedRef = useRef(false);
-  // "Sepertinya sudah dicatat": a matching transaction found on save, and whether the user chose to save anyway.
+  // "Looks like this is already recorded": a matching transaction found on save, and whether the user chose to save anyway.
   const [duplicateMatch, setDuplicateMatch] = useState<Transaction | null>(null);
   const duplicateConfirmedRef = useRef(false);
   // Editing the amount, date, note, account or type invalidates the warning and the "save anyway" choice.
@@ -856,7 +856,7 @@ export const AddExpenseModal: React.FC = () => {
       }
     }
 
-    // The user explicitly chose "Tetap simpan": give this entry its own key so the data layer's
+    // The user explicitly chose "Save anyway": give this entry its own key so the data layer's
     // exact-duplicate guard does not silently drop it.
     const forceSaveKey =
       !editingTransaction && duplicateConfirmedRef.current
@@ -1004,14 +1004,14 @@ export const AddExpenseModal: React.FC = () => {
               <div className="flex items-start gap-2">
                 <CopyCheck className="w-4 h-4 shrink-0 text-warn mt-0.5" />
                 <div className="min-w-0 text-xs text-ink">
-                  <p className="font-semibold">Sepertinya sudah dicatat</p>
+                  <p className="font-semibold">Looks like this is already recorded</p>
                   <p className="text-ink-soft mt-0.5">
                     {formatIdr(duplicateMatch.amount)}
                     {duplicateMatch.notes ? ` · ${duplicateMatch.notes}` : ''}
                     {' · '}
                     {accounts.find((a) => a.id === duplicateMatch.accountId)?.name || 'Account'}
                     {' · '}
-                    {duplicateMatch.date === date ? 'tanggal yang sama' : duplicateMatch.date}
+                    {duplicateMatch.date === date ? 'same date' : duplicateMatch.date}
                   </p>
                 </div>
               </div>
@@ -1021,7 +1021,7 @@ export const AddExpenseModal: React.FC = () => {
                   onClick={() => setDuplicateMatch(null)}
                   className="h-8 px-3 rounded-full bg-ink/[0.05] hover:bg-ink/10 text-xs font-medium text-ink cursor-pointer"
                 >
-                  Batal
+                  Cancel
                 </button>
                 <button
                   type="button"
@@ -1032,7 +1032,7 @@ export const AddExpenseModal: React.FC = () => {
                   }}
                   className="h-8 px-3.5 rounded-full bg-ink text-paper text-xs font-semibold cursor-pointer"
                 >
-                  Tetap simpan
+                  Save anyway
                 </button>
               </div>
             </div>
@@ -1490,7 +1490,7 @@ export const AddExpenseModal: React.FC = () => {
                 <span>Category</span>
                 {categoryHint && (
                   <span className="ml-1 px-1.5 py-0.5 rounded-full bg-accent/15 text-accent text-[10px] font-semibold">
-                    {categoryHint === 'history' ? 'Dari riwayat' : 'Saran otomatis'}
+                    {categoryHint === 'history' ? 'From history' : 'Auto suggestion'}
                   </span>
                 )}
               </label>

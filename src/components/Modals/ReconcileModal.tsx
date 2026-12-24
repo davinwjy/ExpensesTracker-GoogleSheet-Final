@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Copy, Plus, Scale, Trash2, Wand2, X } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
-import { formatDate, formatIdr, formatMasked, getLocalDateString, isTransactionLocked } from '../../lib/formatters';
+import { formatDate, formatIdr, formatMasked, getLocalDateString, isTransactionLocked, hideDigits } from '../../lib/formatters';
 import {
   ADJUSTMENT_CATEGORY,
   adjustmentFor,
@@ -23,9 +23,9 @@ interface ReconcileModalProps {
 }
 
 const REASON_TEXT: Record<SuspectReason, string> = {
-  double: 'Kemungkinan tercatat dua kali',
-  exact: 'Nominalnya sama persis dengan selisih',
-  typo: 'Kemungkinan salah ketik nominal',
+  double: 'Possibly recorded twice',
+  exact: 'Amount matches the difference exactly',
+  typo: 'Possibly a mistyped amount',
 };
 
 const daysAgo = (n: number) => {
@@ -94,7 +94,6 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
 
   const liability = isLiabilityAccount(account.type);
   const money = (v: number) => formatMasked(v, 'IDR', isPrivacyMode);
-  const blur = isPrivacyMode ? 'privacy-blur' : '';
   const adjustment = realBalance !== null ? adjustmentFor(account, realBalance) : null;
 
   // Plain-language hint about what the gap usually means.
@@ -104,12 +103,12 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
     if (liability) {
       hint =
         diff > 0
-          ? 'Tagihan asli lebih besar: mungkin ada transaksi kartu yang belum dicatat, atau ada pembayaran yang tercatat dua kali.'
-          : 'Tagihan asli lebih kecil: mungkin ada pembayaran tagihan atau refund yang belum dicatat.';
+          ? 'The real bill is higher: a card purchase may be missing, or a payment was recorded twice.'
+          : 'The real bill is lower: a bill payment or refund may be missing.';
     } else {
       hint = appHigher
-        ? 'Saldo asli lebih kecil: biasanya ada pengeluaran yang lupa dicatat (biaya admin, transfer, belanja), atau pemasukan yang tercatat dua kali.'
-        : 'Saldo asli lebih besar: biasanya ada pemasukan yang belum dicatat (gaji, bunga, cashback, refund), atau pengeluaran yang tercatat dua kali.';
+        ? 'The real balance is lower: usually an expense was not recorded (admin fee, transfer, purchase), or an income was recorded twice.'
+        : 'The real balance is higher: usually an income was not recorded (salary, interest, cashback, refund), or an expense was recorded twice.';
     }
   }
 
@@ -120,7 +119,7 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
       await fn();
       setConfirmDeleteId(null);
     } catch (err: any) {
-      setError(err?.message || 'Gagal menyimpan perubahan');
+      setError(err?.message || 'Could not save the change');
     } finally {
       setBusyId(null);
     }
@@ -135,7 +134,7 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
         accountId: account.id,
         category: ADJUSTMENT_CATEGORY,
         date: getLocalDateString(),
-        notes: 'Rekonsiliasi saldo',
+        notes: 'Balance reconciliation',
         idempotencyKey: `reconcile_${account.id}_${Date.now()}`,
       });
     });
@@ -160,14 +159,14 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
         <div className="flex items-center justify-between px-4 sm:px-5 pt-3 pb-2.5 border-b border-rule shrink-0">
           <div className="min-w-0">
             <h3 id="reconcile-title" className="font-serif text-xl font-bold text-ink truncate">
-              Cocokkan saldo
+              Reconcile balance
             </h3>
             <p className="text-xs text-ink-soft truncate">{account.name}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label="Close"
             className="w-9 h-9 flex items-center justify-center text-ink-soft hover:text-ink rounded-full bg-ink/5 hover:bg-ink/10 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -178,18 +177,18 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
           {/* App vs real */}
           <div className="grid grid-cols-2 gap-2">
             <div className="p-3 rounded-[16px] bg-ink/[0.04] min-w-0">
-              <p className="text-[11px] text-ink-soft">{liability ? 'Tagihan di aplikasi' : 'Saldo di aplikasi'}</p>
-              <p className={`text-base font-semibold tabular-nums truncate ${blur}`}>{money(account.balance)}</p>
+              <p className="text-[11px] text-ink-soft">{liability ? 'Bill in app' : 'Balance in app'}</p>
+              <p className="text-base font-semibold tabular-nums truncate">{hideDigits(money(account.balance), isPrivacyMode)}</p>
             </div>
             <div className="p-3 rounded-[16px] bg-ink/[0.04] min-w-0">
-              <p className="text-[11px] text-ink-soft">Terakhir dicocokkan</p>
-              <p className="text-base font-semibold truncate">{record ? formatDate(record.date).replace(/^Today$/, 'Hari ini').replace(/^Yesterday$/, 'Kemarin') : 'Belum pernah'}</p>
+              <p className="text-[11px] text-ink-soft">Last reconciled</p>
+              <p className="text-base font-semibold truncate">{record ? formatDate(record.date) : 'Never'}</p>
             </div>
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="reconcile-real" className="text-xs font-medium text-ink">
-              {liability ? 'Tagihan asli (aplikasi bank / kartu)' : 'Saldo asli di m-banking / dompet'}
+              {liability ? 'Real bill (bank / card app)' : 'Real balance in m-banking / wallet'}
             </label>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-soft select-none">
@@ -211,7 +210,7 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
               />
             </div>
             {realInput && realBalance === null && (
-              <p className="text-xs text-expense">Nominal tidak dikenali. Contoh: 2.450.000 atau 2,45jt</p>
+              <p className="text-xs text-expense">Amount not recognized. Example: 2.450.000 or 2,45jt</p>
             )}
           </div>
 
@@ -226,8 +225,8 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
             <div className="flex items-start gap-2.5 p-3 rounded-[16px] bg-income/10 text-income">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <div className="text-xs">
-                <p className="font-semibold">Saldo sudah cocok</p>
-                <p className="opacity-90">Tanggal pencocokan disimpan, jadi lain kali cukup periksa transaksi setelah hari ini.</p>
+                <p className="font-semibold">Balance matches</p>
+                <p className="opacity-90">The reconcile date is saved, so next time you only need to check transactions after today.</p>
               </div>
             </div>
           )}
@@ -237,11 +236,11 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
               <div className="p-3 rounded-[16px] bg-warn/10 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-warn flex items-center gap-1.5">
-                    <Scale className="w-3.5 h-3.5" /> Selisih
+                    <Scale className="w-3.5 h-3.5" /> Difference
                   </span>
-                  <span className={`text-base font-bold tabular-nums text-warn ${blur}`}>
+                  <span className="text-base font-bold tabular-nums text-warn">
                     {diff > 0 ? '+' : '−'}
-                    {money(Math.abs(diff))}
+                    {hideDigits(money(Math.abs(diff)), isPrivacyMode)}
                   </span>
                 </div>
                 <p className="text-xs text-ink-soft leading-relaxed">{hint}</p>
@@ -249,7 +248,7 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
 
               {suspects.length > 0 && (
                 <section className="space-y-1.5">
-                  <h4 className="text-xs font-semibold text-ink">Kemungkinan penyebab</h4>
+                  <h4 className="text-xs font-semibold text-ink">Possible causes</h4>
                   <div className="rounded-[16px] border border-rule divide-y divide-rule">
                     {suspects.map(({ tx, reason, fixedBalance }) => {
                       const correctedAmount =
@@ -265,8 +264,8 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
                               <p className="text-[11px] text-ink-soft truncate">{formatDate(tx.date)} · {tx.category}</p>
                               <p className="text-[11px] font-medium text-warn">{REASON_TEXT[reason]}</p>
                             </div>
-                            <span className={`text-[13px] font-semibold tabular-nums shrink-0 ${blur}`}>
-                              {money(tx.amount)}
+                            <span className="text-[13px] font-semibold tabular-nums shrink-0">
+                              {hideDigits(money(tx.amount), isPrivacyMode)}
                             </span>
                           </div>
                           <div className="flex items-center justify-end gap-1.5">
@@ -277,7 +276,7 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
                                 onClick={() => run(tx.id, () => updateTransaction(tx.id, { amount: correctedAmount }))}
                                 className="h-8 px-3 rounded-full bg-ink text-paper text-xs font-semibold cursor-pointer disabled:opacity-50"
                               >
-                                {busyId === tx.id ? 'Menyimpan…' : `Ubah jadi ${formatIdr(correctedAmount)}`}
+                                {busyId === tx.id ? 'Saving…' : `Change to ${formatIdr(correctedAmount)}`}
                               </button>
                             ) : confirmDeleteId === tx.id ? (
                               <>
@@ -286,7 +285,7 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
                                   onClick={() => setConfirmDeleteId(null)}
                                   className="h-8 px-3 rounded-full bg-ink/[0.06] text-xs font-medium cursor-pointer"
                                 >
-                                  Batal
+                                  Cancel
                                 </button>
                                 <button
                                   type="button"
@@ -294,17 +293,17 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
                                   onClick={() => run(tx.id, () => deleteTransaction(tx.id))}
                                   className="h-8 px-3 rounded-full bg-expense text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                                 >
-                                  {busyId === tx.id ? 'Menghapus…' : 'Ya, hapus'}
+                                  {busyId === tx.id ? 'Deleting…' : 'Yes, delete'}
                                 </button>
                               </>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(tx.id)}
-                                title={`Setelah dihapus, saldo jadi ${formatIdr(fixedBalance)}`}
+                                title={`After deleting, the balance becomes ${formatIdr(fixedBalance)}`}
                                 className="h-8 px-3 rounded-full bg-ink/[0.06] hover:bg-ink/[0.1] text-xs font-medium flex items-center gap-1.5 cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" /> Hapus transaksi ini
+                                <Trash2 className="w-3.5 h-3.5" /> Delete this transaction
                               </button>
                             )}
                           </div>
@@ -321,7 +320,7 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
                   onClick={openAddTransaction}
                   className="h-10 px-3 rounded-full bg-ink/[0.06] hover:bg-ink/[0.1] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Catat yang terlupa
+                  <Plus className="w-3.5 h-3.5" /> Add missing entry
                 </button>
                 <button
                   type="button"
@@ -329,14 +328,14 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
                   onClick={applyAdjustment}
                   className="h-10 px-3 rounded-full bg-ink text-paper text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  {busyId === 'adjust' ? 'Menyimpan…' : 'Sesuaikan saldo'}
+                  {busyId === 'adjust' ? 'Saving…' : 'Adjust balance'}
                 </button>
               </div>
               {adjustment && (
                 <p className="text-[11px] text-ink-soft leading-relaxed">
-                  "Sesuaikan saldo" mencatat {adjustment.type === 'expense' ? 'pengeluaran' : 'pemasukan'}{' '}
-                  <span className={blur}>{formatIdr(adjustment.amount)}</span> berkategori "{ADJUSTMENT_CATEGORY}". Transaksi ini
-                  tidak dihitung di grafik pengeluaran dan anggaran.
+                  "Adjust balance" records {adjustment.type === 'expense' ? 'an expense' : 'an income'} of{' '}
+                  <span>{hideDigits(formatIdr(adjustment.amount), isPrivacyMode)}</span> in the "{ADJUSTMENT_CATEGORY}" category. It is not
+                  counted in spending charts or budgets.
                 </p>
               )}
             </>
@@ -345,11 +344,11 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
           {/* Entries to check against the bank statement */}
           <section className="space-y-1.5 pt-1">
             <h4 className="text-xs font-semibold text-ink">
-              Transaksi sejak {record ? formatDate(record.date) : '14 hari terakhir'}{' '}
+              Transactions {record ? `since ${formatDate(record.date)}` : 'in the last 14 days'}{' '}
               <span className="text-ink-soft font-normal">({recent.length})</span>
             </h4>
             {recent.length === 0 ? (
-              <p className="text-xs text-ink-soft py-2">Belum ada transaksi di periode ini.</p>
+              <p className="text-xs text-ink-soft py-2">No transactions in this period.</p>
             ) : (
               <div className="rounded-[16px] border border-rule divide-y divide-rule">
                 {recent.map((tx) => {
@@ -363,9 +362,9 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ accountId, onClo
                           {formatDate(tx.date)} · {tx.category}
                         </p>
                       </div>
-                      <span className={`text-[13px] font-semibold tabular-nums shrink-0 ${up ? 'text-income' : 'text-expense'} ${blur}`}>
+                      <span className={`text-[13px] font-semibold tabular-nums shrink-0 ${up ? 'text-income' : 'text-expense'}`}>
                         {effect > 0 ? '+' : '−'}
-                        {money(Math.abs(effect))}
+                        {hideDigits(money(Math.abs(effect)), isPrivacyMode)}
                       </span>
                     </div>
                   );

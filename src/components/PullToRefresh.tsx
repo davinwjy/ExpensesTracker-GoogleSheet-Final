@@ -114,13 +114,13 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children }) => {
   const performSync = useCallback(async () => {
     setIsRefreshing(true);
     setSyncStatus('refreshing');
-    setStatusMessage('Menyinkronkan Google Sheet...');
+    setStatusMessage('Syncing Google Sheet...');
 
     try {
       if (isAppsScriptConnected || (appsScriptUrl && appsScriptUrl.startsWith('https://script.google.com'))) {
         await syncAppsScriptNow();
         setSyncStatus('success');
-        setStatusMessage('Google Sheet tersinkronisasi!');
+        setStatusMessage('Google Sheet synced!');
         try {
           if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
             navigator.vibrate([20, 40, 20]);
@@ -130,7 +130,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children }) => {
       } else if (isSheetsConnected || spreadsheetId) {
         await syncGoogleSheetsNow();
         setSyncStatus('success');
-        setStatusMessage('Google Sheet tersinkronisasi!');
+        setStatusMessage('Google Sheet synced!');
         try {
           if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
             navigator.vibrate([20, 40, 20]);
@@ -141,17 +141,17 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children }) => {
         // Fallback: Google Sheet not yet connected
         await refreshData();
         setSyncStatus('info' as any);
-        setStatusMessage('Data lokal diperbarui');
+        setStatusMessage('Local data refreshed');
         playSoftCompletionChime();
       }
     } catch (err: any) {
       console.warn('Pull-to-refresh sync failed:', err);
       setSyncStatus('error');
-      setStatusMessage('Gagal menyinkronkan data');
+      setStatusMessage('Could not sync data');
       showNotification({
         type: 'error',
-        title: 'Gagal Sinkronisasi Google Sheet',
-        message: err?.message || 'Pastikan Web App URL valid dan koneksi internet stabil.',
+        title: 'Google Sheet Sync Failed',
+        message: err?.message || 'Make sure the Web App URL is valid and your internet connection is stable.',
       });
     } finally {
       // Hold status message briefly for smooth UI feedback
@@ -230,7 +230,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children }) => {
 
         if (damped >= THRESHOLD) {
           setSyncStatus('threshold');
-          setStatusMessage('Lepas untuk sinkronisasi Google Sheet');
+          setStatusMessage('Release to sync Google Sheet');
 
           if (!hasTriggeredHaptic.current) {
             try {
@@ -242,7 +242,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children }) => {
           }
         } else {
           setSyncStatus('pulling');
-          setStatusMessage('Tarik ke bawah untuk refresh');
+          setStatusMessage('Pull down to refresh');
           hasTriggeredHaptic.current = false;
         }
 
@@ -327,10 +327,10 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children }) => {
 
         if (damped >= THRESHOLD) {
           setSyncStatus('threshold');
-          setStatusMessage('Lepas untuk sinkronisasi Google Sheet');
+          setStatusMessage('Release to sync Google Sheet');
         } else {
           setSyncStatus('pulling');
-          setStatusMessage('Tarik ke bawah untuk refresh');
+          setStatusMessage('Pull down to refresh');
         }
       } else {
         setPullDistance(0);
@@ -416,8 +416,8 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children }) => {
           <span className="truncate max-w-[220px]">
             {statusMessage ||
               (syncStatus === 'threshold'
-                ? 'Lepas untuk sinkronisasi Google Sheet'
-                : 'Tarik untuk refresh')}
+                ? 'Release to sync Google Sheet'
+                : 'Pull to refresh')}
           </span>
         </div>
       </div>
