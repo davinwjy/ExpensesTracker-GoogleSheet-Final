@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { NetWorthCarousel } from './NetWorthCarousel';
+import { TransactionCalendar } from './TransactionCalendar';
 import {
   formatIdr,
   formatUsd,
@@ -25,6 +26,14 @@ import {
   isMasterCategory,
 } from '../lib/formatters';
 import { STAGGER_ITEM, staggerStyle, PAGE_BTN_SECONDARY, PAGE_BTN_ICON } from '../lib/ui';
+
+type DashboardPanel = 'budget' | 'calendar' | 'recent';
+const PANEL_KEY = 'wealthtrack_dashboard_panel';
+const DASHBOARD_PANELS: Array<{ key: DashboardPanel; label: string }> = [
+  { key: 'budget', label: 'Budget' },
+  { key: 'calendar', label: 'Calendar' },
+  { key: 'recent', label: 'Recent' },
+];
 
 export const DashboardView: React.FC = () => {
   const {
@@ -51,6 +60,19 @@ export const DashboardView: React.FC = () => {
   const monthlyTransfersToInv = stats?.monthlyTransfersToInv || 0;
 
   const [recentFilter, setRecentFilter] = useState<'all' | 'expense' | 'income'>('all');
+  // One large section at a time keeps the Dashboard short; the choice is remembered on this device.
+  const [panel, setPanelState] = useState<DashboardPanel>(() => {
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(PANEL_KEY) : null;
+    return DASHBOARD_PANELS.some((p) => p.key === saved) ? (saved as DashboardPanel) : 'budget';
+  });
+  const setPanel = (next: DashboardPanel) => {
+    setPanelState(next);
+    try {
+      localStorage.setItem(PANEL_KEY, next);
+    } catch {
+      /* storage unavailable: the choice just is not remembered */
+    }
+  };
   const recentTransactions = useMemo(() => {
     const filtered =
       recentFilter === 'expense'
@@ -145,8 +167,8 @@ export const DashboardView: React.FC = () => {
   return (
     <div className="space-y-3 sm:space-y-4 animate-in fade-in pb-10 min-w-0">
 
-      {/* NET WORTH OVERVIEW: hero card + bento metric tiles */}
-      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      {/* NET WORTH OVERVIEW: hero card + one slim row of this month's figures */}
+      <div className="space-y-3 sm:space-y-4 min-w-0">
         <NetWorthCarousel
           stats={stats}
           accounts={accounts}
@@ -159,55 +181,51 @@ export const DashboardView: React.FC = () => {
           onOpenInvestments={() => setActiveTab('investments')}
         />
 
-        {/* Bento Monthly Summary Tiles */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 content-stretch">
-          {/* Monthly Expenses */}
-          <div className="rounded-panel bg-sheet p-4 sm:p-5 min-w-0 flex flex-col justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft min-w-0">
-              <span className="w-6 h-6 rounded-full bg-expense/10 text-expense flex items-center justify-center shrink-0">
-                <Receipt className="w-3 h-3" />
-              </span>
-              <span className="sm:hidden truncate">Expenses</span>
-              <span className="hidden sm:inline truncate">Monthly Expenses</span>
+        {/* This month: Expenses, Inflow, Invested in one slim row */}
+        <div className="rounded-panel bg-sheet px-2 py-3 sm:px-4 sm:py-4 grid grid-cols-3 divide-x divide-rule min-w-0">
+          {(
+            [
+              ['Expenses', monthlyExpenses, 'text-expense', Receipt],
+              ['Inflow', monthlyIncomes, 'text-income', ArrowDownRight],
+              ['Invested', monthlyTransfersToInv, 'text-ink', TrendingUp],
+            ] as const
+          ).map(([label, value, tone, Icon]) => (
+            <div key={label} className="px-1 sm:px-4 min-w-0 text-center sm:text-left">
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs font-medium text-ink-soft min-w-0">
+                <Icon className={`w-3 h-3 shrink-0 ${tone === 'text-ink' ? 'text-accent' : tone}`} aria-hidden="true" />
+                <span className="truncate">{label}</span>
+              </div>
+              {/* Phones drop the "Rp" so eight- and nine-digit amounts are not cut off. */}
+              <p className={`mt-1 text-[13px] sm:text-lg font-semibold tabular-nums truncate ${tone}`} title={formatIdr(value)}>
+                <span className="sm:hidden">{formatIdr(value).replace(/^Rp\s*/, '')}</span>
+                <span className="hidden sm:inline">{formatIdr(value)}</span>
+              </p>
             </div>
-            <p className={`text-[15px] sm:text-xl font-medium text-expense tabular-nums truncate`}>
-              {formatIdr(monthlyExpenses)}
-            </p>
-          </div>
-
-          {/* Monthly Inflow */}
-          <div className="rounded-panel bg-sheet p-4 sm:p-5 min-w-0 flex flex-col justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft min-w-0">
-              <span className="w-6 h-6 rounded-full bg-income/10 text-income flex items-center justify-center shrink-0">
-                <ArrowDownRight className="w-3 h-3" />
-              </span>
-              <span className="sm:hidden truncate">Inflow</span>
-              <span className="hidden sm:inline truncate">Monthly Inflow</span>
-            </div>
-            <p className={`text-[15px] sm:text-xl font-medium text-income tabular-nums truncate`}>
-              {formatIdr(monthlyIncomes)}
-            </p>
-          </div>
-
-          {/* Invested This Month */}
-          <div className="col-span-2 rounded-panel bg-sheet p-4 sm:p-5 min-w-0 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft min-w-0">
-              <span className="w-6 h-6 rounded-full bg-accent/10 text-accent flex items-center justify-center shrink-0">
-                <TrendingUp className="w-3 h-3" />
-              </span>
-              <span className="sm:hidden truncate">Invested</span>
-              <span className="hidden sm:inline truncate">Invested This Month</span>
-            </div>
-            <p className={`text-[15px] sm:text-xl font-medium text-ink tabular-nums truncate`}>
-              {formatIdr(monthlyTransfersToInv)}
-            </p>
-          </div>
+          ))}
         </div>
       </div>
 
-      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] items-start">
+      {/* Section switcher: Budget / Calendar / Recent */}
+      <div className="grid grid-cols-3 gap-0.5 p-1 rounded-full bg-ink/[0.04] min-w-0" role="tablist" aria-label="Dashboard section">
+        {DASHBOARD_PANELS.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            role="tab"
+            aria-selected={panel === p.key}
+            onClick={() => setPanel(p.key)}
+            className={`h-9 rounded-full text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
+              panel === p.key ? 'bg-sheet text-ink font-semibold shadow-sm' : 'text-ink-soft hover:text-ink'
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="min-w-0">
       {/* BUDGET USED PIE CHART BY CATEGORY */}
-      {(() => {
+      {panel === 'budget' && (() => {
         const radius = 38;
         const circumference = 2 * Math.PI * radius;
         const selectedSlice = budgetCategorySlices.find((s) => s.category === activeBudgetSlice) || null;
@@ -445,7 +463,20 @@ export const DashboardView: React.FC = () => {
         );
       })()}
 
+      {/* CALENDAR: expenses and income per day */}
+      {panel === 'calendar' && (
+      <TransactionCalendar
+        transactions={transactions}
+        accounts={accounts}
+        onOpenTransaction={(tx) => {
+          setEditingTransaction(tx);
+          setIsAddExpenseOpen(true);
+        }}
+      />
+      )}
+
       {/* RECENT TRANSACTIONS (FULL-WIDTH ULTRA-COMPACT SUMMARY ROWS) */}
+      {panel === 'recent' && (
       <section className="rounded-panel bg-sheet p-2 sm:p-3 min-w-0">
         <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-2">
           <div className="flex items-baseline gap-2 min-w-0">
@@ -632,6 +663,7 @@ export const DashboardView: React.FC = () => {
           </div>
         )}
       </section>
+      )}
       </div>
     </div>
   );
