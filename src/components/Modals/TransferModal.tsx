@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import { formatIdr, formatSameAccountTransferError, getLocalDateString } from '../../lib/formatters';
-import { currencySymbol, formatMoney, getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../../lib/currency';
+import { currencySymbol, formatMoney, getIdrRate, isForeignCurrency, normalizeCurrency } from '../../lib/currency';
 import { InvestmentCategory } from '../../types';
 import { SheetGrabber } from '../SheetGrabber';
 import { symbolPad } from '../../lib/ui';
@@ -218,13 +218,13 @@ export const TransferModal: React.FC = () => {
         : 'IDR'
       : currencyOfClass(newInvCategory);
   const targetSymbol = currencySymbol(targetCurrency);
-  // Rate a holding starts from: its broker rate, else the market rate of its currency
+  // Rate a top-up starts from: today's market rate of the holding's currency
   const rateForHolding = (inv?: { currency?: string; customExchangeRate?: number } | null) =>
-    inv && isForeignCurrency(inv.currency) ? holdingIdrRate(inv, usdIdrRate) : usdIdrRate;
+    inv && isForeignCurrency(inv.currency) ? getIdrRate(inv.currency, usdIdrRate) : usdIdrRate;
   // Market rate of the target currency in IDR
   const spotRate = getIdrRate(targetCurrency, usdIdrRate);
   const numericRate =
-    Number(exchangeRate) || (selectedInvestment ? holdingIdrRate(selectedInvestment, usdIdrRate) : 0) || spotRate;
+    Number(exchangeRate) || spotRate;
 
   const categoryOptions =
     holdingTypes && holdingTypes.length > 0

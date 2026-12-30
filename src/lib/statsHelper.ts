@@ -1,6 +1,6 @@
 import { Account, Transaction, Investment, DashboardStats } from '../types';
 import { isSpendingTransaction } from './formatters';
-import { holdingIdrRate, isForeignCurrency } from './currency';
+import { holdingIdrRate, isForeignCurrency, marketIdrRate } from './currency';
 
 export function computeStats(
   accounts: Account[],
@@ -33,10 +33,10 @@ export function computeStats(
     let valIdr = 0;
     let valUsd = 0;
     if (isForeignCurrency(inv.currency)) {
-      // Held in another currency: converted with the holding's own rate (broker rate, else market)
-      const effectiveRate = holdingIdrRate(inv, rate);
-      costIdr = inv.amountInvested * effectiveRate;
-      valIdr = inv.currentValue * effectiveRate;
+      // Held in another currency: cost at the rate it was bought, value at today's rate,
+      // so the unrealized result includes the exchange-rate move
+      costIdr = inv.amountInvested * holdingIdrRate(inv, rate);
+      valIdr = inv.currentValue * marketIdrRate(inv, rate);
       // For the per-class figure this is the value in the asset's own currency
       valUsd = inv.currentValue;
       totalInvestmentValueUsd += inv.currency === 'USD' ? inv.currentValue : rate > 0 ? valIdr / rate : 0;

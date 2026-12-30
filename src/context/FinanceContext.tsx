@@ -25,7 +25,8 @@ import { isFirebaseActive, syncFirestoreOnline } from '../lib/firebase';
 import { firestoreService } from '../lib/firestoreService';
 import { computeStats } from '../lib/statsHelper';
 import { exchangeRateService } from '../lib/exchangeRateService';
-import { currencyInfo, getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../lib/currency';
+import { currencyInfo, formatMoney, getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../lib/currency';
+import { buildSaleKey, parseSale, planSale } from '../lib/investmentSale';
 import { closeTopPopup, useBackClose } from '../lib/backStack';
 import { offlineSyncManager } from '../lib/offlineSync';
 import {
@@ -41,6 +42,7 @@ import {
   isMasterCategory,
   isExcludedSystemExpenseTransaction,
   getLocalDateString,
+  formatIdr,
 } from '../lib/formatters';
 import {
   googleSheetsService,
@@ -200,6 +202,17 @@ interface FinanceContextType {
     notes?: string;
   }) => Promise<void>;
   updateInvestment: (id: string, data: Partial<Investment>) => Promise<void>;
+  /** Sells part or all of an asset into a bank or cash account. Returns the result against cost, in IDR. */
+  sellInvestment: (data: {
+    investmentId: string;
+    /** Amount to sell, in the asset's own currency. */
+    amount: number;
+    /** Money received, in IDR. */
+    proceedsIdr: number;
+    toAccountId: string;
+    date?: string;
+    notes?: string;
+  }) => Promise<{ realizedIdr: number }>;
   deleteInvestment: (
     id: string,
     options?: { refundToBank?: boolean; refundAccountId?: string; refundAmountIdr?: number }
@@ -802,6 +815,42 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       cancelled = true;
     };
   }, [isAuthenticated, isFirebase, user?.id]);
+
+  // The account's list wins, so a class added on the phone also exists on the web and the other
+  // way round. An account that never saved one gets this device's list uploaded once.
+  useEffect(() => {
+    if (!isFirebase || !user?.id) return;
+    let cancelled = false;
+    firestoreService.getUserHoldingTypes(user.id).then((remote) => {
+      if (cancelled) return;
+      if (remote) {
+        try {
+          setHoldingTypes(localDb.replaceHoldingTypes(remote).holdingTypes);
+        } catch {
+          setHoldingTypes(remote);
+        }
+        return;
+      }
+      try {
+        const local = localDb.getHoldingTypes().holdingTypes;
+        if (local.some((h) => !h.isSystem)) firestoreService.saveUserHoldingTypes(user.id, local).catch(() => {});
+      } catch {}
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isFirebase, user?.id]);
+
+  /** Copies this device's asset classes to the account after a change. */
+  const syncHoldingTypesToAccount = async () => {
+    if (!isFirebase || !user?.id) return;
+    try {
+      const list = localDb.getHoldingTypes().holdingTypes;
+      await firestoreService.saveUserHoldingTypes(user.id, list);
+    } catch (err) {
+      console.warn('Saving asset classes to the account failed:', err);
+    }
+  };
 
   // A holding synced from the Sheet can use a class this device has never seen (it was added on
   // another device). Show such a class too, in the holding's own currency, so it is not hidden.
@@ -2418,6 +2467,22 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     }
 
+    // 3b. Deleting a sale puts the sold part (and its cost) back into the asset
+    const sale = parseSale(target);
+    if (sale) {
+      const soldInv = updatedInvestments.find((inv) => inv.id === sale.investmentId);
+      if (soldInv) {
+        const decimals = isForeignCurrency(soldInv.currency) ? currencyInfo(soldInv.currency).decimals : 0;
+        modInv = {
+          ...soldInv,
+          amountInvested: Number(((soldInv.amountInvested || 0) + sale.costRemoved).toFixed(decimals)),
+          currentValue: Number(((soldInv.currentValue || 0) + sale.sold).toFixed(decimals)),
+          updatedAt: now,
+        };
+        updatedInvestments = updatedInvestments.map((inv) => (inv.id === modInv!.id ? modInv! : inv));
+      }
+    }
+
     // Immediate optimistic update
     const nextTxs = transactions.filter((t) => !deletedIds.includes(t.id));
     setAccounts(updatedAccounts);
@@ -2517,6 +2582,15 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (next.transactions) setTransactions(nextTransactions);
     if (next.investments) setInvestments(nextInvestments);
     setStats(computeStats(nextAccounts, nextTransactions, nextInvestments, usdIdrRate));
+  };
+
+  /** IDR rate for the cost basis after adding `addedAmount` (asset currency) bought at `rate`. */
+  const averageCostRate = (inv: Investment, addedAmount: number, rate: number): number => {
+    const held = Number(inv.amountInvested) || 0;
+    const heldRate = holdingIdrRate(inv, usdIdrRate);
+    const total = held + addedAmount;
+    if (total <= 0 || held <= 0) return rate;
+    return Number(((held * heldRate + addedAmount * rate) / total).toFixed(2));
   };
 
   const transferFunds = async (data: {
@@ -2743,7 +2817,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ...targetInv,
           amountInvested: targetInv.amountInvested + addedCost,
           currentValue: targetInv.currentValue + addedVal,
-          customExchangeRate: isForeign ? rate : targetInv.customExchangeRate,
+          // Cost basis rate: average of what was already held and this top-up, weighted by amount
+          customExchangeRate: isForeign ? averageCostRate(targetInv, addedCost, rate) : targetInv.customExchangeRate,
           updatedAt: now,
         };
         const updatedFrom = { ...fromAcc, balance: fromAcc.balance - data.amountIdr, updatedAt: now };
@@ -2938,6 +3013,92 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await refreshData();
   };
 
+  const sellInvestment = async (data: {
+    investmentId: string;
+    amount: number;
+    proceedsIdr: number;
+    toAccountId: string;
+    date?: string;
+    notes?: string;
+  }): Promise<{ realizedIdr: number }> => {
+    assertOnline('Selling an asset');
+    if (!appsScriptUrl && !spreadsheetId && !(isFirebase && user)) {
+      throw new Error('Selling an asset needs a signed-in account or a connected Google Sheet.');
+    }
+    const inv = investments.find((i) => i.id === data.investmentId);
+    if (!inv) throw new Error('Asset not found');
+    const toAcc = accounts.find((a) => a.id === data.toAccountId);
+    if (!toAcc || (toAcc.type !== 'bank' && toAcc.type !== 'cash')) {
+      throw new Error('Choose a bank or cash account to receive the money.');
+    }
+    const amount = Number(data.amount);
+    const proceeds = Math.round(Number(data.proceedsIdr));
+    const held = Number(inv.currentValue) || 0;
+    if (!(amount > 0)) throw new Error('Enter how much to sell.');
+    if (amount > held + 1e-9) throw new Error(`You can sell at most ${formatMoney(held, inv.currency)}.`);
+    if (!(proceeds > 0)) throw new Error('Enter the money received.');
+
+    const foreign = isForeignCurrency(inv.currency);
+    const plan = planSale({
+      currentValue: held,
+      amountInvested: inv.amountInvested,
+      amount,
+      proceedsIdr: proceeds,
+      costRate: holdingIdrRate(inv, usdIdrRate),
+      decimals: foreign ? currencyInfo(inv.currency).decimals : 0,
+    });
+
+    const now = new Date().toISOString();
+    const stamp = Date.now();
+    const updatedInv: Investment = {
+      ...inv,
+      currentValue: plan.remainingValue,
+      amountInvested: plan.remainingCost,
+      updatedAt: now,
+    };
+    const updatedTo: Account = { ...toAcc, balance: toAcc.balance + proceeds, updatedAt: now };
+    const result = `${plan.realizedIdr >= 0 ? 'gain' : 'loss'} ${formatIdr(Math.abs(plan.realizedIdr))}`;
+    const tx: Transaction = {
+      id: 'tx_sale_' + stamp,
+      userId: user?.id || 'usr_local',
+      type: 'transfer',
+      amount: proceeds,
+      accountId: '',
+      toAccountId: toAcc.id,
+      toInvestmentId: inv.id,
+      amountUsd: foreign ? plan.sold : undefined,
+      category: `Sold ${inv.name}`,
+      date: data.date || getLocalDateString(),
+      notes: data.notes?.trim() || `Sold ${formatMoney(plan.sold, inv.currency)} of ${inv.name} · ${result}`,
+      createdAt: now,
+      idempotencyKey: buildSaleKey({ investmentId: inv.id, sold: plan.sold, costRemoved: plan.costRemoved }, stamp),
+    };
+
+    applyLocalChange({
+      accounts: accounts.map((a) => (a.id === updatedTo.id ? updatedTo : a)),
+      transactions: [tx, ...transactions],
+      investments: investments.map((i) => (i.id === updatedInv.id ? updatedInv : i)),
+    });
+
+    syncToSheets(SHEET_TAB_NAMES.INVESTMENTS, 'UPDATE', updatedInv.id, [
+      updatedInv.id, updatedInv.name, updatedInv.category, updatedInv.units || 1, updatedInv.amountInvested, updatedInv.currentValue, updatedInv.currency || 'IDR', updatedInv.customExchangeRate || '', updatedInv.platform || '', updatedInv.notes || '', updatedInv.createdAt, updatedInv.updatedAt
+    ]);
+    syncToSheets(SHEET_TAB_NAMES.ACCOUNTS, 'UPDATE', updatedTo.id, [
+      updatedTo.id, updatedTo.name, updatedTo.type, updatedTo.balance, 'IDR',
+      updatedTo.accountNumber || '', updatedTo.creditLimit || 0, updatedTo.billingDate || '', updatedTo.dueDate || '', updatedTo.cardNetwork || '', updatedTo.last4Digits || '', updatedTo.createdAt, updatedTo.updatedAt
+    ]);
+    syncToSheets(SHEET_TAB_NAMES.EXPENSES, 'CREATE', tx.id, [
+      tx.id, tx.date, tx.amount, tx.category, tx.notes || '', tx.accountId, tx.type, tx.toAccountId || '', tx.toInvestmentId || '', tx.createdAt, now, tx.idempotencyKey || ''
+    ]);
+
+    if (!appsScriptUrl && !spreadsheetId && isFirebase && user) {
+      await firestoreService.saveInvestment(updatedInv);
+      await firestoreService.saveAccount(updatedTo);
+      await firestoreService.saveTransaction(tx);
+    }
+    return { realizedIdr: plan.realizedIdr };
+  };
+
   const deleteInvestment = async (
     id: string,
     options?: { refundToBank?: boolean; refundAccountId?: string; refundAmountIdr?: number }
@@ -3105,6 +3266,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     assertOnline('Adding a holding type');
     const res = await holdingTypeStore.addHoldingType(data);
     setHoldingTypes((prev) => [...prev.filter((h) => h.id !== res.holdingType.id), res.holdingType]);
+    await syncHoldingTypesToAccount();
     await refreshData();
   };
 
@@ -3112,6 +3274,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     assertOnline('Updating a holding type');
     const res = await holdingTypeStore.updateHoldingType(id, data);
     setHoldingTypes((prev) => prev.map((h) => (h.id === id ? res.holdingType : h)));
+    await syncHoldingTypesToAccount();
     await refreshData();
   };
 
@@ -3119,6 +3282,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     assertOnline('Deleting a holding type');
     await holdingTypeStore.deleteHoldingType(id);
     setHoldingTypes((prev) => prev.filter((h) => h.id !== id));
+    await syncHoldingTypesToAccount();
     await refreshData();
   };
 
@@ -4015,6 +4179,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         transferFunds,
         addInvestment,
         updateInvestment,
+        sellInvestment,
         deleteInvestment,
         updateRate,
         payCreditCardBill,

@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
+import { isSaleTransaction } from '../lib/investmentSale';
 import {
   formatIdr,
   formatCurrency,
@@ -712,7 +713,9 @@ export const ExpensesView: React.FC = () => {
                   tx.type === 'bank_to_investment'
                     ? `Funded ${targetInv?.name || 'Investment'}`
                     : tx.type === 'transfer'
-                    ? `Transfer to ${destAcc?.name || 'Cash'}`
+                    ? isSaleTransaction(tx)
+                    ? `Sold ${targetInv?.name || 'Investment'}`
+                    : `Transfer to ${destAcc?.name || 'Cash'}`
                     : tx.category || 'General';
 
                 const badge = lockStatus.isBillPayment
@@ -792,7 +795,7 @@ export const ExpensesView: React.FC = () => {
                           {notes && <span className="truncate">{notes}</span>}
                           {notes && <span aria-hidden="true">·</span>}
                           <span className={notes ? 'truncate shrink-0 max-w-[45%]' : 'truncate'}>
-                            {sourceAcc?.name || 'Account'}
+                            {sourceAcc?.name || destAcc?.name || 'Account'}
                           </span>
                         </div>
                       </div>
@@ -809,7 +812,7 @@ export const ExpensesView: React.FC = () => {
                               : 'text-ink'
                           }`}
                         >
-                          {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
+                          {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' || isSaleTransaction(tx) ? '+' : ''}
                           {formatIdr(tx.amount)}
                         </div>
                         {tx.type === 'bank_to_investment' && tx.amountUsd && (
@@ -940,13 +943,15 @@ export const ExpensesView: React.FC = () => {
                             : tx.type === 'bank_to_investment'
                             ? `Funded ${targetInv?.name || 'Investment'}`
                             : tx.type === 'transfer'
-                            ? `Transfer to ${destAcc?.name || 'Cash'}`
+                            ? isSaleTransaction(tx)
+                    ? `Sold ${targetInv?.name || 'Investment'}`
+                    : `Transfer to ${destAcc?.name || 'Cash'}`
                             : tx.category || 'General'}
                         </td>
 
                         {/* Account */}
                         <td className="py-2 px-3 text-ink-soft text-xs whitespace-nowrap">
-                          {sourceAcc?.name || 'Account'}
+                          {sourceAcc?.name || destAcc?.name || 'Account'}
                         </td>
 
                         {/* Notes */}
@@ -969,7 +974,7 @@ export const ExpensesView: React.FC = () => {
                                 : 'text-ink'
                             }`}
                           >
-                            {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
+                            {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' || isSaleTransaction(tx) ? '+' : ''}
                             {formatIdr(tx.amount)}
                           </span>
                           {tx.type === 'bank_to_investment' && tx.amountUsd && (

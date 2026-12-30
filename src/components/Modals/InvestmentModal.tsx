@@ -16,6 +16,7 @@ import { InvestmentCategory } from '../../types';
 import { formatIdr } from '../../lib/formatters';
 import { currencySymbol, formatMoney, getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../../lib/currency';
 import { symbolPad } from '../../lib/ui';
+import { isSaleTransaction } from '../../lib/investmentSale';
 import { SheetGrabber } from '../SheetGrabber';
 
 // Built-in classes show their short code on the picker; classes the user added show their name
@@ -88,9 +89,8 @@ export const InvestmentModal: React.FC = () => {
   const symbol = currencySymbol(currency);
   // Market rate of the holding's currency in IDR
   const spotRate = getIdrRate(currency, usdIdrRate);
-  const effectiveRate = isForeign
-    ? (Number(customExchangeRate) > 0 ? Number(customExchangeRate) : spotRate)
-    : usdIdrRate;
+  // The IDR preview shows what the holding is worth today, so it uses the market rate
+  const effectiveRate = isForeign ? spotRate : usdIdrRate;
 
   const wasOpenRef = React.useRef(false);
   const lastEditingInvestmentIdRef = React.useRef<string | null | undefined>(undefined);
@@ -247,7 +247,11 @@ export const InvestmentModal: React.FC = () => {
       : Math.round(editingInvestment.currentValue || editingInvestment.amountInvested || 0)
     : 0;
   const refundAmountIdr = linkedFundingTotalIdr > 0 ? linkedFundingTotalIdr : fallbackAssetIdr;
-  const canRefundToBank = refundAmountIdr > 0 && bankCashAccounts.length > 0;
+  // After a sale, refunding the funding would pay that money out twice
+  const hasSales = editingInvestment
+    ? transactions.some((t) => isSaleTransaction(t) && t.toInvestmentId === editingInvestment.id)
+    : false;
+  const canRefundToBank = !hasSales && refundAmountIdr > 0 && bankCashAccounts.length > 0;
 
   const toggleConfirmDelete = () => {
     if (confirmDelete) {
@@ -495,7 +499,7 @@ export const InvestmentModal: React.FC = () => {
             <div className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-1">
               <div className="flex items-center justify-between text-xs">
                 <label className="font-medium text-ink">
-                  Broker FX Rate (IDR/{currency})
+                  Purchase FX Rate (IDR/{currency})
                 </label>
                 <span className="text-xs text-ink-soft ">
                   Spot: {formatIdr(spotRate)}
@@ -514,6 +518,9 @@ export const InvestmentModal: React.FC = () => {
                   className="w-full h-8.5 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pl-7.5 pr-2.5 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums"
                 />
               </div>
+              <p className="text-xs text-ink-soft">
+                Used for the cost basis only. The value in IDR follows today's rate.
+              </p>
             </div>
           )}
 

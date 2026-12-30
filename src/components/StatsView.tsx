@@ -16,6 +16,8 @@ const ASSET_SLICES = [
 ];
 const CASH_COLOR = '#c27c3e';
 const OTHER_COLOR = '#9a9f94';
+// Colors for asset classes the user added, distinct from the built-in ones above
+const EXTRA_SLICE_COLORS = ['#b5607a', '#8fa14a', '#5b6fa8', '#9c6b5a', '#b97fd0', '#6fa08a'];
 
 export const StatsView: React.FC = () => {
   const {
@@ -23,6 +25,7 @@ export const StatsView: React.FC = () => {
     accounts,
     transactions,
     investments,
+    holdingTypes,
     expenseCategories,
     incomeCategories,
     isPrivacyMode,
@@ -119,11 +122,23 @@ export const StatsView: React.FC = () => {
   const periodText = isCurrentMonth ? 'this month' : `in ${monthLabel}`;
 
   // Asset allocation: every slice its own color, share of total assets (debts not subtracted).
-  const knownInvestments = ASSET_SLICES.reduce((sum, a) => sum + (categoryAllocations[a.key]?.idrValue || 0), 0);
+  // One slice per asset class that holds something, including classes the user added
+  const classSlices = Object.entries(categoryAllocations)
+    .filter(([, alloc]) => (alloc?.idrValue || 0) > 0)
+    .map(([key, alloc], index) => {
+      const known = ASSET_SLICES.find((a) => a.key === key);
+      return {
+        key,
+        label: known?.label || holdingTypes.find((h) => h.id === key)?.label || key.replace(/_/g, ' '),
+        value: alloc.idrValue,
+        color: known?.color || EXTRA_SLICE_COLORS[index % EXTRA_SLICE_COLORS.length],
+      };
+    });
+  const knownInvestments = classSlices.reduce((sum, a) => sum + a.value, 0);
   const allocation = [
     { key: 'cash', label: 'Cash & Banks', value: liquidCash, color: CASH_COLOR },
-    ...ASSET_SLICES.map((a) => ({ key: a.key, label: a.label, value: categoryAllocations[a.key]?.idrValue || 0, color: a.color })),
-    { key: 'other', label: 'Other Investments', value: Math.max(0, totalInvestment - knownInvestments), color: OTHER_COLOR },
+    ...classSlices,
+    { key: 'other', label: 'Other Investments', value: Math.max(0, Math.round(totalInvestment - knownInvestments)), color: OTHER_COLOR },
   ]
     .filter((a) => a.value > 0)
     .sort((a, b) => b.value - a.value);

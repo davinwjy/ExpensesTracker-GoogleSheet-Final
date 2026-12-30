@@ -22,7 +22,7 @@ import {
   Unsubscribe,
 } from 'firebase/firestore';
 import { firebaseAuth, firestoreDb } from './firebase';
-import { User, Account, Transaction, Investment, UserSettings, CategoryBudget, CustomTransactionCategory } from '../types';
+import { User, Account, Transaction, Investment, UserSettings, CategoryBudget, CustomTransactionCategory, HoldingType } from '../types';
 import { isUserAdmin } from './admin';
 import { isEmailExplicitlyDisconnected } from './appsScriptService';
 
@@ -599,6 +599,30 @@ export const firestoreService = {
         { merge: true }
       ),
     ]);
+  },
+
+  /**
+   * Asset classes saved on the account, so a class added on one device shows up on the others.
+   * Returns null when the account has never saved any (lets the caller upload the device's list).
+   */
+  async getUserHoldingTypes(userId: string): Promise<HoldingType[] | null> {
+    if (!firestoreDb || !userId) return null;
+    try {
+      const snap = await getDoc(doc(firestoreDb, 'settings', userId));
+      const list = snap.exists() ? (snap.data() as any)?.holdingTypes : undefined;
+      return Array.isArray(list) && list.length > 0 ? list : null;
+    } catch {
+      return null;
+    }
+  },
+
+  async saveUserHoldingTypes(userId: string, list: HoldingType[]): Promise<void> {
+    if (!firestoreDb || !userId) return;
+    await setDoc(
+      doc(firestoreDb, 'settings', userId),
+      sanitizeForFirestore({ userId, holdingTypes: list }),
+      { merge: true }
+    );
   },
 
   /** Duplicate groups the user marked as "not a duplicate" in Data & Sync (sorted tx ids joined by ","). */

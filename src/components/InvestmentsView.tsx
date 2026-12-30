@@ -12,13 +12,16 @@ import {
   X,
   Layers,
   Wallet,
+  ArrowDownToLine,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatMasked, hideDigits } from '../lib/formatters';
 import { Investment } from '../types';
 import { useBackClose } from '../lib/backStack';
 import { SheetGrabber } from './SheetGrabber';
-import { getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../lib/currency';
+import { SellAssetPopup } from './SellAssetPopup';
+import { isSaleTransaction } from '../lib/investmentSale';
+import { holdingIdrRate, isForeignCurrency, marketIdrRate, normalizeCurrency } from '../lib/currency';
 import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY, STAGGER_ITEM, staggerStyle } from '../lib/ui';
 
 export const InvestmentsView: React.FC = () => {
@@ -49,6 +52,9 @@ export const InvestmentsView: React.FC = () => {
     if (!isDeleting) setDeletingId(null);
   };
   useBackClose(selectedAsset !== null, closeDeletePopup);
+  // Asset whose Sell popup is open
+  const [sellingId, setSellingId] = useState<string | null>(null);
+  const sellingAsset = sellingId ? investments.find((i) => i.id === sellingId) ?? null : null;
 
   const bankCashAccounts = accounts.filter((a) => a.type === 'bank' || a.type === 'cash');
 
@@ -66,12 +72,11 @@ export const InvestmentsView: React.FC = () => {
 
   investments.forEach((inv) => {
     if (isForeignCurrency(inv.currency)) {
-      // Market rate of the holding's own currency
-      const rate = getIdrRate(inv.currency, usdIdrRate);
-      const valIdr = (inv.currentValue || 0) * rate;
+      // Value at today's rate, cost at the rate it was bought
+      const valIdr = (inv.currentValue || 0) * marketIdrRate(inv, usdIdrRate);
       totalValueUsd += inv.currency === 'USD' ? inv.currentValue || 0 : valIdr / (usdIdrRate || 1);
       totalValueIdr += valIdr;
-      totalInvestedIdr += (inv.amountInvested || 0) * rate;
+      totalInvestedIdr += (inv.amountInvested || 0) * holdingIdrRate(inv, usdIdrRate);
     } else {
       const valIdr = inv.currentValue || 0;
       totalValueIdr += valIdr;
@@ -121,12 +126,20 @@ export const InvestmentsView: React.FC = () => {
     ? isForeignCurrency(selectedAsset.currency)
       ? Math.round(
           (selectedAsset.currentValue || selectedAsset.amountInvested || 0) *
-            holdingIdrRate(selectedAsset, usdIdrRate)
+            marketIdrRate(selectedAsset, usdIdrRate)
         )
       : Math.round(selectedAsset.currentValue || selectedAsset.amountInvested || 0)
     : 0;
-  const selectedAssetRefundAmountIdr =
-    selectedAssetFundingTotalIdr > 0 ? selectedAssetFundingTotalIdr : selectedAssetFallbackIdr;
+  // Once part of an asset was sold, "refund the funding" would pay that money out twice,
+  // so the refund choice is only offered for assets with no sales.
+  const selectedAssetHasSales = selectedAsset
+    ? transactions.some((t) => isSaleTransaction(t) && t.toInvestmentId === selectedAsset.id)
+    : false;
+  const selectedAssetRefundAmountIdr = selectedAssetHasSales
+    ? 0
+    : selectedAssetFundingTotalIdr > 0
+    ? selectedAssetFundingTotalIdr
+    : selectedAssetFallbackIdr;
 
   // Name of an asset class as the user wrote it ("SGD Holdings"), not its internal id ("SGD_Holdings")
   const classLabel = (id: string) => holdingTypes.find((h) => h.id === id)?.label || id;
@@ -376,7 +389,7 @@ export const InvestmentsView: React.FC = () => {
               <div key={activeCategoryFilter} className="md:hidden divide-y divide-rule">
                 {filteredInvestments.map((inv, index) => {
                   const isForeign = isForeignCurrency(inv.currency);
-                  const effectiveRate = holdingIdrRate(inv, usdIdrRate);
+                  const effectiveRate = marketIdrRate(inv, usdIdrRate);
                   const cost = inv.amountInvested || 0;
                   const current = inv.currentValue || 0;
                   const pnl = current - cost;
@@ -428,6 +441,15 @@ export const InvestmentsView: React.FC = () => {
                         <span className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
+                            onClick={() => setSellingId(inv.id)}
+                            disabled={current <= 0}
+                            className="h-9 px-3.5 rounded-full bg-ink/[0.05] hover:bg-ink/[0.09] text-ink text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <ArrowDownToLine className="w-3.5 h-3.5 text-ink-soft" />
+                            <span>Sell</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => openEdit(inv)}
                             className="h-9 px-3.5 rounded-full bg-ink/[0.05] hover:bg-ink/[0.09] text-ink text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
@@ -469,7 +491,7 @@ export const InvestmentsView: React.FC = () => {
                   <tbody key={activeCategoryFilter} className="divide-y divide-rule">
                     {filteredInvestments.map((inv, index) => {
                       const isForeign = isForeignCurrency(inv.currency);
-                      const effectiveRate = holdingIdrRate(inv, usdIdrRate);
+                      const effectiveRate = marketIdrRate(inv, usdIdrRate);
                       const cost = inv.amountInvested || 0;
                       const current = inv.currentValue || 0;
                       const pnl = current - cost;
@@ -551,6 +573,16 @@ export const InvestmentsView: React.FC = () => {
                             <div className="flex items-center justify-end gap-1">
                               <button
                                 type="button"
+                                onClick={() => setSellingId(inv.id)}
+                                disabled={current <= 0}
+                                aria-label={`Sell ${inv.name}`}
+                                title="Sell"
+                                className="w-8 h-8 rounded-full hover:bg-ink/[0.08] text-ink-soft hover:text-ink flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                <ArrowDownToLine className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => openEdit(inv)}
                                 aria-label={`Edit ${inv.name}`}
                                 title="Edit"
@@ -579,6 +611,8 @@ export const InvestmentsView: React.FC = () => {
           )}
         </section>
       </div>
+
+      {sellingAsset && <SellAssetPopup asset={sellingAsset} onClose={() => setSellingId(null)} />}
 
       {/* DELETE POPUP: refund choice shown right away. Rendered on <body>: this page animates in
           with a transform, which would pin a fixed overlay to the page instead of the screen. */}
@@ -677,7 +711,9 @@ export const InvestmentsView: React.FC = () => {
               ) : (
                 <>
                   <p className="text-sm text-ink-soft">
-                    This asset has no funding to refund. Deleting it removes the position from your portfolio.
+                    {selectedAssetHasSales
+                      ? 'Part of this asset was sold, so its funding cannot be refunded. Use Sell to withdraw what is left, or delete the position as it is.'
+                      : 'This asset has no funding to refund. Deleting it removes the position from your portfolio.'}
                   </p>
                   <button
                     type="button"

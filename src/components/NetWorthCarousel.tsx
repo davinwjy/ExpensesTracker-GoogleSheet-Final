@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
 import type { Account, DashboardStats, HoldingType, Investment } from '../types';
 import { formatIdr, formatUsd, hideDigits } from '../lib/formatters';
-import { holdingIdrRate } from '../lib/currency';
+import { marketIdrRate } from '../lib/currency';
 
 const isLiability = (type: string) => type === 'credit_card' || type === 'paylater';
 
@@ -75,8 +75,8 @@ export const NetWorthCarousel: React.FC<Props> = ({
     const rate = usdIdrRate;
     const byType = new Map<string, number>();
     investments.forEach((inv) => {
-      // 1 for IDR holdings, otherwise the IDR rate of the holding's currency
-      const val = (Number(inv.currentValue) || 0) * holdingIdrRate(inv, rate);
+      // 1 for IDR holdings, otherwise today's IDR rate of the holding's currency
+      const val = (Number(inv.currentValue) || 0) * marketIdrRate(inv, rate);
       if (val <= 0) return;
       const label = holdingTypes.find((h) => h.id === inv.category)?.label || inv.category || 'Other';
       byType.set(label, (byType.get(label) || 0) + val);

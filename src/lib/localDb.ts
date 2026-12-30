@@ -1035,6 +1035,14 @@ export const localDb = {
     return { holdingTypes: store.holdingTypes };
   },
 
+  /** Replaces this device's asset classes with the list saved on the account. */
+  replaceHoldingTypes(list: HoldingType[]): { holdingTypes: HoldingType[] } {
+    const store = getStore();
+    store.holdingTypes = list.map((h) => ({ ...h }));
+    saveStore(store);
+    return { holdingTypes: store.holdingTypes };
+  },
+
   addHoldingType(data: {
     id?: string;
     label: string;

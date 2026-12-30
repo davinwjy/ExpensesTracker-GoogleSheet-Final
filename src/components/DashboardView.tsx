@@ -12,6 +12,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
+import { isSaleTransaction } from '../lib/investmentSale';
 import { NetWorthCarousel } from './NetWorthCarousel';
 import { TransactionCalendar } from './TransactionCalendar';
 import {
@@ -550,7 +551,9 @@ export const DashboardView: React.FC = () => {
                 tx.type === 'bank_to_investment'
                   ? `Funded ${targetInv?.name || 'Investment'}`
                   : tx.type === 'transfer'
-                  ? `Transfer to ${destAcc?.name || 'Cash'}`
+                  ? isSaleTransaction(tx)
+                    ? `Sold ${targetInv?.name || 'Investment'}`
+                    : `Transfer to ${destAcc?.name || 'Cash'}`
                   : tx.category || 'General';
 
               const dayLabel = formatDate(tx.date);
@@ -636,7 +639,7 @@ export const DashboardView: React.FC = () => {
                         {notes && <span className="truncate">{notes}</span>}
                         {notes && <span aria-hidden="true">·</span>}
                         <span className={notes ? 'truncate shrink-0 max-w-[45%]' : 'truncate'}>
-                          {sourceAcc?.name || 'Bank'}
+                          {sourceAcc?.name || destAcc?.name || 'Bank'}
                         </span>
                       </div>
                     </div>
@@ -647,7 +650,7 @@ export const DashboardView: React.FC = () => {
                           tx.type === 'cc_debt' ? 'text-warn' : tx.type === 'income' ? 'text-income' : 'text-ink'
                         }`}
                       >
-                        {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' ? '+' : ''}
+                        {tx.type === 'cc_debt' || tx.type === 'expense' ? '-' : tx.type === 'income' || isSaleTransaction(tx) ? '+' : ''}
                         {formatIdr(tx.amount)}
                       </div>
                       {tx.type === 'bank_to_investment' && tx.amountUsd && (

@@ -132,8 +132,16 @@ export function getIdrRate(code: string | null | undefined, usdIdrRate: number):
 }
 
 /**
- * Rate used to value a holding in IDR: the broker rate saved on it when there is one,
- * otherwise the market rate of its currency. 1 for IDR holdings.
+ * Rate a holding is worth today in IDR: always the current market rate of its currency,
+ * so a move in the exchange rate shows up in the value. 1 for IDR holdings.
+ */
+export function marketIdrRate(inv: { currency?: string | null }, usdIdrRate: number): number {
+  return isForeignCurrency(inv.currency) ? getIdrRate(inv.currency, usdIdrRate) : 1;
+}
+
+/**
+ * Rate a holding was bought at, for its cost basis in IDR: the broker rate saved on it
+ * (averaged over its top-ups) when there is one, otherwise the market rate. 1 for IDR holdings.
  */
 export function holdingIdrRate(
   inv: { currency?: string | null; customExchangeRate?: number | null },
