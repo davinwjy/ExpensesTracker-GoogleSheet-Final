@@ -10,10 +10,13 @@ import {
   TrendingUp,
   Edit2,
   RotateCcw,
+  Lock,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import { HoldingType } from '../../types';
 import { SheetGrabber } from '../SheetGrabber';
+import { CURRENCIES, getIdrRate, hasLiveRate, isForeignCurrency, normalizeCurrency } from '../../lib/currency';
+import { formatIdr } from '../../lib/formatters';
 
 const COLOR_OPTIONS: { id: string; label: string; class: string; border: string }[] = [
   { id: 'emerald', label: 'Emerald', class: 'bg-[#5e8c61]/15 text-[#3e6f43] dark:text-[#8fc293]', border: 'border-[#5e8c61]/50' },
@@ -34,12 +37,13 @@ export const HoldingTypesModal: React.FC = () => {
     updateHoldingType,
     deleteHoldingType,
     investments,
+    usdIdrRate,
     showNotification,
   } = useFinance();
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [label, setLabel] = useState('');
-  const [defaultCurrency, setDefaultCurrency] = useState<'IDR' | 'USD'>('IDR');
+  const [defaultCurrency, setDefaultCurrency] = useState<string>('IDR');
   const [example, setExample] = useState('');
   const [badgeColor, setBadgeColor] = useState('blue');
   const [error, setError] = useState('');
@@ -48,6 +52,11 @@ export const HoldingTypesModal: React.FC = () => {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   if (!isHoldingTypesModalOpen) return null;
+
+  // A class that already holds assets keeps its currency: their amounts are recorded in it,
+  // so switching would silently turn e.g. $35 into Rp 35.
+  const editingAssetCount = editingId ? investments.filter((i) => i.category === editingId).length : 0;
+  const isCurrencyLocked = editingAssetCount > 0;
 
   const resetForm = () => {
     setEditingId(null);
@@ -68,9 +77,9 @@ export const HoldingTypesModal: React.FC = () => {
   const handleStartEdit = (ht: HoldingType) => {
     setEditingId(ht.id);
     setLabel(ht.label);
-    setDefaultCurrency(ht.defaultCurrency);
+    setDefaultCurrency(normalizeCurrency(ht.defaultCurrency));
     setExample(ht.example || '');
-    setBadgeColor(ht.badgeColor || (ht.defaultCurrency === 'USD' ? 'purple' : 'blue'));
+    setBadgeColor(ht.badgeColor || (isForeignCurrency(ht.defaultCurrency) ? 'purple' : 'blue'));
     setError('');
     setSuccess('');
     setDeletingId(null);
@@ -174,7 +183,7 @@ export const HoldingTypesModal: React.FC = () => {
               Manage Asset Classes
             </h3>
             <p className="text-xs text-ink-soft truncate">
-              Holding categories & base currency (IDR / USD)
+              Holding categories & their currency
             </p>
           </div>
           <button
@@ -261,30 +270,40 @@ export const HoldingTypesModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Base Currency Choice */}
-            <div className="grid grid-cols-2 p-0.5 bg-ink/10 rounded-control border border-rule">
-              <button
-                type="button"
-                onClick={() => setDefaultCurrency('IDR')}
-                className={`py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                  defaultCurrency === 'IDR'
-                    ? 'bg-sheet text-income '
-                    : 'text-ink-soft hover:text-ink '
-                }`}
+            {/* Currency the assets of this class are held in */}
+            <div className="space-y-1">
+              <label htmlFor="holding-type-currency" className="text-xs font-medium text-ink">
+                Currency
+              </label>
+              <select
+                id="holding-type-currency"
+                value={defaultCurrency}
+                onChange={(e) => setDefaultCurrency(e.target.value)}
+                disabled={isCurrencyLocked}
+                aria-describedby={isCurrencyLocked ? 'holding-type-currency-locked' : undefined}
+                className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Rp IDR
-              </button>
-              <button
-                type="button"
-                onClick={() => setDefaultCurrency('USD')}
-                className={`py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                  defaultCurrency === 'USD'
-                    ? 'bg-sheet text-ink '
-                    : 'text-ink-soft hover:text-ink '
-                }`}
-              >
-                $ USD
-              </button>
+                {CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} · {c.name} ({c.symbol})
+                  </option>
+                ))}
+              </select>
+              {isCurrencyLocked && (
+                <p id="holding-type-currency-locked" className="text-xs text-ink-soft flex items-start gap-1">
+                  <Lock className="w-3 h-3 mt-0.5 shrink-0" />
+                  <span>
+                    Locked: {editingAssetCount} {editingAssetCount === 1 ? 'asset uses' : 'assets use'} this class, and
+                    {' '}their amounts are recorded in {defaultCurrency}. Make a new class for another currency.
+                  </span>
+                </p>
+              )}
+              {isForeignCurrency(defaultCurrency) && (
+                <p className="text-xs text-ink-soft tabular-nums">
+                  1 {defaultCurrency} ≈ {formatIdr(getIdrRate(defaultCurrency, usdIdrRate))}
+                  {hasLiveRate(defaultCurrency) ? '' : ' (estimate, updates when rates refresh)'}
+                </p>
+              )}
             </div>
 
             {/* Color Accent */}
@@ -340,9 +359,9 @@ export const HoldingTypesModal: React.FC = () => {
               </span>
             </div>
 
-            <div className="divide-y divide-rule rounded-panel border border-rule bg-ink/[0.04] overflow-hidden">
+            <div className="divide-y divide-rule rounded-panel border border-rule bg-ink/[0.04] max-h-72 overflow-y-auto overscroll-contain">
               {holdingTypes.map((ht) => {
-                const isUsd = ht.defaultCurrency === 'USD';
+                const isForeign = isForeignCurrency(ht.defaultCurrency);
                 const taggedCount = investments.filter((i) => i.category === ht.id).length;
                 const isBeingEdited = editingId === ht.id;
 
@@ -362,7 +381,7 @@ export const HoldingTypesModal: React.FC = () => {
                         </span>
                         <span
                           className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
-                            isUsd
+                            isForeign
                               ? 'bg-accent/10 text-accent '
                               : 'bg-income/10 text-income '
                           }`}

@@ -17,16 +17,18 @@ import {
   FileText,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
-import { formatIdr, formatUsd, formatSameAccountTransferError, getLocalDateString } from '../../lib/formatters';
+import { formatIdr, formatSameAccountTransferError, getLocalDateString } from '../../lib/formatters';
+import { currencySymbol, formatMoney, getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../../lib/currency';
 import { InvestmentCategory } from '../../types';
 import { SheetGrabber } from '../SheetGrabber';
+import { symbolPad } from '../../lib/ui';
 
-const DEFAULT_CATEGORY_OPTIONS: { id: InvestmentCategory; label: string; badge: string; isUsd: boolean }[] = [
-  { id: 'Saham', label: 'Indonesian Stocks', badge: 'IDR', isUsd: false },
-  { id: 'ETF USA', label: 'US Stocks & ETFs', badge: 'USD ($)', isUsd: true },
-  { id: 'Bitcoin', label: 'Crypto (Bitcoin)', badge: 'IDR', isUsd: false },
-  { id: 'RDPU', label: 'Money Market (RDPU)', badge: 'IDR', isUsd: false },
-  { id: 'USD', label: 'USD Cash Buffer', badge: 'USD ($)', isUsd: true },
+const DEFAULT_CATEGORY_OPTIONS: { id: InvestmentCategory; label: string; badge: string; currency: string }[] = [
+  { id: 'Saham', label: 'Indonesian Stocks', badge: 'IDR', currency: 'IDR' },
+  { id: 'ETF USA', label: 'US Stocks & ETFs', badge: 'USD ($)', currency: 'USD' },
+  { id: 'Bitcoin', label: 'Crypto (Bitcoin)', badge: 'IDR', currency: 'IDR' },
+  { id: 'RDPU', label: 'Money Market (RDPU)', badge: 'IDR', currency: 'IDR' },
+  { id: 'USD', label: 'USD Cash Buffer', badge: 'USD ($)', currency: 'USD' },
 ];
 
 const PLATFORM_SUGGESTIONS = [
@@ -157,7 +159,7 @@ export const TransferModal: React.FC = () => {
     setAmountIdr('');
     setAmountUsd('');
 
-    const initialRate = firstInv?.customExchangeRate || usdIdrRate;
+    const initialRate = rateForHolding(firstInv);
     setExchangeRate(initialRate.toString());
     setDate(getLocalDateString());
     setNotes('');
@@ -201,33 +203,59 @@ export const TransferModal: React.FC = () => {
   const selectedInvestment = investments.find((i) => i.id === toInvestmentId);
 
   const numericAmount = Number(amountIdr) || 0;
-  const numericRate = Number(exchangeRate) || selectedInvestment?.customExchangeRate || usdIdrRate;
-
-  const selectedNewHoldingType = holdingTypes.find((h) => h.id === newInvCategory);
+  // Currency the target asset is held in. Older records without one fall back to their class.
+  const legacyCurrency = (category?: string) => (category === 'ETF USA' || category === 'USD' ? 'USD' : 'IDR');
+  const currencyOfClass = (category: InvestmentCategory) => {
+    const type = holdingTypes.find((h) => h.id === category);
+    return type ? normalizeCurrency(type.defaultCurrency) : legacyCurrency(category);
+  };
+  const targetCurrency =
+    targetType === 'existing'
+      ? selectedInvestment
+        ? selectedInvestment.currency
+          ? normalizeCurrency(selectedInvestment.currency)
+          : legacyCurrency(selectedInvestment.category)
+        : 'IDR'
+      : currencyOfClass(newInvCategory);
+  const targetSymbol = currencySymbol(targetCurrency);
+  // Rate a holding starts from: its broker rate, else the market rate of its currency
+  const rateForHolding = (inv?: { currency?: string; customExchangeRate?: number } | null) =>
+    inv && isForeignCurrency(inv.currency) ? holdingIdrRate(inv, usdIdrRate) : usdIdrRate;
+  // Market rate of the target currency in IDR
+  const spotRate = getIdrRate(targetCurrency, usdIdrRate);
+  const numericRate =
+    Number(exchangeRate) || (selectedInvestment ? holdingIdrRate(selectedInvestment, usdIdrRate) : 0) || spotRate;
 
   const categoryOptions =
     holdingTypes && holdingTypes.length > 0
       ? holdingTypes.map((h) => ({
           id: h.id,
           label: h.label,
-          badge: h.defaultCurrency === 'USD' ? 'USD ($)' : 'IDR',
-          isUsd: h.defaultCurrency === 'USD',
+          badge: isForeignCurrency(h.defaultCurrency)
+            ? `${normalizeCurrency(h.defaultCurrency)} (${currencySymbol(h.defaultCurrency)})`
+            : 'IDR',
+          currency: normalizeCurrency(h.defaultCurrency),
         }))
       : DEFAULT_CATEGORY_OPTIONS;
 
-  // Determine if target asset operates in USD
-  const isUsdTarget =
-    mode === 'bank_to_investment' &&
-    (targetType === 'existing'
-      ? selectedInvestment?.currency === 'USD' || selectedInvestment?.category === 'ETF USA' || selectedInvestment?.category === 'USD'
-      : selectedNewHoldingType?.defaultCurrency === 'USD' || newInvCategory === 'ETF USA' || newInvCategory === 'USD');
+  // True when the target asset is held in a currency other than IDR
+  const isForeignTarget = mode === 'bank_to_investment' && isForeignCurrency(targetCurrency);
+
+  // Applies a rate and recalculates the foreign amount from the IDR already typed
+  const applyRate = (rate: number) => {
+    setExchangeRate(rate.toString());
+    const numIdr = Number(amountIdr);
+    if (!isNaN(numIdr) && numIdr > 0 && rate > 0) {
+      setAmountUsd((numIdr / rate).toFixed(2));
+    }
+  };
 
   // Bidirectional amount handlers: user can edit IDR, USD amount, or Rate
   const handleAmountIdrChange = (val: string) => {
     setAmountIdr(val);
     const numIdr = Number(val);
     if (!isNaN(numIdr) && numIdr > 0) {
-      const rate = Number(exchangeRate) || selectedInvestment?.customExchangeRate || usdIdrRate;
+      const rate = numericRate;
       if (rate > 0) {
         setAmountUsd((numIdr / rate).toFixed(2));
       }
@@ -256,31 +284,24 @@ export const TransferModal: React.FC = () => {
   };
 
   const handleResetToGoogleRate = () => {
-    setExchangeRate(usdIdrRate.toString());
-    const numIdr = Number(amountIdr);
-    if (!isNaN(numIdr) && numIdr > 0 && usdIdrRate > 0) {
-      setAmountUsd((numIdr / usdIdrRate).toFixed(2));
-    }
+    applyRate(spotRate);
   };
 
   const handleSelectInvestment = (invId: string) => {
     setToInvestmentId(invId);
-    const inv = investments.find((i) => i.id === invId);
-    const rate = inv?.customExchangeRate || usdIdrRate;
-    setExchangeRate(rate.toString());
-    const numIdr = Number(amountIdr);
-    if (!isNaN(numIdr) && numIdr > 0 && rate > 0) {
-      setAmountUsd((numIdr / rate).toFixed(2));
-    }
+    applyRate(rateForHolding(investments.find((i) => i.id === invId)));
+  };
+
+  const handleSelectTargetType = (next: 'existing' | 'new') => {
+    setTargetType(next);
+    // Each target can be in a different currency, so its own rate applies
+    applyRate(next === 'existing' ? rateForHolding(selectedInvestment) : getIdrRate(currencyOfClass(newInvCategory), usdIdrRate));
   };
 
   const handleSelectCategory = (cat: InvestmentCategory) => {
     setNewInvCategory(cat);
-    const rate = Number(exchangeRate) || usdIdrRate;
-    const numIdr = Number(amountIdr);
-    if (!isNaN(numIdr) && numIdr > 0 && rate > 0) {
-      setAmountUsd((numIdr / rate).toFixed(2));
-    }
+    // A different class can mean a different currency: start from that currency's market rate
+    applyRate(getIdrRate(currencyOfClass(cat), usdIdrRate));
   };
 
   const handleQuickAdd = (inc: number) => {
@@ -336,8 +357,8 @@ export const TransferModal: React.FC = () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const numericUsd = isUsdTarget && amountUsd && !isNaN(Number(amountUsd)) ? Number(amountUsd) : undefined;
-      const effectiveRate = isUsdTarget && numericRate > 0 ? numericRate : undefined;
+      const numericUsd = isForeignTarget && amountUsd && !isNaN(Number(amountUsd)) ? Number(amountUsd) : undefined;
+      const effectiveRate = isForeignTarget && numericRate > 0 ? numericRate : undefined;
 
       await transferFunds({
         type: mode,
@@ -349,7 +370,7 @@ export const TransferModal: React.FC = () => {
             ? {
                 name: newInvName.trim(),
                 category: newInvCategory,
-                currency: selectedNewHoldingType?.defaultCurrency || ((newInvCategory === 'ETF USA' || newInvCategory === 'USD') ? 'USD' : 'IDR'),
+                currency: currencyOfClass(newInvCategory),
                 platform: newInvPlatform.trim() || undefined,
                 units: newInvUnits && !isNaN(Number(newInvUnits)) ? Number(newInvUnits) : undefined,
                 notes: notes.trim() || undefined,
@@ -613,7 +634,7 @@ export const TransferModal: React.FC = () => {
                 <div className="flex p-0.5 bg-ink/5 rounded-full text-xs">
                   <button
                     type="button"
-                    onClick={() => setTargetType('existing')}
+                    onClick={() => handleSelectTargetType('existing')}
                     disabled={investments.length === 0}
                     className={`px-3 py-0.5 rounded-full transition-all flex items-center gap-1 cursor-pointer font-medium disabled:opacity-40 disabled:cursor-not-allowed ${
                       targetType === 'existing'
@@ -626,7 +647,7 @@ export const TransferModal: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setTargetType('new')}
+                    onClick={() => handleSelectTargetType('new')}
                     className={`px-3 py-0.5 rounded-full transition-all flex items-center gap-1 cursor-pointer font-medium ${
                       targetType === 'new'
                         ? 'bg-sheet text-ink '
@@ -666,8 +687,8 @@ export const TransferModal: React.FC = () => {
                           <span>
                             Class: <strong className="text-ink">{selectedInvestment.category}</strong>
                           </span>
-                          <strong className={isUsdTarget ? 'text-ink' : 'text-income'}>
-                            {isUsdTarget ? 'USD ($) · Live FX' : 'IDR (Rupiah)'}
+                          <strong className={isForeignTarget ? 'text-ink' : 'text-income'}>
+                            {isForeignTarget ? `${targetCurrency} (${targetSymbol}) · Live FX` : 'IDR (Rupiah)'}
                           </strong>
                         </div>
                       )}
@@ -850,13 +871,13 @@ export const TransferModal: React.FC = () => {
             </div>
           )}
 
-          {/* USD Conversion Box */}
-          {mode === 'bank_to_investment' && isUsdTarget && (
-            <div className="p-2.5 rounded-panel bg-accent/50 border border-accent/30 space-y-2 animate-in fade-in">
+          {/* Currency Conversion Box */}
+          {mode === 'bank_to_investment' && isForeignTarget && (
+            <div className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-2 animate-in fade-in">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-ink flex items-center gap-1">
                   <Sparkles className="w-3 h-3" />
-                  <span>USD Conversion</span>
+                  <span>{targetCurrency} Conversion</span>
                 </span>
                 <button
                   type="button"
@@ -864,18 +885,18 @@ export const TransferModal: React.FC = () => {
                   className="text-xs text-ink-soft hover:text-ink flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />
-                  <span>Spot ({formatIdr(usdIdrRate)})</span>
+                  <span>Spot ({formatIdr(spotRate)})</span>
                 </button>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-ink">
-                    USD Received ($)
+                    {targetCurrency} Received ({targetSymbol})
                   </label>
                   <div className="relative">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink">
-                      $
+                      {targetSymbol}
                     </span>
                     <input
                       type="number"
@@ -884,14 +905,14 @@ export const TransferModal: React.FC = () => {
                       value={amountUsd}
                       onChange={(e) => handleAmountUsdChange(e.target.value)}
                       placeholder="0.00"
-                      className="w-full h-11 bg-ink/[0.04] border border-accent/30 focus:border-accent rounded-[14px] pl-6 pr-2 text-sm font-semibold text-income placeholder:text-ink-soft focus:outline-none tabular-nums"
+                      className={`w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pr-2 text-sm font-semibold text-income placeholder:text-ink-soft focus:outline-none tabular-nums ${symbolPad(targetSymbol)}`}
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-ink">
-                    FX Rate (IDR)
+                    FX Rate (IDR per {targetCurrency})
                   </label>
                   <div className="relative">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-soft">
@@ -908,10 +929,10 @@ export const TransferModal: React.FC = () => {
                 </div>
               </div>
 
-              <div className="px-2.5 py-1.5 rounded-control bg-sheet border border-accent/30 text-xs text-ink-soft flex items-center justify-between">
+              <div className="px-2.5 py-1.5 rounded-control bg-sheet border border-rule text-xs text-ink-soft flex items-center justify-between">
                 <span className="truncate">Credited to {targetType === 'existing' ? (selectedInvestment?.name || 'Asset') : (newInvName || 'New Asset')}:</span>
                 <strong className=" tabular-nums text-income shrink-0 ml-2">
-                  {amountUsd && Number(amountUsd) > 0 ? `+${formatUsd(Number(amountUsd))}` : '$0.00'}
+                  +{formatMoney(Number(amountUsd) > 0 ? Number(amountUsd) : 0, targetCurrency)}
                 </strong>
               </div>
             </div>

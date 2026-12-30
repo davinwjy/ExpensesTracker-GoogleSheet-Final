@@ -4,6 +4,7 @@ import { computeMonthStats, monthsWithTransactions } from '../lib/statsHelper';
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatUsd, formatMasked, CATEGORY_COLORS, isMasterCategory, hideDigits } from '../lib/formatters';
 import { IncomeInvestmentTracker } from './Analytics/IncomeInvestmentTracker';
+import { currencyInfo, getIdrRate, hasLiveRate, portfolioCurrencies } from '../lib/currency';
 
 /** Asset classes tracked by the stats, each with its own color so the allocation bar is readable. */
 const ASSET_SLICES = [
@@ -36,6 +37,8 @@ export const StatsView: React.FC = () => {
   } = useFinance();
 
   const [rateInput, setRateInput] = useState(usdIdrRate.toString());
+  // Non-USD currencies held in the portfolio; their IDR rates are listed next to USD
+  const otherRateCurrencies = portfolioCurrencies(investments).filter((code) => code !== 'USD');
   const [rateSaved, setRateSaved] = useState(false);
   const [fetchToast, setFetchToast] = useState<string | null>(null);
   const [categoryTab, setCategoryTab] = useState<'expense' | 'income'>('expense');
@@ -325,11 +328,13 @@ export const StatsView: React.FC = () => {
         <summary className="list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-2 p-4 sm:p-5 cursor-pointer select-none">
           <span className="flex items-center gap-1.5 text-ink font-semibold text-sm min-w-0">
             <SlidersHorizontal className="w-3.5 h-3.5 text-ink-soft shrink-0" />
-            <span className="truncate">USD / IDR Exchange Rate</span>
+            <span className="truncate">{otherRateCurrencies.length > 0 ? 'Exchange Rates' : 'USD / IDR Exchange Rate'}</span>
           </span>
           <span className="flex items-center gap-2 shrink-0">
             <span className="text-xs font-semibold text-ink tabular-nums">
-              Rp {Math.round(usdIdrRate).toLocaleString('id-ID')}
+              {otherRateCurrencies.length > 0
+                ? ['USD', ...otherRateCurrencies].join(' · ')
+                : `Rp ${Math.round(usdIdrRate).toLocaleString('id-ID')}`}
             </span>
             <ChevronDown className="w-4 h-4 text-ink-soft transition-transform group-open:rotate-180" />
           </span>
@@ -379,6 +384,29 @@ export const StatsView: React.FC = () => {
             </div>
           </div>
 
+          {/* Rates of the other currencies held in the portfolio */}
+          {otherRateCurrencies.length > 0 && (
+            <div className="rounded-[16px] bg-ink/[0.04] px-3 divide-y divide-rule">
+              {otherRateCurrencies.map((code) => (
+                <div key={code} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <span className="block text-sm font-semibold text-ink">{code} / IDR</span>
+                    <span className="block text-xs text-ink-soft truncate">
+                      {currencyInfo(code).name}
+                      {hasLiveRate(code) ? '' : ' · estimate until rates sync'}
+                    </span>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="block text-sm font-semibold text-ink tabular-nums">
+                      {formatIdr(getIdrRate(code, usdIdrRate))}
+                    </span>
+                    <span className="block text-xs text-ink-soft">/ {code}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Auto-Update Every 12 Hours Toggle */}
           <div className="p-2.5 sm:p-3 rounded-[16px] bg-ink/[0.04] flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -408,7 +436,7 @@ export const StatsView: React.FC = () => {
           {/* Manual Rate Override Form */}
           <div className="pt-1">
             <div className="flex items-center justify-between text-xs font-medium text-ink-soft mb-1.5">
-              <span>Manual Rate Override</span>
+              <span>Manual Rate Override{otherRateCurrencies.length > 0 ? ' (USD)' : ''}</span>
             </div>
             <form onSubmit={handleUpdateRate} className="flex items-center gap-2">
               <div className="relative flex-1">

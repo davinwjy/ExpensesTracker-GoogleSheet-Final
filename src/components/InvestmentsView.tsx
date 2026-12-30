@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { createPortal } from 'react-dom';
 import {
   TrendingUp,
   Edit2,
@@ -11,13 +11,14 @@ import {
   DollarSign,
   X,
   Layers,
-  ChevronRight,
   Wallet,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatMasked, hideDigits } from '../lib/formatters';
 import { Investment } from '../types';
 import { useBackClose } from '../lib/backStack';
+import { SheetGrabber } from './SheetGrabber';
+import { getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../lib/currency';
 import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY, STAGGER_ITEM, staggerStyle } from '../lib/ui';
 
 export const InvestmentsView: React.FC = () => {
@@ -39,11 +40,15 @@ export const InvestmentsView: React.FC = () => {
   } = useFinance();
 
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<string>('all');
-  const [selectedAsset, setSelectedAsset] = useState<Investment | null>(null);
-  useBackClose(selectedAsset !== null, () => setSelectedAsset(null));
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [refundAccountId, setRefundAccountId] = useState<string>('');
   const [isDeleting, setIsDeleting] = useState(false);
+  // Asset whose delete popup is open, always read from the live list
+  const selectedAsset = deletingId ? investments.find((i) => i.id === deletingId) ?? null : null;
+  const closeDeletePopup = () => {
+    if (!isDeleting) setDeletingId(null);
+  };
+  useBackClose(selectedAsset !== null, closeDeletePopup);
 
   const bankCashAccounts = accounts.filter((a) => a.type === 'bank' || a.type === 'cash');
 
@@ -60,11 +65,13 @@ export const InvestmentsView: React.FC = () => {
   let totalValueUsd = 0;
 
   investments.forEach((inv) => {
-    if (inv.currency === 'USD') {
-      const valUsd = inv.currentValue || 0;
-      totalValueUsd += valUsd;
-      totalValueIdr += valUsd * usdIdrRate;
-      totalInvestedIdr += (inv.amountInvested || 0) * usdIdrRate;
+    if (isForeignCurrency(inv.currency)) {
+      // Market rate of the holding's own currency
+      const rate = getIdrRate(inv.currency, usdIdrRate);
+      const valIdr = (inv.currentValue || 0) * rate;
+      totalValueUsd += inv.currency === 'USD' ? inv.currentValue || 0 : valIdr / (usdIdrRate || 1);
+      totalValueIdr += valIdr;
+      totalInvestedIdr += (inv.amountInvested || 0) * rate;
     } else {
       const valIdr = inv.currentValue || 0;
       totalValueIdr += valIdr;
@@ -111,21 +118,25 @@ export const InvestmentsView: React.FC = () => {
     0
   );
   const selectedAssetFallbackIdr = selectedAsset
-    ? selectedAsset.currency === 'USD'
+    ? isForeignCurrency(selectedAsset.currency)
       ? Math.round(
           (selectedAsset.currentValue || selectedAsset.amountInvested || 0) *
-            (selectedAsset.customExchangeRate || usdIdrRate || 15850)
+            holdingIdrRate(selectedAsset, usdIdrRate)
         )
       : Math.round(selectedAsset.currentValue || selectedAsset.amountInvested || 0)
     : 0;
   const selectedAssetRefundAmountIdr =
     selectedAssetFundingTotalIdr > 0 ? selectedAssetFundingTotalIdr : selectedAssetFallbackIdr;
 
+  // Name of an asset class as the user wrote it ("SGD Holdings"), not its internal id ("SGD_Holdings")
+  const classLabel = (id: string) => holdingTypes.find((h) => h.id === id)?.label || id;
+
+  const openEdit = (asset: Investment) => {
+    setEditingInvestment(asset);
+    setIsAddInvestmentOpen(true);
+  };
+
   const openDeleteConfirm = (asset: Investment) => {
-    if (deletingId === asset.id) {
-      setDeletingId(null);
-      return;
-    }
     const linked = transactions.filter(
       (t) => t.type === 'bank_to_investment' && t.toInvestmentId === asset.id
     );
@@ -163,9 +174,6 @@ export const InvestmentsView: React.FC = () => {
         amount: refundToBank && refundAmount > 0 ? refundAmount : undefined,
         accountName: targetBankAcc?.name || target?.name,
       });
-      if (selectedAsset?.id === id) {
-        setSelectedAsset(null);
-      }
       setDeletingId(null);
     } catch (err) {
       console.error('Delete investment failed:', err);
@@ -279,7 +287,7 @@ export const InvestmentsView: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 min-w-0">
             {holdingTypes.map((ht, idx) => {
               const alloc = categoryAllocations[ht.id];
-              const isUsd = ht.defaultCurrency === 'USD';
+              const isForeign = isForeignCurrency(ht.defaultCurrency);
               const isActive = activeCategoryFilter === ht.id;
               const color = colorForType(ht.id);
               const count = alloc?.count || 0;
@@ -308,13 +316,13 @@ export const InvestmentsView: React.FC = () => {
                   </span>
                   <span className="block mt-2 text-xs font-medium text-ink-soft truncate">{ht.label}</span>
                   <span className="block text-sm font-semibold text-ink tabular-nums truncate">
-                    {isUsd
-                      ? hideDigits(formatMasked(alloc?.usdValue || 0, 'USD', isPrivacyMode), isPrivacyMode)
+                    {isForeign
+                      ? hideDigits(formatMasked(alloc?.usdValue || 0, normalizeCurrency(ht.defaultCurrency), isPrivacyMode), isPrivacyMode)
                       : hideDigits(formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode), isPrivacyMode)}
                   </span>
                   <span className="block text-[11px] text-ink-soft tabular-nums truncate">
                     {count} {count === 1 ? 'asset' : 'assets'}
-                    {isUsd && <span> · {hideDigits(formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode), isPrivacyMode)}</span>}
+                    {isForeign && <span> · {hideDigits(formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode), isPrivacyMode)}</span>}
                   </span>
                 </button>
               );
@@ -367,61 +375,76 @@ export const InvestmentsView: React.FC = () => {
               {/* MOBILE POSITION LIST (< 768px) */}
               <div key={activeCategoryFilter} className="md:hidden divide-y divide-rule">
                 {filteredInvestments.map((inv, index) => {
-                  const isUsd = inv.currency === 'USD';
-                  const effectiveRate =
-                    inv.customExchangeRate && inv.customExchangeRate > 0
-                      ? inv.customExchangeRate
-                      : usdIdrRate;
+                  const isForeign = isForeignCurrency(inv.currency);
+                  const effectiveRate = holdingIdrRate(inv, usdIdrRate);
                   const cost = inv.amountInvested || 0;
                   const current = inv.currentValue || 0;
                   const pnl = current - cost;
                   const pnlPercent = cost > 0 ? (pnl / cost) * 100 : 0;
-                  const idrEquivalent = isUsd ? current * effectiveRate : current;
-                  const isSelected = selectedAsset?.id === inv.id;
+                  const idrEquivalent = isForeign ? current * effectiveRate : current;
                   const color = colorForType(inv.category);
 
                   return (
-                    <button
-                      type="button"
-                      key={inv.id}
-                      onClick={() => setSelectedAsset(isSelected ? null : inv)}
-                      style={staggerStyle(index)}
-                      className={`${STAGGER_ITEM} w-full text-left flex items-center gap-3 py-3 px-2 -mx-2 rounded-[14px] transition-colors cursor-pointer min-w-0 ${
-                        isSelected ? 'bg-ink/[0.05]' : 'hover:bg-ink/[0.04]'
-                      }`}
-                    >
-                      <span
-                        className="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0 [&>svg]:w-4 [&>svg]:h-4"
-                        style={{ backgroundColor: `${color}22`, color }}
-                      >
-                        {getClassIcon(inv.category)}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-sm font-semibold text-ink truncate">{inv.name}</span>
-                          <span className="text-[10px] font-semibold text-ink-soft px-1.5 h-4 rounded bg-ink/[0.06] flex items-center shrink-0">
-                            {inv.currency}
+                    <div key={inv.id} style={staggerStyle(index)} className={`${STAGGER_ITEM} py-3 min-w-0`}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0 [&>svg]:w-4 [&>svg]:h-4"
+                          style={{ backgroundColor: `${color}22`, color }}
+                        >
+                          {getClassIcon(inv.category)}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-sm font-semibold text-ink truncate">{inv.name}</span>
+                            <span className="text-[10px] font-semibold text-ink-soft px-1.5 h-4 rounded bg-ink/[0.06] flex items-center shrink-0">
+                              {inv.currency}
+                            </span>
+                          </span>
+                          <span className="block text-xs text-ink-soft truncate">
+                            {[inv.platform, inv.units !== undefined && inv.units !== null ? `${inv.units} u` : '']
+                              .filter(Boolean)
+                              .join(' · ') || classLabel(inv.category)}
                           </span>
                         </span>
-                        <span className="block text-xs text-ink-soft truncate">
-                          {[inv.platform, inv.units !== undefined && inv.units !== null ? `${inv.units} u` : '']
-                            .filter(Boolean)
-                            .join(' · ') || inv.category}
+                        <span className="text-right shrink-0 tabular-nums">
+                          <span className="block text-sm font-semibold text-ink">
+                            {hideDigits(formatMasked(current, inv.currency, isPrivacyMode), isPrivacyMode)}
+                          </span>
+                          <span className={`block text-xs font-medium ${pnl >= 0 ? 'text-income' : 'text-expense'}`}>
+                            {pnlPercent >= 0 ? '+' : ''}
+                            {pnlPercent.toFixed(1)}%
+                            {isForeign && (
+                              <span className="text-ink-soft font-normal"> · ≈ {hideDigits(formatMasked(idrEquivalent, 'IDR', isPrivacyMode), isPrivacyMode)}</span>
+                            )}
+                          </span>
                         </span>
-                      </span>
-                      <span className="text-right shrink-0 tabular-nums">
-                        <span className="block text-sm font-semibold text-ink">
-                          {hideDigits(formatMasked(current, inv.currency, isPrivacyMode), isPrivacyMode)}
+                      </div>
+
+                      {/* Cost basis on the left, actions on the right */}
+                      <div className="mt-2 pl-12 flex items-center justify-between gap-2 min-w-0">
+                        <span className="text-xs text-ink-soft tabular-nums truncate">
+                          Cost {hideDigits(formatMasked(cost, inv.currency, isPrivacyMode), isPrivacyMode)}
                         </span>
-                        <span className={`block text-xs font-medium ${pnl >= 0 ? 'text-income' : 'text-expense'}`}>
-                          {pnlPercent >= 0 ? '+' : ''}
-                          {pnlPercent.toFixed(1)}%
-                          {isUsd && (
-                            <span className="text-ink-soft font-normal"> · ≈ {hideDigits(formatMasked(idrEquivalent, 'IDR', isPrivacyMode), isPrivacyMode)}</span>
-                          )}
+                        <span className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(inv)}
+                            className="h-9 px-3.5 rounded-full bg-ink/[0.05] hover:bg-ink/[0.09] text-ink text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <Edit2 className="w-3.5 h-3.5 text-ink-soft" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openDeleteConfirm(inv)}
+                            aria-label={`Delete ${inv.name}`}
+                            className="w-9 h-9 rounded-full bg-expense/10 hover:bg-expense/15 text-expense flex items-center justify-center transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </span>
-                      </span>
-                    </button>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -438,33 +461,26 @@ export const InvestmentsView: React.FC = () => {
                       <th className="py-3 px-3 font-semibold text-right">Cost Basis</th>
                       <th className="py-3 px-3 font-semibold text-right">Market Value</th>
                       <th className="py-3 px-3 font-semibold text-right">Unrealized PnL</th>
-                      <th className="py-3 px-3 font-semibold text-center"></th>
+                      <th className="py-3 px-3 font-semibold text-right">
+                        <span className="sr-only">Actions</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody key={activeCategoryFilter} className="divide-y divide-rule">
                     {filteredInvestments.map((inv, index) => {
-                      const isUsd = inv.currency === 'USD';
-                      const effectiveRate =
-                        inv.customExchangeRate && inv.customExchangeRate > 0
-                          ? inv.customExchangeRate
-                          : usdIdrRate;
+                      const isForeign = isForeignCurrency(inv.currency);
+                      const effectiveRate = holdingIdrRate(inv, usdIdrRate);
                       const cost = inv.amountInvested || 0;
                       const current = inv.currentValue || 0;
                       const pnl = current - cost;
                       const pnlPercent = cost > 0 ? (pnl / cost) * 100 : 0;
-                      const idrEquivalent = isUsd ? current * effectiveRate : current;
-                      const isSelected = selectedAsset?.id === inv.id;
+                      const idrEquivalent = isForeign ? current * effectiveRate : current;
 
                       return (
                         <tr
                           key={inv.id}
-                          onClick={() => setSelectedAsset(isSelected ? null : inv)}
                           style={staggerStyle(index)}
-                          className={`${STAGGER_ITEM} transition-colors cursor-pointer group ${
-                            isSelected
-                              ? 'bg-ink/[0.04] '
-                              : 'hover:bg-ink/[0.06] '
-                          }`}
+                          className={`${STAGGER_ITEM} transition-colors group hover:bg-ink/[0.04]`}
                         >
                           <td className="py-3 px-3">
                             <div className="flex items-center gap-1.5">
@@ -478,7 +494,7 @@ export const InvestmentsView: React.FC = () => {
                           </td>
 
                           <td className="py-3 px-3 text-xs text-ink-soft">
-                            {inv.category}
+                            {classLabel(inv.category)}
                           </td>
 
                           <td className="py-3 px-3 text-xs text-ink-soft">
@@ -498,7 +514,7 @@ export const InvestmentsView: React.FC = () => {
                           <td className="py-3 px-3 text-right tabular-nums font-semibold text-ink">
                             <div>
                               <div>{hideDigits(formatMasked(current, inv.currency, isPrivacyMode), isPrivacyMode)}</div>
-                              {isUsd && (
+                              {isForeign && (
                                 <div className="text-xs text-ink-soft font-normal">
                                   ≈ {hideDigits(formatMasked(idrEquivalent, 'IDR', isPrivacyMode), isPrivacyMode)}
                                 </div>
@@ -531,8 +547,27 @@ export const InvestmentsView: React.FC = () => {
                             </div>
                           </td>
 
-                          <td className="py-3 px-3 text-center">
-                            <ChevronRight className="w-3.5 h-3.5 text-ink-soft group-hover:text-ink inline transition-colors" />
+                          <td className="py-2 px-3">
+                            <div className="flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openEdit(inv)}
+                                aria-label={`Edit ${inv.name}`}
+                                title="Edit"
+                                className="w-8 h-8 rounded-full hover:bg-ink/[0.08] text-ink-soft hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openDeleteConfirm(inv)}
+                                aria-label={`Delete ${inv.name}`}
+                                title="Delete"
+                                className="w-8 h-8 rounded-full hover:bg-expense/10 text-ink-soft hover:text-expense flex items-center justify-center transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -543,241 +578,129 @@ export const InvestmentsView: React.FC = () => {
             </>
           )}
         </section>
-
-        {/* COMPACT DETAIL INSPECTION DRAWER */}
-        <AnimatePresence mode="wait">
-          {selectedAsset && (
-            <motion.div
-              key={selectedAsset.id}
-              initial={{ opacity: 0, x: 14, scale: 0.985 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 10, scale: 0.985 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="rounded-panel bg-sheet p-4 sm:p-5 w-full lg:w-80 space-y-3.5 shrink-0 lg:sticky lg:top-24"
-            >
-              {/* Drawer Header */}
-              <div className="flex items-start justify-between gap-2 pb-2 border-b border-rule">
-                <div className="min-w-0">
-                  <span className="text-xs font-medium text-ink-soft">
-                    Position Details
-                  </span>
-                  <h3 className="text-lg font-semibold text-ink truncate">
-                    {selectedAsset.name}
-                  </h3>
-                  <div className="flex items-center gap-1.5 text-xs text-ink-soft">
-                    <span>{selectedAsset.category}</span>
-                    {selectedAsset.platform && (
-                      <>
-                        <span>·</span>
-                        <span>{selectedAsset.platform}</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => setSelectedAsset(null)}
-                  className="w-8 h-8 flex items-center justify-center text-ink-soft hover:text-ink rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] cursor-pointer shrink-0"
-                  title="Close drawer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Financial Telemetry */}
-              <div className="space-y-1.5 text-xs">
-                <div className="flex items-center justify-between px-3 py-2.5 rounded-[14px] bg-ink/[0.04]">
-                  <span className="text-xs font-medium text-ink-soft">Current Value</span>
-                  <div className="text-right ">
-                    <span className="font-semibold text-ink tabular-nums">
-                      {formatMasked(selectedAsset.currentValue || 0, selectedAsset.currency, isPrivacyMode)}
-                    </span>
-                    {selectedAsset.currency === 'USD' && (
-                      <div className="text-xs text-ink-soft tabular-nums">
-                        ≈ {formatMasked((selectedAsset.currentValue || 0) * (selectedAsset.customExchangeRate || usdIdrRate), 'IDR', isPrivacyMode)}
-                        {selectedAsset.customExchangeRate ? (
-                          <span className="text-xs text-ink block ">
-                            (FX: Rp {selectedAsset.customExchangeRate.toLocaleString('id-ID')})
-                          </span>
-                        ) : null}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between px-3 py-2.5 rounded-[14px] bg-ink/[0.04]">
-                  <span className="text-xs font-medium text-ink-soft">Cost Basis</span>
-                  <span className="font-semibold text-ink tabular-nums">
-                    {formatMasked(selectedAsset.amountInvested || 0, selectedAsset.currency, isPrivacyMode)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between px-3 py-2.5 rounded-[14px] bg-ink/[0.04]">
-                  <span className="text-xs font-medium text-ink-soft">Unrealized Return</span>
-                  {(() => {
-                    const cost = selectedAsset.amountInvested || 0;
-                    const current = selectedAsset.currentValue || 0;
-                    const pnl = current - cost;
-                    const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
-                    return (
-                      <div className="text-right ">
-                        <span
-                          className={`font-semibold tabular-nums ${
-                            pnl >= 0 ? 'text-income ' : 'text-expense '
-                          }`}
-                        >
-                          {pnl >= 0 ? '+' : ''}
-                          {formatMasked(pnl, selectedAsset.currency, isPrivacyMode)}
-                        </span>
-                        <div
-                          className={`text-xs tabular-nums ${
-                            pnl >= 0 ? 'text-income ' : 'text-expense '
-                          }`}
-                        >
-                          {pnlPct >= 0 ? '+' : ''}
-                          {pnlPct.toFixed(2)}% ROI
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {selectedAsset.units !== undefined && selectedAsset.units !== null && (
-                  <div className="flex items-center justify-between px-3 py-2.5 rounded-[14px] bg-ink/[0.04]">
-                    <span className="text-xs font-medium text-ink-soft">Units / Lots</span>
-                    <span className="font-semibold text-ink tabular-nums">
-                      {selectedAsset.units}
-                    </span>
-                  </div>
-                )}
-
-                {selectedAsset.notes && (
-                  <div className="px-2.5 py-2 rounded-[16px] bg-ink/[0.04] text-xs text-ink-soft">
-                    <span className="text-xs font-medium text-ink-soft block">Notes</span>
-                    <p className="text-xs">"{selectedAsset.notes}"</p>
-                  </div>
-                )}
-              </div>
-
-              {/* Quick Actions inside Drawer */}
-              <div className="space-y-1.5 pt-2 border-t border-rule">
-                <button
-                  onClick={() => {
-                    setTransferInitialMode('bank_to_investment');
-                    setIsTransferOpen(true);
-                  }}
-                  className="w-full flex items-center justify-center gap-1.5 h-10 px-3 rounded-full bg-ink hover:opacity-90 text-paper text-[13px] font-semibold transition-opacity cursor-pointer"
-                >
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  <span>Fund from Bank Account</span>
-                </button>
-
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    onClick={() => {
-                      setEditingInvestment(selectedAsset);
-                      setIsAddInvestmentOpen(true);
-                    }}
-                    className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] text-ink text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    <Edit2 className="w-3 h-3 text-ink-soft" />
-                    <span>Edit Asset</span>
-                  </button>
-
-                  <button
-                    onClick={() => openDeleteConfirm(selectedAsset)}
-                    disabled={isDeleting}
-                    className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-full bg-expense/10 hover:bg-expense/15 text-expense text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>{deletingId === selectedAsset.id ? 'Cancel' : 'Delete'}</span>
-                  </button>
-                </div>
-
-                {deletingId === selectedAsset.id && (
-                  <div className="p-2.5 rounded-[16px] bg-ink/[0.04] space-y-2.5 animate-in fade-in">
-                    {selectedAssetRefundAmountIdr > 0 && bankCashAccounts.length > 0 ? (
-                      <>
-                        {/* Refund Amount Highlight */}
-                        <div className="flex items-center justify-between px-2.5 py-2 rounded-[14px] bg-income/10">
-                          <div className="min-w-0">
-                            <span className="text-xs font-medium text-ink block">
-                              Refund Amount
-                            </span>
-                            <span className="text-xs text-ink-soft block">
-                              {selectedAssetFundingTxs.length > 0
-                                ? `From ${selectedAssetFundingTxs.length} funding ${selectedAssetFundingTxs.length === 1 ? 'transaction' : 'transactions'}`
-                                : 'Based on asset value (IDR)'}
-                            </span>
-                          </div>
-                          <strong className=" text-xs font-semibold tabular-nums text-income shrink-0 ml-2">
-                            +{formatMasked(selectedAssetRefundAmountIdr, 'IDR', isPrivacyMode)}
-                          </strong>
-                        </div>
-
-                        {/* Manual Refund Target Account Selector */}
-                        <div className="space-y-1">
-                          <label className="text-xs font-medium text-ink flex items-center gap-1">
-                            <Wallet className="w-3 h-3 text-ink-soft" />
-                            <span>Refund Target Account</span>
-                          </label>
-                          <select
-                            value={refundAccountId}
-                            disabled={isDeleting}
-                            onChange={(e) => setRefundAccountId(e.target.value)}
-                            className="w-full h-10 bg-sheet border border-transparent focus:border-accent rounded-[12px] px-3 text-xs font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
-                          >
-                            {bankCashAccounts.map((acc) => (
-                              <option key={acc.id} value={acc.id}>
-                                {acc.name} — {formatMasked(acc.balance, 'IDR', isPrivacyMode)}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <button
-                            type="button"
-                            disabled={isDeleting || !refundAccountId}
-                            onClick={() => handleDelete(selectedAsset.id, true)}
-                            className="w-full py-1.5 px-3 rounded-full bg-income hover:opacity-90 text-on-accent text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            {isDeleting
-                              ? 'Refunding...'
-                              : `Delete & Refund ${formatMasked(selectedAssetRefundAmountIdr, 'IDR', isPrivacyMode)}`}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isDeleting}
-                            onClick={() => handleDelete(selectedAsset.id, false)}
-                            className="w-full py-1.5 px-3 rounded-full bg-expense/10 hover:bg-expense/20 text-expense border border-rule text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            Delete Asset Only
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-ink-soft">
-                          Delete this asset?
-                        </span>
-                        <button
-                          type="button"
-                          disabled={isDeleting}
-                          onClick={() => handleDelete(selectedAsset.id, false)}
-                          className="py-1 px-3 rounded-full bg-expense hover:opacity-90 text-on-accent text-xs font-semibold cursor-pointer disabled:opacity-50"
-                        >
-                          {isDeleting ? 'Deleting...' : 'Confirm Delete'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
+
+      {/* DELETE POPUP: refund choice shown right away. Rendered on <body>: this page animates in
+          with a transform, which would pin a fixed overlay to the page instead of the screen. */}
+      {selectedAsset && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-asset-title"
+          data-exit
+          className="no-pull-to-refresh fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
+        >
+          <div onClick={closeDeletePopup} className="fixed inset-0 bg-black/60 animate-in fade-in" />
+
+          <div className="relative w-full max-w-md bg-sheet border-t sm:border border-rule rounded-t-panel sm:rounded-panel flex flex-col max-h-[90vh] z-10 overflow-hidden animate-in slide-in-from-bottom-full sm:slide-in-from-bottom-0 sm:zoom-in-95">
+            <SheetGrabber />
+
+            <div className="flex items-center justify-between gap-2 px-4 sm:px-5 pt-3 pb-2.5 border-b border-rule shrink-0">
+              <div className="min-w-0">
+                <h3 id="delete-asset-title" className="font-serif text-xl font-bold text-ink truncate">
+                  Delete {selectedAsset.name}
+                </h3>
+                <p className="text-xs text-ink-soft truncate tabular-nums">
+                  {[classLabel(selectedAsset.category), selectedAsset.platform].filter(Boolean).join(' · ')} ·{' '}
+                  {hideDigits(formatMasked(selectedAsset.currentValue || 0, selectedAsset.currency, isPrivacyMode), isPrivacyMode)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeDeletePopup}
+                disabled={isDeleting}
+                aria-label="Close"
+                className="w-9 h-9 flex items-center justify-center text-ink-soft hover:text-ink rounded-full hover:bg-ink/[0.06] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-3 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {selectedAssetRefundAmountIdr > 0 && bankCashAccounts.length > 0 ? (
+                <>
+                  <div className="flex items-center justify-between px-3 py-2.5 rounded-[14px] bg-income/10">
+                    <div className="min-w-0">
+                      <span className="text-sm font-medium text-ink block">Refund Amount</span>
+                      <span className="text-xs text-ink-soft block">
+                        {selectedAssetFundingTxs.length > 0
+                          ? `From ${selectedAssetFundingTxs.length} funding ${selectedAssetFundingTxs.length === 1 ? 'transaction' : 'transactions'}`
+                          : 'Based on asset value (IDR)'}
+                      </span>
+                    </div>
+                    <strong className="text-sm font-semibold tabular-nums text-income shrink-0 ml-2">
+                      +{formatMasked(selectedAssetRefundAmountIdr, 'IDR', isPrivacyMode)}
+                    </strong>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label htmlFor="refund-target-account" className="text-xs font-medium text-ink flex items-center gap-1">
+                      <Wallet className="w-3 h-3 text-ink-soft" />
+                      <span>Refund Target Account</span>
+                    </label>
+                    <select
+                      id="refund-target-account"
+                      value={refundAccountId}
+                      disabled={isDeleting}
+                      onChange={(e) => setRefundAccountId(e.target.value)}
+                      className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink focus:outline-none transition-colors disabled:opacity-60"
+                    >
+                      {bankCashAccounts.map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.name} — {formatMasked(acc.balance, 'IDR', isPrivacyMode)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={isDeleting || !refundAccountId}
+                      onClick={() => handleDelete(selectedAsset.id, true)}
+                      className="w-full h-11 px-3 rounded-full bg-income hover:opacity-90 text-on-accent text-sm font-semibold transition-opacity cursor-pointer disabled:opacity-50"
+                    >
+                      {isDeleting
+                        ? 'Refunding...'
+                        : `Delete & Refund ${formatMasked(selectedAssetRefundAmountIdr, 'IDR', isPrivacyMode)}`}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={() => handleDelete(selectedAsset.id, false)}
+                      className="w-full h-11 px-3 rounded-full bg-expense/10 hover:bg-expense/15 text-expense text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      Delete Asset Only
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-ink-soft">
+                    This asset has no funding to refund. Deleting it removes the position from your portfolio.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={() => handleDelete(selectedAsset.id, false)}
+                    className="w-full h-11 px-3 rounded-full bg-expense hover:opacity-90 text-on-accent text-sm font-semibold transition-opacity cursor-pointer disabled:opacity-50"
+                  >
+                    {isDeleting ? 'Deleting...' : 'Delete Asset'}
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={closeDeletePopup}
+                className="w-full h-11 px-3 rounded-full bg-ink/[0.05] hover:bg-ink/[0.09] text-ink text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      , document.body)}
     </div>
   );
 };

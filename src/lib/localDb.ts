@@ -14,6 +14,7 @@ import {
   CategoryBudget,
 } from '../types';
 import { computeStats } from './statsHelper';
+import { getIdrRate, isForeignCurrency } from './currency';
 import { isTransactionLocked, formatSameAccountTransferError, findBillPaymentFee, billFeeIdFor, billPaymentError, getLocalDateString } from './formatters';
 import {
   PRIMARY_ADMIN_EMAIL,
@@ -707,8 +708,8 @@ export const localDb = {
     if (tx.type === 'bank_to_investment' && tx.toInvestmentId) {
       const inv = store.investments.find(i => i.id === tx.toInvestmentId && i.userId === userId);
       if (inv) {
-        const isUsd = inv.currency === 'USD';
-        const effectiveRate = tx.exchangeRate || inv.customExchangeRate || 15850;
+        const isUsd = isForeignCurrency(inv.currency);
+        const effectiveRate = tx.exchangeRate || inv.customExchangeRate || getIdrRate(inv.currency, 15850);
         const deductVal = isUsd
           ? (tx.amountUsd && tx.amountUsd > 0 ? tx.amountUsd : Number((tx.amount / effectiveRate).toFixed(2)))
           : tx.amount;
@@ -751,10 +752,10 @@ export const localDb = {
       if (!inv) throw new Error('Target investment not found');
 
       fromAcc.balance -= amount;
-      let rate = data.exchangeRate || inv.customExchangeRate || 15850;
+      let rate = data.exchangeRate || inv.customExchangeRate || getIdrRate(inv.currency, 15850);
       let amountUsd = undefined;
 
-      if (inv.currency === 'USD') {
+      if (isForeignCurrency(inv.currency)) {
         const parsedUsd = Number(data.amountUsd);
         if (!isNaN(parsedUsd) && parsedUsd > 0) {
           amountUsd = Number(parsedUsd.toFixed(2));
@@ -781,7 +782,7 @@ export const localDb = {
         accountId: data.fromAccountId,
         toInvestmentId: data.toInvestmentId,
         amountUsd,
-        exchangeRate: inv.currency === 'USD' ? rate : undefined,
+        exchangeRate: isForeignCurrency(inv.currency) ? rate : undefined,
         category: `Investment: ${inv.category}`,
         date: txDate,
         notes: data.notes || `Funded ${inv.name} from ${fromAcc.name}`,
@@ -898,7 +899,7 @@ export const localDb = {
   createInvestment(data: {
     name: string;
     category: InvestmentCategory;
-    currency?: 'IDR' | 'USD';
+    currency?: string;
     amountInvested: number;
     currentValue?: number;
     customExchangeRate?: number;
@@ -976,10 +977,10 @@ export const localDb = {
       );
       const linkedTotalIdr = linkedTxs.reduce((sum, t) => sum + (t.amount || 0), 0);
       const fallbackAssetIdr =
-        targetInv.currency === 'USD'
+        isForeignCurrency(targetInv.currency)
           ? Math.round(
               (targetInv.currentValue || targetInv.amountInvested || 0) *
-                (targetInv.customExchangeRate || 15850)
+                (targetInv.customExchangeRate || getIdrRate(targetInv.currency, 15850))
             )
           : Math.round(targetInv.currentValue || targetInv.amountInvested || 0);
       const effectiveRefundAmount =
@@ -1037,7 +1038,7 @@ export const localDb = {
   addHoldingType(data: {
     id?: string;
     label: string;
-    defaultCurrency: 'IDR' | 'USD';
+    defaultCurrency: string;
     example?: string;
     badgeColor?: string;
   }): { holdingType: HoldingType } {
@@ -1056,7 +1057,7 @@ export const localDb = {
       h => h.id.toLowerCase() === cleanId.toLowerCase() || h.label.toLowerCase() === cleanLabel.toLowerCase()
     );
     if (existing) {
-      throw new Error(`A holding type with name "${cleanLabel}" already exists`);
+      throw new Error(`An asset class named "${cleanLabel}" already exists`);
     }
 
     const newType: HoldingType = {
@@ -1064,7 +1065,7 @@ export const localDb = {
       label: cleanLabel,
       defaultCurrency: data.defaultCurrency || 'IDR',
       example: data.example?.trim() || undefined,
-      badgeColor: data.badgeColor || (data.defaultCurrency === 'USD' ? 'purple' : 'blue'),
+      badgeColor: data.badgeColor || (data.defaultCurrency && data.defaultCurrency !== 'IDR' ? 'purple' : 'blue'),
       isSystem: false,
       createdAt: new Date().toISOString(),
     };

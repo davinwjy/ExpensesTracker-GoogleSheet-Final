@@ -10,12 +10,12 @@ const DATA_FILE = path.join(DATA_DIR, 'wealthtrack.json');
 
 export type AccountType = 'bank' | 'cash' | 'credit_card' | 'paylater' | 'ewallet';
 export type InvestmentCategory = string;
-export type Currency = 'IDR' | 'USD';
+export type Currency = string; // currency code such as 'IDR', 'USD', 'SGD'
 
 export interface HoldingType {
   id: string;
   label: string;
-  defaultCurrency: 'IDR' | 'USD';
+  defaultCurrency: Currency;
   badgeColor?: string;
   example?: string;
   isSystem?: boolean;

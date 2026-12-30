@@ -23,6 +23,7 @@ import { BUILD_SHA, BUILD_TIME } from '../lib/buildInfo';
 import { categoryUsage } from '../lib/categoryUsage';
 import { formatDate, formatIdr, isTransactionLocked, hideDigits } from '../lib/formatters';
 import { firestoreService } from '../lib/firestoreService';
+import { getIdrRate, hasLiveRate, portfolioCurrencies } from '../lib/currency';
 import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY } from '../lib/ui';
 import type { Transaction } from '../types';
 
@@ -573,6 +574,22 @@ export const DataHealthView: React.FC = () => {
                 </button>
               </div>
             </div>
+            {/* Other currencies held in the portfolio; refreshed together with USD */}
+            {portfolioCurrencies(investments)
+              .filter((code) => code !== 'USD')
+              .map((code) => (
+                <div key={code} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
+                  <div className="min-w-0">
+                    <div className="text-ink-soft">{code}/IDR rate</div>
+                    <div className="text-xs text-ink-soft truncate">
+                      {hasLiveRate(code) ? 'Follows the USD rate' : 'Estimate until rates sync'}
+                    </div>
+                  </div>
+                  <span className="text-ink font-medium tabular-nums shrink-0 pr-[34px]">
+                    {formatIdr(getIdrRate(code, usdIdrRate))}
+                  </span>
+                </div>
+              ))}
           </div>
         </Card>
 

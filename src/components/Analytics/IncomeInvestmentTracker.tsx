@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { holdingIdrRate, isForeignCurrency } from '../../lib/currency';
 import {
   Calendar,
   Layers,
@@ -302,8 +303,8 @@ export const IncomeInvestmentTracker: React.FC = () => {
       const m = invDate.getMonth();
 
       const costIdr =
-        inv.currency === 'USD'
-          ? (inv.amountInvested || 0) * (usdIdrRate || 15850)
+        isForeignCurrency(inv.currency)
+          ? (inv.amountInvested || 0) * holdingIdrRate(inv, usdIdrRate)
           : inv.amountInvested || 0;
 
       const alreadyCovered = bankToInvTotalPerInv[inv.id] || 0;
@@ -355,8 +356,8 @@ export const IncomeInvestmentTracker: React.FC = () => {
       const invDateStr = localDateOfTimestamp(inv.createdAt);
       if (!invDateStr || invDateStr >= startOfSelYear) return;
       const costIdr =
-        inv.currency === 'USD'
-          ? (inv.amountInvested || 0) * (usdIdrRate || 15850)
+        isForeignCurrency(inv.currency)
+          ? (inv.amountInvested || 0) * holdingIdrRate(inv, usdIdrRate)
           : inv.amountInvested || 0;
       cumulativeInvestSum += costIdr;
     });
@@ -438,8 +439,8 @@ export const IncomeInvestmentTracker: React.FC = () => {
       const invDateStr = localDateOfTimestamp(inv.createdAt);
       if (!invDateStr || invDateStr >= startOfEarliestYear) return;
       const costIdr =
-        inv.currency === 'USD'
-          ? (inv.amountInvested || 0) * (usdIdrRate || 15850)
+        isForeignCurrency(inv.currency)
+          ? (inv.amountInvested || 0) * holdingIdrRate(inv, usdIdrRate)
           : inv.amountInvested || 0;
       cumulativeYearlyInvest += costIdr;
     });

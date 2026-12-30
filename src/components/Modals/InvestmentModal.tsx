@@ -13,10 +13,15 @@ import {
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import { InvestmentCategory } from '../../types';
-import { formatIdr, formatUsd } from '../../lib/formatters';
+import { formatIdr } from '../../lib/formatters';
+import { currencySymbol, formatMoney, getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../../lib/currency';
+import { symbolPad } from '../../lib/ui';
 import { SheetGrabber } from '../SheetGrabber';
 
-const DEFAULT_INVESTMENT_CATEGORIES: { id: InvestmentCategory; label: string; defaultCurrency: 'IDR' | 'USD'; example: string }[] = [
+// Built-in classes show their short code on the picker; classes the user added show their name
+const SYSTEM_CLASS_IDS = ['Saham', 'RDPU', 'Bitcoin', 'ETF USA', 'USD'];
+
+const DEFAULT_INVESTMENT_CATEGORIES: { id: InvestmentCategory; label: string; defaultCurrency: string; example: string }[] = [
   { id: 'Saham', label: 'Indonesian Stocks (Saham)', defaultCurrency: 'IDR', example: 'e.g. BBCA, BBRI, ASII' },
   { id: 'RDPU', label: 'Money Market (RDPU)', defaultCurrency: 'IDR', example: 'e.g. Sucorinvest Stable Fund' },
   { id: 'Bitcoin', label: 'Crypto (Bitcoin)', defaultCurrency: 'IDR', example: 'e.g. Cold storage, Indodax, Pintu' },
@@ -42,7 +47,7 @@ export const InvestmentModal: React.FC = () => {
   } = useFinance();
 
   const [category, setCategory] = useState<InvestmentCategory>('Saham');
-  const [currency, setCurrency] = useState<'IDR' | 'USD'>('IDR');
+  const [currency, setCurrency] = useState<string>('IDR');
   const [customExchangeRate, setCustomExchangeRate] = useState<string>('');
   const [name, setName] = useState('');
   const [amountInvested, setAmountInvested] = useState('');
@@ -79,9 +84,12 @@ export const InvestmentModal: React.FC = () => {
     defaultCurrency: currency,
     example: '',
   };
-  const isUsd = currency === 'USD';
-  const effectiveRate = isUsd
-    ? (Number(customExchangeRate) > 0 ? Number(customExchangeRate) : usdIdrRate)
+  const isForeign = isForeignCurrency(currency);
+  const symbol = currencySymbol(currency);
+  // Market rate of the holding's currency in IDR
+  const spotRate = getIdrRate(currency, usdIdrRate);
+  const effectiveRate = isForeign
+    ? (Number(customExchangeRate) > 0 ? Number(customExchangeRate) : spotRate)
     : usdIdrRate;
 
   const wasOpenRef = React.useRef(false);
@@ -101,7 +109,7 @@ export const InvestmentModal: React.FC = () => {
         if (editingInvestment) {
           setCategory(editingInvestment.category);
           const matched = categoriesList.find((c) => c.id === editingInvestment.category);
-          const resolvedCurrency = matched ? matched.defaultCurrency : ((editingInvestment.category === 'ETF USA' || editingInvestment.category === 'USD') ? 'USD' : 'IDR');
+          const resolvedCurrency = matched ? normalizeCurrency(matched.defaultCurrency) : normalizeCurrency(editingInvestment.currency || ((editingInvestment.category === 'ETF USA' || editingInvestment.category === 'USD') ? 'USD' : 'IDR'));
           setCurrency(resolvedCurrency);
           setCustomExchangeRate(editingInvestment.customExchangeRate ? editingInvestment.customExchangeRate.toString() : '');
           setName(editingInvestment.name);
@@ -145,7 +153,7 @@ export const InvestmentModal: React.FC = () => {
   const handleCategoryChange = (newCat: InvestmentCategory) => {
     setCategory(newCat);
     const matched = categoriesList.find((c) => c.id === newCat);
-    const resolvedCurrency = matched ? matched.defaultCurrency : ((newCat === 'ETF USA' || newCat === 'USD') ? 'USD' : 'IDR');
+    const resolvedCurrency = matched ? normalizeCurrency(matched.defaultCurrency) : ((newCat === 'ETF USA' || newCat === 'USD') ? 'USD' : 'IDR');
     setCurrency(resolvedCurrency);
   };
 
@@ -170,12 +178,12 @@ export const InvestmentModal: React.FC = () => {
       return;
     }
 
-    const parsedCustomRate = isUsd && customExchangeRate && !isNaN(Number(customExchangeRate)) && Number(customExchangeRate) > 0
+    const parsedCustomRate = isForeign && customExchangeRate && !isNaN(Number(customExchangeRate)) && Number(customExchangeRate) > 0
       ? Number(customExchangeRate)
       : undefined;
 
     const matched = categoriesList.find((c) => c.id === category);
-    const resolvedCurrency: 'IDR' | 'USD' = matched ? matched.defaultCurrency : ((category === 'ETF USA' || category === 'USD') ? 'USD' : 'IDR');
+    const resolvedCurrency: string = matched ? normalizeCurrency(matched.defaultCurrency) : ((category === 'ETF USA' || category === 'USD') ? 'USD' : 'IDR');
 
     setIsSubmitting(true);
     try {
@@ -212,7 +220,7 @@ export const InvestmentModal: React.FC = () => {
           type: 'success',
           title: 'Holding Added',
           accountName: name.trim(),
-          amount: resolvedCurrency === 'IDR' ? parsedInvested : Math.round(parsedInvested * (parsedCustomRate || usdIdrRate)),
+          amount: resolvedCurrency === 'IDR' ? parsedInvested : Math.round(parsedInvested * (parsedCustomRate || getIdrRate(resolvedCurrency, usdIdrRate))),
         });
       }
 
@@ -231,10 +239,10 @@ export const InvestmentModal: React.FC = () => {
     : [];
   const linkedFundingTotalIdr = linkedFundingTxs.reduce((sum, t) => sum + (t.amount || 0), 0);
   const fallbackAssetIdr = editingInvestment
-    ? editingInvestment.currency === 'USD'
+    ? isForeignCurrency(editingInvestment.currency)
       ? Math.round(
           (editingInvestment.currentValue || editingInvestment.amountInvested || 0) *
-            (editingInvestment.customExchangeRate || usdIdrRate || 15850)
+            holdingIdrRate(editingInvestment, usdIdrRate)
         )
       : Math.round(editingInvestment.currentValue || editingInvestment.amountInvested || 0)
     : 0;
@@ -384,7 +392,7 @@ export const InvestmentModal: React.FC = () => {
                       : 'text-ink-soft hover:text-ink border border-transparent'
                   }`}
                 >
-                  <span className="block text-xs leading-tight">{cat.id}</span>
+                  <span className="block text-xs leading-tight">{SYSTEM_CLASS_IDS.includes(cat.id) ? cat.id : cat.label}</span>
                   <span className="block text-xs opacity-70 leading-tight">
                     {cat.defaultCurrency}
                   </span>
@@ -415,19 +423,19 @@ export const InvestmentModal: React.FC = () => {
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <label className="text-xs font-medium text-ink">
-                  Cost Basis ({isUsd ? 'USD' : 'IDR'})
+                  Cost Basis ({currency})
                 </label>
                 <div className="relative">
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-soft">
-                    {isUsd ? '$' : 'Rp'}
+                    {symbol}
                   </span>
                   <input
                     type="number"
                     step="any"
                     value={amountInvested}
                     onChange={(e) => setAmountInvested(e.target.value)}
-                    placeholder={isUsd ? '100.00' : '1,000,000'}
-                    className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pl-7.5 pr-2 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums"
+                    placeholder={isForeign ? '100.00' : '1,000,000'}
+                    className={`w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pr-2 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums ${symbolPad(symbol)}`}
                     required
                   />
                 </div>
@@ -435,19 +443,19 @@ export const InvestmentModal: React.FC = () => {
 
               <div className="space-y-1">
                 <label className="text-xs font-medium text-ink">
-                  Market Value ({isUsd ? 'USD' : 'IDR'})
+                  Market Value ({currency})
                 </label>
                 <div className="relative">
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-soft">
-                    {isUsd ? '$' : 'Rp'}
+                    {symbol}
                   </span>
                   <input
                     type="number"
                     step="any"
                     value={currentValue}
                     onChange={(e) => setCurrentValue(e.target.value)}
-                    placeholder={amountInvested || (isUsd ? '100.00' : '1,000,000')}
-                    className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pl-7.5 pr-2 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums"
+                    placeholder={amountInvested || (isForeign ? '100.00' : '1,000,000')}
+                    className={`w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pr-2 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums ${symbolPad(symbol)}`}
                   />
                 </div>
               </div>
@@ -466,11 +474,11 @@ export const InvestmentModal: React.FC = () => {
                     }`}
                   >
                     {pnl >= 0 ? '+' : ''}
-                    {isUsd ? formatUsd(pnl) : formatIdr(pnl)} ({pnlPercent >= 0 ? '+' : ''}
+                    {isForeign ? formatMoney(pnl, currency) : formatIdr(pnl)} ({pnlPercent >= 0 ? '+' : ''}
                     {pnlPercent.toFixed(2)}%)
                   </span>
                 </div>
-                {isUsd && (
+                {isForeign && (
                   <div className="text-ink-soft">
                     IDR:{' '}
                     <strong className="text-ink tabular-nums">
@@ -482,15 +490,15 @@ export const InvestmentModal: React.FC = () => {
             )}
           </div>
 
-          {/* Custom Broker Exchange Rate (Only shown when currency is USD) */}
-          {isUsd && (
-            <div className="p-2.5 rounded-panel bg-accent/50 border border-accent/30 space-y-1">
+          {/* Custom Broker Exchange Rate (Only shown when the currency is not IDR) */}
+          {isForeign && (
+            <div className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-1">
               <div className="flex items-center justify-between text-xs">
                 <label className="font-medium text-ink">
-                  Broker FX Rate (IDR/USD)
+                  Broker FX Rate (IDR/{currency})
                 </label>
                 <span className="text-xs text-ink-soft ">
-                  Spot: {formatIdr(usdIdrRate)}
+                  Spot: {formatIdr(spotRate)}
                 </span>
               </div>
               <div className="relative">
@@ -502,7 +510,7 @@ export const InvestmentModal: React.FC = () => {
                   step="any"
                   value={customExchangeRate}
                   onChange={(e) => setCustomExchangeRate(e.target.value)}
-                  placeholder={usdIdrRate.toString()}
+                  placeholder={spotRate.toString()}
                   className="w-full h-8.5 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pl-7.5 pr-2.5 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums"
                 />
               </div>

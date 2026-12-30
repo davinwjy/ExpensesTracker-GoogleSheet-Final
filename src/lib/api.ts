@@ -437,7 +437,7 @@ export const api = {
   async createInvestment(data: {
     name: string;
     category: InvestmentCategory;
-    currency?: 'IDR' | 'USD';
+    currency?: string;
     amountInvested: number;
     currentValue?: number;
     customExchangeRate?: number;
@@ -514,7 +514,7 @@ export const api = {
   async addHoldingType(data: {
     id?: string;
     label: string;
-    defaultCurrency: 'IDR' | 'USD';
+    defaultCurrency: string;
     example?: string;
     badgeColor?: string;
   }): Promise<{ holdingType: HoldingType }> {

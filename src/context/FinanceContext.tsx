@@ -25,6 +25,7 @@ import { isFirebaseActive, syncFirestoreOnline } from '../lib/firebase';
 import { firestoreService } from '../lib/firestoreService';
 import { computeStats } from '../lib/statsHelper';
 import { exchangeRateService } from '../lib/exchangeRateService';
+import { currencyInfo, getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../lib/currency';
 import { closeTopPopup, useBackClose } from '../lib/backStack';
 import { offlineSyncManager } from '../lib/offlineSync';
 import {
@@ -174,7 +175,7 @@ interface FinanceContextType {
     newInvestment?: {
       name: string;
       category: InvestmentCategory;
-      currency?: 'IDR' | 'USD';
+      currency?: string;
       platform?: string;
       units?: number;
       notes?: string;
@@ -190,7 +191,7 @@ interface FinanceContextType {
   addInvestment: (data: {
     name: string;
     category: InvestmentCategory;
-    currency?: 'IDR' | 'USD';
+    currency?: string;
     amountInvested: number;
     currentValue?: number;
     customExchangeRate?: number;
@@ -208,7 +209,7 @@ interface FinanceContextType {
   addHoldingType: (data: {
     id?: string;
     label: string;
-    defaultCurrency: 'IDR' | 'USD';
+    defaultCurrency: string;
     example?: string;
     badgeColor?: string;
   }) => Promise<void>;
@@ -779,6 +780,46 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Holding Types state
   const [holdingTypes, setHoldingTypes] = useState<HoldingType[]>(DEFAULT_HOLDING_TYPES);
+
+  // Asset classes are saved on the device. With Firebase sign-in the regular refresh is skipped,
+  // so they were never read back: a class added earlier vanished after a reload while saving it
+  // again failed with "already exists". Load them whenever the signed-in user is known.
+  // With Firebase sign-in they always live on the device. The dev server must not be used there:
+  // it serves its own list to anyone but refuses writes without its own login, so a class was
+  // saved on the device and then read back from the server, where it does not exist.
+  const holdingTypeStore = isFirebase ? localDb : api;
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => holdingTypeStore.getHoldingTypes())
+      .then((res) => {
+        if (!cancelled && res?.holdingTypes?.length) setHoldingTypes(res.holdingTypes);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, isFirebase, user?.id]);
+
+  // A holding synced from the Sheet can use a class this device has never seen (it was added on
+  // another device). Show such a class too, in the holding's own currency, so it is not hidden.
+  const visibleHoldingTypes = React.useMemo(() => {
+    const known = new Set(holdingTypes.map((h) => h.id));
+    const extra: HoldingType[] = [];
+    for (const inv of investments) {
+      if (!inv.category || known.has(inv.category)) continue;
+      known.add(inv.category);
+      extra.push({
+        id: inv.category,
+        label: inv.category.replace(/_/g, ' '),
+        defaultCurrency: normalizeCurrency(inv.currency),
+        isSystem: false,
+      });
+    }
+    return extra.length > 0 ? [...holdingTypes, ...extra] : holdingTypes;
+  }, [holdingTypes, investments]);
   const [isHoldingTypesModalOpen, setIsHoldingTypesModalOpen] = useState(false);
 
   // Custom Transaction Categories state
@@ -1621,6 +1662,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       offlineSyncManager.saveSnapshot({ accounts: next });
       return next;
     });
+    // Totals (net worth, liquid cash) follow the account list right away, not only after a refresh
+    setStats(computeStats([...accounts, newAccount], transactions, investments, usdIdrRate));
 
     syncToSheets(SHEET_TAB_NAMES.ACCOUNTS, 'CREATE', newAccount.id, [
       newAccount.id,
@@ -1675,6 +1718,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         offlineSyncManager.saveSnapshot({ accounts: next });
         return next;
       });
+      // Totals (net worth, liquid cash) follow the account list right away, not only after a refresh
+      setStats(computeStats(accounts.map((a) => (a.id === id ? updated : a)), transactions, investments, usdIdrRate));
 
       syncToSheets(SHEET_TAB_NAMES.ACCOUNTS, 'UPDATE', updated.id, [
         updated.id,
@@ -1723,6 +1768,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       offlineSyncManager.saveSnapshot({ accounts: next });
       return next;
     });
+    // Totals (net worth, liquid cash) follow the account list right away, not only after a refresh
+    setStats(computeStats(accounts.filter((a) => a.id !== id), transactions, investments, usdIdrRate));
 
     syncToSheets(SHEET_TAB_NAMES.ACCOUNTS, 'DELETE', id);
 
@@ -2353,14 +2400,14 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (target.type === 'bank_to_investment' && target.toInvestmentId) {
       const targetInv = updatedInvestments.find((inv) => inv.id === target.toInvestmentId);
       if (targetInv) {
-        const isUsd = targetInv.currency === 'USD';
-        const effectiveRate = target.exchangeRate || targetInv.customExchangeRate || usdIdrRate || 15850;
-        const deductAmount = isUsd
+        const isForeign = isForeignCurrency(targetInv.currency);
+        const effectiveRate = target.exchangeRate || holdingIdrRate(targetInv, usdIdrRate);
+        const deductAmount = isForeign
           ? (target.amountUsd && target.amountUsd > 0
               ? target.amountUsd
               : Number((target.amount / effectiveRate).toFixed(2)))
           : target.amount;
-        const decimals = isUsd ? 2 : 0;
+        const decimals = isForeign ? currencyInfo(targetInv.currency).decimals : 0;
         modInv = {
           ...targetInv,
           amountInvested: Math.max(0, Number(((targetInv.amountInvested || 0) - deductAmount).toFixed(decimals))),
@@ -2453,6 +2500,25 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   // Transfers
+  /**
+   * Shows a change on screen right away and recomputes the totals. The snapshot effect then
+   * saves it to the on-device cache, so it is still there after a reload while the Sheet
+   * queue is being sent. Later reads from the Sheet / Firestore simply replace it.
+   */
+  const applyLocalChange = (next: {
+    accounts?: Account[];
+    transactions?: Transaction[];
+    investments?: Investment[];
+  }) => {
+    const nextAccounts = next.accounts ?? accounts;
+    const nextTransactions = next.transactions ?? transactions;
+    const nextInvestments = next.investments ?? investments;
+    if (next.accounts) setAccounts(nextAccounts);
+    if (next.transactions) setTransactions(nextTransactions);
+    if (next.investments) setInvestments(nextInvestments);
+    setStats(computeStats(nextAccounts, nextTransactions, nextInvestments, usdIdrRate));
+  };
+
   const transferFunds = async (data: {
     type: 'account_to_account' | 'bank_to_investment';
     fromAccountId: string;
@@ -2461,7 +2527,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     newInvestment?: {
       name: string;
       category: InvestmentCategory;
-      currency?: 'IDR' | 'USD';
+      currency?: string;
       platform?: string;
       units?: number;
       notes?: string;
@@ -2533,6 +2599,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           idempotencyKey: transferKey,
         };
 
+        applyLocalChange({
+          accounts: accounts.map((a) => (a.id === updatedFrom.id ? updatedFrom : a.id === updatedTo.id ? updatedTo : a)),
+          transactions: [tx, ...transactions],
+        });
+
         syncToSheets(SHEET_TAB_NAMES.ACCOUNTS, 'UPDATE', updatedFrom.id, [
           updatedFrom.id, updatedFrom.name, updatedFrom.type, updatedFrom.balance, 'IDR',
           updatedFrom.accountNumber || '', updatedFrom.creditLimit || 0, updatedFrom.billingDate || '', updatedFrom.dueDate || '', updatedFrom.cardNetwork || '', updatedFrom.last4Digits || '', updatedFrom.createdAt, updatedFrom.updatedAt
@@ -2564,13 +2635,15 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       let targetInvId = data.toInvestmentId;
 
       if (!targetInv && data.newInvestment) {
-        const targetCurrency = data.newInvestment.currency || ((data.newInvestment.category === 'USD' || data.newInvestment.category === 'ETF USA') ? 'USD' : 'IDR');
-        const isUsd = targetCurrency === 'USD';
-        let rate = data.exchangeRate || usdIdrRate;
+        const targetCurrency = data.newInvestment.currency
+          ? normalizeCurrency(data.newInvestment.currency)
+          : ((data.newInvestment.category === 'USD' || data.newInvestment.category === 'ETF USA') ? 'USD' : 'IDR');
+        const isForeign = isForeignCurrency(targetCurrency);
+        let rate = data.exchangeRate || getIdrRate(targetCurrency, usdIdrRate);
         let initialCost = data.amountIdr;
         let amountUsd = undefined;
 
-        if (isUsd) {
+        if (isForeign) {
           const parsedUsd = Number(data.amountUsd);
           if (!isNaN(parsedUsd) && parsedUsd > 0) {
             initialCost = Number(parsedUsd.toFixed(2));
@@ -2593,7 +2666,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           currency: targetCurrency,
           amountInvested: initialCost,
           currentValue: initialCost,
-          customExchangeRate: isUsd ? rate : undefined,
+          customExchangeRate: isForeign ? rate : undefined,
           createdAt: now,
           updatedAt: now,
           ...(data.newInvestment.units !== undefined ? { units: data.newInvestment.units } : {}),
@@ -2609,13 +2682,19 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           amount: data.amountIdr,
           accountId: data.fromAccountId,
           toInvestmentId: targetInvId,
-          amountUsd: isUsd ? amountUsd : undefined,
-          exchangeRate: isUsd ? rate : undefined,
+          amountUsd: isForeign ? amountUsd : undefined,
+          exchangeRate: isForeign ? rate : undefined,
           category: `Funded ${targetInv.name}`,
           date: data.date || getLocalDateString(),
           notes: data.notes || `Initial funding for ${targetInv.name} from ${fromAcc.name}`,
           createdAt: now,
         };
+
+        applyLocalChange({
+          accounts: accounts.map((a) => (a.id === updatedFrom.id ? updatedFrom : a)),
+          transactions: [tx, ...transactions],
+          investments: [...investments, targetInv],
+        });
 
         syncToSheets(SHEET_TAB_NAMES.INVESTMENTS, 'CREATE', targetInv.id, [
           targetInv.id, targetInv.name, targetInv.category, targetInv.units || 1, targetInv.amountInvested, targetInv.currentValue, targetInv.currency || 'IDR', targetInv.customExchangeRate || '', targetInv.platform || '', targetInv.notes || '', targetInv.createdAt, targetInv.updatedAt
@@ -2638,13 +2717,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return;
         }
       } else if (fromAcc && targetInv) {
-        const isUsd = targetInv.currency === 'USD';
-        let rate = data.exchangeRate || targetInv.customExchangeRate || usdIdrRate;
+        const isForeign = isForeignCurrency(targetInv.currency);
+        let rate = data.exchangeRate || holdingIdrRate(targetInv, usdIdrRate);
         let addedCost = data.amountIdr;
         let addedVal = data.amountIdr;
         let amountUsd = undefined;
 
-        if (isUsd) {
+        if (isForeign) {
           const parsedUsd = Number(data.amountUsd);
           if (!isNaN(parsedUsd) && parsedUsd > 0) {
             addedCost = Number(parsedUsd.toFixed(2));
@@ -2664,7 +2743,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ...targetInv,
           amountInvested: targetInv.amountInvested + addedCost,
           currentValue: targetInv.currentValue + addedVal,
-          customExchangeRate: isUsd ? rate : targetInv.customExchangeRate,
+          customExchangeRate: isForeign ? rate : targetInv.customExchangeRate,
           updatedAt: now,
         };
         const updatedFrom = { ...fromAcc, balance: fromAcc.balance - data.amountIdr, updatedAt: now };
@@ -2675,13 +2754,19 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           amount: data.amountIdr,
           accountId: data.fromAccountId,
           toInvestmentId: data.toInvestmentId,
-          amountUsd: isUsd ? amountUsd : undefined,
-          exchangeRate: isUsd ? rate : undefined,
+          amountUsd: isForeign ? amountUsd : undefined,
+          exchangeRate: isForeign ? rate : undefined,
           category: `Funded ${targetInv.name}`,
           date: data.date || getLocalDateString(),
           notes: data.notes,
           createdAt: now,
         };
+
+        applyLocalChange({
+          accounts: accounts.map((a) => (a.id === updatedFrom.id ? updatedFrom : a)),
+          transactions: [tx, ...transactions],
+          investments: investments.map((i) => (i.id === updatedInv.id ? updatedInv : i)),
+        });
 
         syncToSheets(SHEET_TAB_NAMES.INVESTMENTS, 'UPDATE', updatedInv.id, [
           updatedInv.id, updatedInv.name, updatedInv.category, updatedInv.units || 1, updatedInv.amountInvested, updatedInv.currentValue, updatedInv.currency || 'IDR', updatedInv.customExchangeRate || '', updatedInv.platform || '', updatedInv.notes || '', updatedInv.createdAt, updatedInv.updatedAt
@@ -2745,7 +2830,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const addInvestment = async (data: {
     name: string;
     category: InvestmentCategory;
-    currency?: 'IDR' | 'USD';
+    currency?: string;
     amountInvested: number;
     currentValue?: number;
     customExchangeRate?: number;
@@ -2755,7 +2840,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }) => {
     assertOnline('Adding an investment');
     const now = new Date().toISOString();
-    const chosenCurrency = data.currency || (data.category === 'USD' || data.category === 'ETF USA' ? 'USD' : 'IDR');
+    const chosenCurrency = data.currency
+      ? normalizeCurrency(data.currency)
+      : (data.category === 'USD' || data.category === 'ETF USA' ? 'USD' : 'IDR');
     const newInv: Investment = {
       id: 'inv_' + Date.now(),
       userId: user?.id || 'usr_local',
@@ -2771,6 +2858,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...(data.platform?.trim() ? { platform: data.platform.trim() } : {}),
       ...(data.notes?.trim() ? { notes: data.notes.trim() } : {}),
     };
+
+    applyLocalChange({ investments: [...investments, newInv] });
 
     // Auto sync to Google Sheets / Apps Script
     syncToSheets(SHEET_TAB_NAMES.INVESTMENTS, 'CREATE', newInv.id, [
@@ -2818,6 +2907,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       };
 
       // Auto sync to Google Sheets / Apps Script
+      applyLocalChange({ investments: investments.map((i) => (i.id === updatedInv.id ? updatedInv : i)) });
+
       syncToSheets(SHEET_TAB_NAMES.INVESTMENTS, 'UPDATE', updatedInv.id, [
         updatedInv.id,
         updatedInv.name,
@@ -2863,10 +2954,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const linkedTotalIdr = linkedTxs.reduce((sum, t) => sum + (t.amount || 0), 0);
     const fallbackAssetIdr = targetInv
-      ? targetInv.currency === 'USD'
+      ? isForeignCurrency(targetInv.currency)
         ? Math.round(
-            (targetInv.currentValue || targetInv.amountInvested || 0) *
-              (targetInv.customExchangeRate || usdIdrRate || 15850)
+            (targetInv.currentValue || targetInv.amountInvested || 0) * holdingIdrRate(targetInv, usdIdrRate)
           )
         : Math.round(targetInv.currentValue || targetInv.amountInvested || 0)
       : 0;
@@ -3008,26 +3098,26 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const addHoldingType = async (data: {
     id?: string;
     label: string;
-    defaultCurrency: 'IDR' | 'USD';
+    defaultCurrency: string;
     example?: string;
     badgeColor?: string;
   }) => {
     assertOnline('Adding a holding type');
-    const res = await api.addHoldingType(data);
+    const res = await holdingTypeStore.addHoldingType(data);
     setHoldingTypes((prev) => [...prev.filter((h) => h.id !== res.holdingType.id), res.holdingType]);
     await refreshData();
   };
 
   const updateHoldingType = async (id: string, data: Partial<HoldingType>) => {
     assertOnline('Updating a holding type');
-    const res = await api.updateHoldingType(id, data);
+    const res = await holdingTypeStore.updateHoldingType(id, data);
     setHoldingTypes((prev) => prev.map((h) => (h.id === id ? res.holdingType : h)));
     await refreshData();
   };
 
   const deleteHoldingType = async (id: string) => {
     assertOnline('Deleting a holding type');
-    await api.deleteHoldingType(id);
+    await holdingTypeStore.deleteHoldingType(id);
     setHoldingTypes((prev) => prev.filter((h) => h.id !== id));
     await refreshData();
   };
@@ -3643,7 +3733,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setIsRateFetching(true);
     }
     try {
-      const res = await exchangeRateService.fetchUsdIdrRate();
+      // Other currencies first, so the stats recomputed below already use their fresh rates
+      const [, res] = await Promise.all([
+        exchangeRateService.fetchOtherCurrencyRates().catch(() => false),
+        exchangeRateService.fetchUsdIdrRate(),
+      ]);
       const newRate = res.rate;
       const src = res.source;
       const ts = res.timestamp;
@@ -3926,7 +4020,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         payCreditCardBill,
 
         // Holding Types (Master Data)
-        holdingTypes,
+        holdingTypes: visibleHoldingTypes,
         addHoldingType,
         updateHoldingType,
         deleteHoldingType,

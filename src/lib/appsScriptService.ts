@@ -1,6 +1,7 @@
 import { Account, Transaction, Investment, CategoryBudget } from '../types';
 import { getLocalDateString } from './formatters';
 import { normalizeCategoryName } from './reconcile';
+import { normalizeCurrency } from './currency';
 import { RECEIPT_PROMPT_TEMPLATE, RECEIPT_SCAN_MODELS, DEFAULT_EXPENSE_CATEGORIES, buildReceiptResponseSchema } from './receiptPrompt';
 
 export const APPS_SCRIPT_URL_STORAGE_KEY = 'wealthtrack_apps_script_url';
@@ -1401,7 +1402,7 @@ export class AppsScriptService {
         name: String(row[1] || 'Account'),
         type: String(row[2] || 'bank') as any,
         balance: Number(row[3]) || 0,
-        currency: (row[4] || 'IDR') as 'IDR' | 'USD',
+        currency: (row[4] || 'IDR') as string,
         accountNumber: row[5] ? String(row[5]) : undefined,
         creditLimit: row[6] ? Number(row[6]) : undefined,
         billingDate: row[7] ? Number(row[7]) : undefined,
@@ -1423,7 +1424,7 @@ export class AppsScriptService {
         units: Number(row[3]) || 1,
         amountInvested: Number(row[4]) || 0,
         currentValue: Number(row[5]) || Number(row[4]) || 0,
-        currency: (row[6] || 'IDR') as 'IDR' | 'USD',
+        currency: normalizeCurrency(row[6]),
         customExchangeRate: row[7] ? Number(row[7]) : undefined,
         platform: row[8] ? String(row[8]) : undefined,
         notes: row[9] ? String(row[9]) : undefined,

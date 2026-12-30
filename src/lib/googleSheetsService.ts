@@ -1,6 +1,7 @@
 import { Account, Transaction, Investment, CategoryBudget } from '../types';
 import { parseSheetDate, parseSheetMonth } from './appsScriptService';
 import { normalizeCategoryName } from './reconcile';
+import { normalizeCurrency } from './currency';
 
 export interface SheetTabHeaders {
   expenses: string[];
@@ -190,7 +191,7 @@ export class GoogleSheetsService {
         name: String(row[1] || 'Account'),
         type: String(row[2] || 'bank') as any,
         balance: Number(row[3]) || 0,
-        currency: (row[4] || 'IDR') as 'IDR' | 'USD',
+        currency: (row[4] || 'IDR') as string,
         accountNumber: String(row[5] || ''),
         createdAt: String(row[6] || new Date().toISOString()),
         updatedAt: String(row[7] || new Date().toISOString()),
@@ -207,7 +208,7 @@ export class GoogleSheetsService {
         units: Number(row[3]) || 1,
         amountInvested: Number(row[4]) || 0,
         currentValue: Number(row[5]) || Number(row[4]) || 0,
-        currency: (row[6] || 'IDR') as 'IDR' | 'USD',
+        currency: normalizeCurrency(row[6]),
         createdAt: String(row[7] || new Date().toISOString()),
         updatedAt: String(row[8] || new Date().toISOString()),
         userId: 'usr_sheets',

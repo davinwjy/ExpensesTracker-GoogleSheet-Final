@@ -1,12 +1,13 @@
 export type AccountType = 'bank' | 'cash' | 'credit_card' | 'paylater';
 export type InvestmentCategory = string;
-export type Currency = 'IDR' | 'USD';
+/** Currency code such as 'IDR', 'USD' or 'SGD'; see CURRENCIES in lib/currency. */
+export type Currency = string;
 export type TransactionType = 'expense' | 'income' | 'transfer' | 'bank_to_investment' | 'cc_debt';
 
 export interface HoldingType {
   id: string;
   label: string;
-  defaultCurrency: 'IDR' | 'USD';
+  defaultCurrency: string;
   badgeColor?: string;
   example?: string;
   isSystem?: boolean;
@@ -96,7 +97,7 @@ export interface Transaction {
   accountId: string; // source account
   toAccountId?: string; // for transfer
   toInvestmentId?: string; // for bank_to_investment
-  amountUsd?: number; // for USD investments
+  amountUsd?: number; // amount in the asset's own currency, for non-IDR investments
   exchangeRate?: number;
   category: string;
   date: string; // YYYY-MM-DD
@@ -113,7 +114,7 @@ export interface Investment {
   currency: Currency;
   amountInvested: number; // Cost basis in asset currency
   currentValue: number; // Current value in asset currency
-  customExchangeRate?: number; // Custom broker exchange rate to avoid system USD mismatch
+  customExchangeRate?: number; // IDR per unit of the asset currency, as charged by the broker
   units?: number; // e.g. shares, lots, crypto amount
   platform?: string; // e.g. GoTrade, Bibit, Ajaib, Indodax
   notes?: string;

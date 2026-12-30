@@ -1,10 +1,10 @@
 import React from 'react';
 import { useFinance } from '../context/FinanceContext';
-import { formatIdr, formatUsd, hideDigits } from '../lib/formatters';
+import { formatCurrency, hideDigits } from '../lib/formatters';
 
 interface PrivacyValueProps {
   amount: number;
-  currency?: 'IDR' | 'USD';
+  currency?: string;
   className?: string;
   customFormat?: (amount: number) => string;
   prefix?: string;
@@ -23,9 +23,7 @@ export const PrivacyValue: React.FC<PrivacyValueProps> = ({
 
   const formattedStr = customFormat
     ? customFormat(amount)
-    : currency === 'USD'
-    ? formatUsd(amount)
-    : formatIdr(amount);
+    : formatCurrency(amount, currency);
 
   return (
     <span

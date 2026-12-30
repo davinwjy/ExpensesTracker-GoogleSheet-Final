@@ -5,6 +5,8 @@
  * 2. Client-side fallback APIs (open.er-api.com, exchangerate-api.com) - with CORS support for GitHub Pages
  */
 
+import { saveRatesPerUsd } from './currency';
+
 export interface ExchangeRateResult {
   rate: number;
   source: string;
@@ -104,6 +106,31 @@ export const exchangeRateService = {
     }
 
     throw new Error('Unable to retrieve USD/IDR exchange rate from Google or market feeds');
+  },
+
+  /**
+   * Refresh the rates of the other currencies (SGD, EUR, JPY, ...) against USD, so holdings in
+   * those currencies can be valued in IDR. Failing is harmless: the last saved rates stay in use.
+   */
+  async fetchOtherCurrencyRates(): Promise<boolean> {
+    const feeds = ['https://open.er-api.com/v6/latest/USD', 'https://api.exchangerate-api.com/v4/latest/USD'];
+    for (const url of feeds) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data && data.rates && typeof data.rates === 'object') {
+          saveRatesPerUsd(data.rates);
+          return true;
+        }
+      } catch {
+        // Try the next feed
+      }
+    }
+    return false;
   },
 
   getAutoUpdateEnabled(): boolean {

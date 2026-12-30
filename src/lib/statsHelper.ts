@@ -1,5 +1,6 @@
 import { Account, Transaction, Investment, DashboardStats } from '../types';
 import { isSpendingTransaction } from './formatters';
+import { holdingIdrRate, isForeignCurrency } from './currency';
 
 export function computeStats(
   accounts: Account[],
@@ -31,14 +32,16 @@ export function computeStats(
     let costIdr = 0;
     let valIdr = 0;
     let valUsd = 0;
-    const effectiveRate = (inv.customExchangeRate && inv.customExchangeRate > 0) ? inv.customExchangeRate : rate;
-
-    if (inv.currency === 'USD') {
+    if (isForeignCurrency(inv.currency)) {
+      // Held in another currency: converted with the holding's own rate (broker rate, else market)
+      const effectiveRate = holdingIdrRate(inv, rate);
       costIdr = inv.amountInvested * effectiveRate;
       valIdr = inv.currentValue * effectiveRate;
+      // For the per-class figure this is the value in the asset's own currency
       valUsd = inv.currentValue;
-      totalInvestmentValueUsd += inv.currentValue;
+      totalInvestmentValueUsd += inv.currency === 'USD' ? inv.currentValue : rate > 0 ? valIdr / rate : 0;
     } else {
+      const effectiveRate = (inv.customExchangeRate && inv.customExchangeRate > 0) ? inv.customExchangeRate : rate;
       costIdr = inv.amountInvested;
       valIdr = inv.currentValue;
       valUsd = effectiveRate > 0 ? inv.currentValue / effectiveRate : 0;
@@ -48,7 +51,11 @@ export function computeStats(
     totalInvestedCostIdr += costIdr;
     totalInvestmentValueIdr += valIdr;
 
-    if (categoryAllocations[inv.category]) {
+    if (inv.category) {
+      // Asset classes the user added get their own entry too
+      if (!categoryAllocations[inv.category]) {
+        categoryAllocations[inv.category] = { idrValue: 0, usdValue: 0, count: 0 };
+      }
       categoryAllocations[inv.category].idrValue += valIdr;
       categoryAllocations[inv.category].usdValue += valUsd;
       categoryAllocations[inv.category].count += 1;

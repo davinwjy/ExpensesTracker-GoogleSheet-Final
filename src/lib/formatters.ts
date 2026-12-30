@@ -1,3 +1,5 @@
+import { formatMoney, isForeignCurrency } from './currency';
+
 export function formatIdr(amount: number): string {
   const rounded = Math.round(amount || 0);
   return 'Rp ' + rounded.toLocaleString('id-ID');
@@ -11,9 +13,12 @@ export function formatUsd(amount: number): string {
   });
 }
 
-export function formatCurrency(amount: number, currency: 'IDR' | 'USD' = 'IDR'): string {
+export function formatCurrency(amount: number, currency: string = 'IDR'): string {
   if (currency === 'USD') {
     return formatUsd(amount);
+  }
+  if (isForeignCurrency(currency)) {
+    return formatMoney(amount, currency);
   }
   return formatIdr(amount);
 }
@@ -29,7 +34,7 @@ export function hideDigits(text: string, hidden: boolean): string {
 
 export function formatMasked(
   amount: number,
-  currency: 'IDR' | 'USD' = 'IDR',
+  currency: string = 'IDR',
   _isPrivacy: boolean = false
 ): string {
   return formatCurrency(amount, currency);
@@ -163,7 +168,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
 
 export const INVESTMENT_CATEGORY_DETAILS: Record<
   string,
-  { label: string; currency: 'IDR' | 'USD'; badgeColor: string; iconBg: string }
+  { label: string; currency: string; badgeColor: string; iconBg: string }
 > = {
   'USD': {
     label: 'USD Holdings',

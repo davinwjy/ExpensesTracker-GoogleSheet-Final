@@ -19,7 +19,7 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import {
   formatIdr,
-  formatUsd,
+  formatCurrency,
   formatMasked,
   formatDate,
   CATEGORY_COLORS,
@@ -813,7 +813,7 @@ export const ExpensesView: React.FC = () => {
                           {formatIdr(tx.amount)}
                         </div>
                         {tx.type === 'bank_to_investment' && tx.amountUsd && (
-                          <div className="text-[11px] leading-4 text-ink-soft tabular-nums">+{formatUsd(tx.amountUsd)}</div>
+                          <div className="text-[11px] leading-4 text-ink-soft tabular-nums">+{formatCurrency(tx.amountUsd, targetInv?.currency || 'USD')}</div>
                         )}
                       </div>
 
@@ -974,7 +974,7 @@ export const ExpensesView: React.FC = () => {
                           </span>
                           {tx.type === 'bank_to_investment' && tx.amountUsd && (
                             <div className="text-xs text-ink-soft tabular-nums">
-                              +{formatUsd(tx.amountUsd)}
+                              +{formatCurrency(tx.amountUsd, targetInv?.currency || 'USD')}
                             </div>
                           )}
                         </td>

@@ -505,22 +505,27 @@ export const AccountModal: React.FC = () => {
         <div className="shrink-0 px-4 py-2.5 bg-ink/[0.04] border-t border-rule flex items-center justify-between gap-2">
           {editingAccount ? (
             confirmDelete ? (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  disabled={isSubmitting}
-                  className="h-9 px-3.5 rounded-full bg-expense text-xs font-semibold text-on-accent hover:opacity-90 cursor-pointer"
-                >
-                  Confirm Delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="h-8 px-2 text-xs font-medium text-ink-soft hover:text-ink cursor-pointer"
-                >
-                  Cancel
-                </button>
+              // Confirming takes the whole footer: one question, one way back, one red action
+              <div className="flex-1 flex items-center justify-between gap-2 min-w-0">
+                <span className="text-sm font-medium text-ink truncate">Delete this account?</span>
+                <span className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={isSubmitting}
+                    className="h-11 px-5 rounded-full text-sm font-semibold text-ink-soft bg-ink/5 hover:text-ink hover:bg-ink/10 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    Keep
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={isSubmitting}
+                    className="h-11 px-5 rounded-full bg-expense text-sm font-bold text-on-accent hover:opacity-90 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                  >
+                    {isSubmitting ? 'Deleting...' : 'Delete'}
+                  </button>
+                </span>
               </div>
             ) : (
               <button
@@ -536,7 +541,7 @@ export const AccountModal: React.FC = () => {
             <div />
           )}
 
-          <div className="flex items-center gap-2">
+          <div className={confirmDelete && editingAccount ? 'hidden' : 'flex items-center gap-2'}>
             <button
               type="button"
               onClick={handleClose}

@@ -34,3 +34,10 @@ const STAGGER_MAX = 15;
 export function staggerStyle(index: number): React.CSSProperties {
   return { ['--i' as string]: Math.min(Math.max(0, index), STAGGER_MAX) } as React.CSSProperties;
 }
+
+/** Left padding for an amount field, sized to the currency symbol shown inside it ("$", "S$", "HK$"). */
+export function symbolPad(symbol: string): string {
+  if (symbol.length > 2) return 'pl-12';
+  if (symbol.length > 1) return 'pl-9';
+  return 'pl-7';
+}

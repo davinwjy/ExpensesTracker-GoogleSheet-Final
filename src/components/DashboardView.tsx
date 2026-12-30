@@ -16,7 +16,7 @@ import { NetWorthCarousel } from './NetWorthCarousel';
 import { TransactionCalendar } from './TransactionCalendar';
 import {
   formatIdr,
-  formatUsd,
+  formatCurrency,
   formatDate,
   CATEGORY_COLORS,
   sortTransactionsNewestFirst,
@@ -652,7 +652,7 @@ export const DashboardView: React.FC = () => {
                       </div>
                       {tx.type === 'bank_to_investment' && tx.amountUsd && (
                         <div className={`text-[11px] leading-4 text-ink-soft tabular-nums`}>
-                          +{formatUsd(tx.amountUsd)}
+                          +{formatCurrency(tx.amountUsd, targetInv?.currency || 'USD')}
                         </div>
                       )}
                     </div>

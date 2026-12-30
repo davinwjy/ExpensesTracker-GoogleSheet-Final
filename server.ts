@@ -25,6 +25,7 @@ import {
   normalizeReceiptResult,
   ReceiptScanRejected,
 } from './src/lib/receiptPrompt.ts';
+import { getIdrRate, isForeignCurrency, normalizeCurrency } from './src/lib/currency.ts';
 
 dotenv.config();
 
@@ -1005,8 +1006,8 @@ app.delete('/api/transactions/:id', authenticateToken, (req: AuthenticatedReques
     if (tx.type === 'bank_to_investment' && tx.toInvestmentId) {
       const investment = db.data.investments.find(inv => inv.id === tx.toInvestmentId && inv.userId === userId);
       if (investment) {
-        const isUsd = investment.currency === 'USD';
-        const effectiveRate = tx.exchangeRate || investment.customExchangeRate || getUserRate(userId) || 15850;
+        const isUsd = isForeignCurrency(investment.currency);
+        const effectiveRate = tx.exchangeRate || investment.customExchangeRate || getIdrRate(investment.currency, getUserRate(userId));
         const deductVal = isUsd
           ? (tx.amountUsd && tx.amountUsd > 0 ? tx.amountUsd : Number((tx.amount / effectiveRate).toFixed(2)))
           : tx.amount;
@@ -1079,7 +1080,7 @@ app.post('/api/transfers', authenticateToken, (req: AuthenticatedRequest, res: R
           userId,
           name: String(name).trim(),
           category: String(category).trim(),
-          currency: (reqCur === 'USD' || reqCur === 'IDR') ? reqCur : ((category === 'ETF USA' || category === 'USD') ? 'USD' : 'IDR'),
+          currency: reqCur ? normalizeCurrency(reqCur) : ((category === 'ETF USA' || category === 'USD') ? 'USD' : 'IDR'),
           amountInvested: 0,
           currentValue: 0,
           customExchangeRate: exchangeRate ? Number(exchangeRate) : undefined,
@@ -1102,10 +1103,10 @@ app.post('/api/transfers', authenticateToken, (req: AuthenticatedRequest, res: R
       sourceAccount.balance -= amount;
       sourceAccount.updatedAt = new Date().toISOString();
 
-      let rate = Number(exchangeRate) || investment.customExchangeRate || getUserRate(userId);
+      let rate = Number(exchangeRate) || investment.customExchangeRate || getIdrRate(investment.currency, getUserRate(userId));
       let amountUsd = undefined;
 
-      if (investment.currency === 'USD') {
+      if (isForeignCurrency(investment.currency)) {
         const parsedUsd = Number(rawAmountUsd);
         if (!isNaN(parsedUsd) && parsedUsd > 0) {
           amountUsd = Number(parsedUsd.toFixed(2));
@@ -1132,7 +1133,7 @@ app.post('/api/transfers', authenticateToken, (req: AuthenticatedRequest, res: R
         accountId: fromAccountId,
         toInvestmentId: investment.id,
         amountUsd,
-        exchangeRate: investment.currency === 'USD' ? rate : undefined,
+        exchangeRate: isForeignCurrency(investment.currency) ? rate : undefined,
         category: `Investment: ${investment.category}`,
         date: txDate,
         notes: notes ? String(notes).trim() : `Funded ${investment.name} from ${sourceAccount.name}`,
@@ -1234,8 +1235,8 @@ app.post('/api/investments', authenticateToken, (req: AuthenticatedRequest, res:
     }
 
     const matchedHoldingType = (db.data.holdingTypes || []).find(h => h.id.toLowerCase() === trimmedCategory.toLowerCase());
-    const currency = (reqCurrency === 'USD' || reqCurrency === 'IDR')
-      ? reqCurrency
+    const currency = reqCurrency
+      ? normalizeCurrency(reqCurrency)
       : (matchedHoldingType?.defaultCurrency || ((trimmedCategory === 'Saham' || trimmedCategory === 'RDPU' || trimmedCategory === 'Bitcoin') ? 'IDR' : 'USD'));
 
     const invested = Number(amountInvested) || 0;
@@ -1281,8 +1282,8 @@ app.put('/api/investments/:id', authenticateToken, (req: AuthenticatedRequest, r
 
     if (name !== undefined) inv.name = String(name).trim();
     if (category !== undefined) inv.category = category;
-    if (currency !== undefined && (currency === 'IDR' || currency === 'USD')) {
-      inv.currency = currency;
+    if (currency) {
+      inv.currency = normalizeCurrency(currency);
     } else if (category !== undefined && !currency) {
       // only fallback if currency wasn't already set
       if (!inv.currency) {
@@ -1330,10 +1331,10 @@ app.delete('/api/investments/:id', authenticateToken, (req: AuthenticatedRequest
       );
       const linkedTotalIdr = linkedTxs.reduce((sum, t) => sum + (t.amount || 0), 0);
       const fallbackAssetIdr =
-        targetInv.currency === 'USD'
+        isForeignCurrency(targetInv.currency)
           ? Math.round(
               (targetInv.currentValue || targetInv.amountInvested || 0) *
-                (targetInv.customExchangeRate || getUserRate(userId) || 15850)
+                (targetInv.customExchangeRate || getIdrRate(targetInv.currency, getUserRate(userId)))
             )
           : Math.round(targetInv.currentValue || targetInv.amountInvested || 0);
       const effectiveRefundAmount =
@@ -1396,11 +1397,11 @@ app.post('/api/holding-types', authenticateToken, (req: AuthenticatedRequest, re
   try {
     const { label, defaultCurrency, badgeColor, example } = req.body;
     if (!label || !String(label).trim()) {
-      res.status(400).json({ error: 'Label / Nama jenis holding wajib diisi' });
+      res.status(400).json({ error: 'Asset class name is required' });
       return;
     }
     const cleanLabel = String(label).trim();
-    const cleanCurrency: 'IDR' | 'USD' = defaultCurrency === 'USD' ? 'USD' : 'IDR';
+    const cleanCurrency = normalizeCurrency(defaultCurrency);
 
     if (!db.data.holdingTypes) {
       db.data.holdingTypes = [...DEFAULT_HOLDING_TYPES];
@@ -1410,7 +1411,7 @@ app.post('/api/holding-types', authenticateToken, (req: AuthenticatedRequest, re
       (h) => h.label.toLowerCase() === cleanLabel.toLowerCase() || h.id.toLowerCase() === cleanLabel.toLowerCase()
     );
     if (existing) {
-      res.status(400).json({ error: `Jenis holding "${cleanLabel}" sudah ada.` });
+      res.status(400).json({ error: `An asset class named "${cleanLabel}" already exists.` });
       return;
     }
 
@@ -1418,7 +1419,7 @@ app.post('/api/holding-types', authenticateToken, (req: AuthenticatedRequest, re
       id: cleanLabel,
       label: cleanLabel,
       defaultCurrency: cleanCurrency,
-      badgeColor: badgeColor || (cleanCurrency === 'USD' ? '#6366f1' : '#10b981'),
+      badgeColor: badgeColor || (isForeignCurrency(cleanCurrency) ? '#6366f1' : '#10b981'),
       example: example ? String(example).trim() : undefined,
       isSystem: false,
       createdAt: new Date().toISOString(),
@@ -1444,7 +1445,7 @@ app.put('/api/holding-types/:id', authenticateToken, (req: AuthenticatedRequest,
 
     const index = db.data.holdingTypes.findIndex((h) => h.id === id);
     if (index === -1) {
-      res.status(404).json({ error: 'Jenis holding tidak ditemukan' });
+      res.status(404).json({ error: 'Asset class not found' });
       return;
     }
 
@@ -1452,7 +1453,7 @@ app.put('/api/holding-types/:id', authenticateToken, (req: AuthenticatedRequest,
     const updated: HoldingType = {
       ...current,
       label: label ? String(label).trim() : current.label,
-      defaultCurrency: defaultCurrency ? (defaultCurrency === 'USD' ? 'USD' : 'IDR') : current.defaultCurrency,
+      defaultCurrency: defaultCurrency ? normalizeCurrency(defaultCurrency) : current.defaultCurrency,
       badgeColor: badgeColor || current.badgeColor,
       example: example !== undefined ? String(example).trim() : current.example,
     };
@@ -1475,7 +1476,7 @@ app.delete('/api/holding-types/:id', authenticateToken, (req: AuthenticatedReque
 
     const item = db.data.holdingTypes.find((h) => h.id === id);
     if (!item) {
-      res.status(404).json({ error: 'Jenis holding tidak ditemukan' });
+      res.status(404).json({ error: 'Asset class not found' });
       return;
     }
 
@@ -1725,10 +1726,11 @@ app.get('/api/stats/dashboard', authenticateToken, (req: AuthenticatedRequest, r
       let valUsd = 0;
       let costIdr = 0;
 
-      if (inv.currency === 'USD') {
-        valUsd = inv.currentValue || 0;
-        valIdr = valUsd * rate;
-        costIdr = (inv.amountInvested || 0) * rate;
+      if (isForeignCurrency(inv.currency)) {
+        const invRate = getIdrRate(inv.currency, rate);
+        valIdr = (inv.currentValue || 0) * invRate;
+        valUsd = rate > 0 ? valIdr / rate : 0;
+        costIdr = (inv.amountInvested || 0) * invRate;
         totalInvestmentValueUsd += valUsd;
       } else {
         valIdr = inv.currentValue || 0;
