@@ -39,7 +39,7 @@ export const DEFAULT_HOLDING_TYPES: HoldingType[] = [
   { id: 'RDPU', label: 'Money Market (RDPU)', defaultCurrency: 'IDR', example: 'e.g. Sucorinvest Stable Fund', badgeColor: 'teal', isSystem: true },
   { id: 'Bitcoin', label: 'Crypto (Bitcoin)', defaultCurrency: 'IDR', example: 'e.g. BTC, Indodax, Pintu', badgeColor: 'amber', isSystem: true },
   { id: 'ETF USA', label: 'US Stocks & ETFs', defaultCurrency: 'USD', example: 'e.g. VOO, QQQ, SCHD, SPY', badgeColor: 'purple', isSystem: true },
-  { id: 'USD', label: 'USD Holdings & Cash', defaultCurrency: 'USD', example: 'e.g. Wise USD balance, Broker cash', badgeColor: 'emerald', isSystem: true },
+  { id: 'USD', label: 'Forex Holdings & Cash', defaultCurrency: 'USD', multiCurrency: true, example: 'e.g. USD, SGD, EUR cash', badgeColor: 'emerald', isSystem: true },
 ];
 
 interface LocalStorageSchema {
@@ -1047,6 +1047,7 @@ export const localDb = {
     id?: string;
     label: string;
     defaultCurrency: string;
+    multiCurrency?: boolean;
     example?: string;
     badgeColor?: string;
   }): { holdingType: HoldingType } {
@@ -1072,6 +1073,7 @@ export const localDb = {
       id: cleanId,
       label: cleanLabel,
       defaultCurrency: data.defaultCurrency || 'IDR',
+      ...(data.multiCurrency ? { multiCurrency: true } : {}),
       example: data.example?.trim() || undefined,
       badgeColor: data.badgeColor || (data.defaultCurrency && data.defaultCurrency !== 'IDR' ? 'purple' : 'blue'),
       isSystem: false,
@@ -1092,7 +1094,9 @@ export const localDb = {
 
     if (data.label !== undefined) item.label = data.label.trim();
     if (data.defaultCurrency !== undefined) item.defaultCurrency = data.defaultCurrency;
-    if (data.example !== undefined) item.example = data.example.trim();
+    if (data.multiCurrency !== undefined) item.multiCurrency = data.multiCurrency;
+    // An empty text clears the examples line
+    if (data.example !== undefined) item.example = data.example.trim() || undefined;
     if (data.badgeColor !== undefined) item.badgeColor = data.badgeColor;
 
     saveStore(store);

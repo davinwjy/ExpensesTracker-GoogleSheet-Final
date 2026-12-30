@@ -73,3 +73,39 @@ export function planSale(params: {
   const realizedIdr = Math.round((Number(params.proceedsIdr) || 0) - costRemoved * params.costRate);
   return { sold, costRemoved, remainingValue, remainingCost, realizedIdr };
 }
+
+// ---- Funding details ---------------------------------------------------------------------------
+// A top-up of an asset in another currency records how much of that currency was bought and at
+// what rate, in the same way a sale does, so the asset's history can show it after a reload.
+
+const FUND_KEY_PREFIX = 'fund|';
+
+export interface FundingDetails {
+  /** Amount bought, in the asset's own currency. */
+  amount: number;
+  /** IDR paid per unit of that currency. */
+  rate: number;
+}
+
+export function buildFundingKey(details: FundingDetails, stamp: number): string {
+  return `${FUND_KEY_PREFIX}${details.amount}|${details.rate}|${stamp}`;
+}
+
+/** What a funding record bought, or null when the record does not say (older records, IDR assets). */
+export function parseFunding(tx: {
+  type?: string;
+  idempotencyKey?: string;
+  amountUsd?: number;
+  exchangeRate?: number;
+}): FundingDetails | null {
+  if (tx.type !== 'bank_to_investment') return null;
+  const key = tx.idempotencyKey || '';
+  if (key.startsWith(FUND_KEY_PREFIX)) {
+    const [amount, rate] = key.slice(FUND_KEY_PREFIX.length).split('|').map(Number);
+    if (amount > 0 && rate > 0) return { amount, rate };
+  }
+  // Records made in this session still carry the numbers directly
+  const amount = Number(tx.amountUsd);
+  const rate = Number(tx.exchangeRate);
+  return amount > 0 && rate > 0 ? { amount, rate } : null;
+}

@@ -13,6 +13,7 @@ import {
   Layers,
   Wallet,
   ArrowDownToLine,
+  History,
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatMasked, hideDigits } from '../lib/formatters';
@@ -20,7 +21,9 @@ import { Investment } from '../types';
 import { useBackClose } from '../lib/backStack';
 import { SheetGrabber } from './SheetGrabber';
 import { SellAssetPopup } from './SellAssetPopup';
+import { AssetHistoryPopup } from './AssetHistoryPopup';
 import { isSaleTransaction } from '../lib/investmentSale';
+import { isMultiCurrencyClass } from '../lib/holdingTypes';
 import { holdingIdrRate, isForeignCurrency, marketIdrRate, normalizeCurrency } from '../lib/currency';
 import { PAGE_ACTIONS, PAGE_BTN_ICON, PAGE_BTN_PRIMARY, PAGE_BTN_SECONDARY, STAGGER_ITEM, staggerStyle } from '../lib/ui';
 
@@ -55,15 +58,25 @@ export const InvestmentsView: React.FC = () => {
   // Asset whose Sell popup is open
   const [sellingId, setSellingId] = useState<string | null>(null);
   const sellingAsset = sellingId ? investments.find((i) => i.id === sellingId) ?? null : null;
+  // Asset whose history popup is open
+  const [historyId, setHistoryId] = useState<string | null>(null);
+  const historyAsset = historyId ? investments.find((i) => i.id === historyId) ?? null : null;
 
   const bankCashAccounts = accounts.filter((a) => a.type === 'bank' || a.type === 'cash');
 
   const categoryAllocations = stats?.categoryAllocations || {};
 
-  const filteredInvestments = investments.filter((inv) => {
-    if (activeCategoryFilter === 'all') return true;
-    return inv.category === activeCategoryFilter;
-  });
+  // Grouped by asset class (in the order of the class cards), biggest value in rupiah first
+  const classOrder = new Map(holdingTypes.map((h, index) => [h.id, index]));
+  const idrValueOf = (inv: Investment) => (Number(inv.currentValue) || 0) * marketIdrRate(inv, usdIdrRate);
+  const filteredInvestments = investments
+    .filter((inv) => activeCategoryFilter === 'all' || inv.category === activeCategoryFilter)
+    .sort(
+      (a, b) =>
+        (classOrder.get(a.category) ?? 999) - (classOrder.get(b.category) ?? 999) ||
+        idrValueOf(b) - idrValueOf(a) ||
+        a.name.localeCompare(b.name)
+    );
 
   // Calculate totals
   let totalInvestedIdr = 0;
@@ -300,7 +313,12 @@ export const InvestmentsView: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 min-w-0">
             {holdingTypes.map((ht, idx) => {
               const alloc = categoryAllocations[ht.id];
-              const isForeign = isForeignCurrency(ht.defaultCurrency);
+              // A multi-currency class has no single currency to total in, so it shows IDR
+              const isMulti = isMultiCurrencyClass(ht);
+              const isForeign = !isMulti && isForeignCurrency(ht.defaultCurrency);
+              const heldCurrencies = isMulti
+                ? Array.from(new Set(investments.filter((i) => i.category === ht.id).map((i) => normalizeCurrency(i.currency))))
+                : [];
               const isActive = activeCategoryFilter === ht.id;
               const color = colorForType(ht.id);
               const count = alloc?.count || 0;
@@ -336,6 +354,7 @@ export const InvestmentsView: React.FC = () => {
                   <span className="block text-[11px] text-ink-soft tabular-nums truncate">
                     {count} {count === 1 ? 'asset' : 'assets'}
                     {isForeign && <span> · {hideDigits(formatMasked(alloc?.idrValue || 0, 'IDR', isPrivacyMode), isPrivacyMode)}</span>}
+                    {heldCurrencies.length > 0 && <span> · {heldCurrencies.join(', ')}</span>}
                   </span>
                 </button>
               );
@@ -392,14 +411,22 @@ export const InvestmentsView: React.FC = () => {
                   const effectiveRate = marketIdrRate(inv, usdIdrRate);
                   const cost = inv.amountInvested || 0;
                   const current = inv.currentValue || 0;
-                  const pnl = current - cost;
-                  const pnlPercent = cost > 0 ? (pnl / cost) * 100 : 0;
                   const idrEquivalent = isForeign ? current * effectiveRate : current;
+                  // In rupiah: cost at the rate it was bought, so a move in the rate shows as a result
+                  const costIdr = isForeign ? cost * holdingIdrRate(inv, usdIdrRate) : cost;
+                  const resultIdr = idrEquivalent - costIdr;
+                  const resultPercent = costIdr > 0 ? (resultIdr / costIdr) * 100 : 0;
                   const color = colorForType(inv.category);
 
                   return (
                     <div key={inv.id} style={staggerStyle(index)} className={`${STAGGER_ITEM} py-3 min-w-0`}>
-                      <div className="flex items-center gap-3 min-w-0">
+                      {/* Tapping the asset opens its history of top-ups and sales */}
+                      <button
+                        type="button"
+                        onClick={() => setHistoryId(inv.id)}
+                        aria-label={`History of ${inv.name}`}
+                        className="w-full text-left flex items-center gap-3 min-w-0 rounded-[12px] cursor-pointer hover:bg-ink/[0.03] active:bg-ink/[0.05] transition-colors"
+                      >
                         <span
                           className="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0 [&>svg]:w-4 [&>svg]:h-4"
                           style={{ backgroundColor: `${color}22`, color }}
@@ -423,20 +450,20 @@ export const InvestmentsView: React.FC = () => {
                           <span className="block text-sm font-semibold text-ink">
                             {hideDigits(formatMasked(current, inv.currency, isPrivacyMode), isPrivacyMode)}
                           </span>
-                          <span className={`block text-xs font-medium ${pnl >= 0 ? 'text-income' : 'text-expense'}`}>
-                            {pnlPercent >= 0 ? '+' : ''}
-                            {pnlPercent.toFixed(1)}%
+                          <span className={`block text-xs font-medium ${resultIdr >= 0 ? 'text-income' : 'text-expense'}`}>
+                            {resultPercent >= 0 ? '+' : ''}
+                            {resultPercent.toFixed(1)}%
                             {isForeign && (
                               <span className="text-ink-soft font-normal"> · ≈ {hideDigits(formatMasked(idrEquivalent, 'IDR', isPrivacyMode), isPrivacyMode)}</span>
                             )}
                           </span>
                         </span>
-                      </div>
+                      </button>
 
                       {/* Cost basis on the left, actions on the right */}
                       <div className="mt-2 pl-12 flex items-center justify-between gap-2 min-w-0">
                         <span className="text-xs text-ink-soft tabular-nums truncate">
-                          Cost {hideDigits(formatMasked(cost, inv.currency, isPrivacyMode), isPrivacyMode)}
+                          Cost {hideDigits(formatMasked(costIdr, 'IDR', isPrivacyMode), isPrivacyMode)}
                         </span>
                         <span className="flex items-center gap-1.5 shrink-0">
                           <button
@@ -497,6 +524,10 @@ export const InvestmentsView: React.FC = () => {
                       const pnl = current - cost;
                       const pnlPercent = cost > 0 ? (pnl / cost) * 100 : 0;
                       const idrEquivalent = isForeign ? current * effectiveRate : current;
+                      // In rupiah: cost at the rate it was bought, so a move in the rate shows as a result
+                      const costIdr = isForeign ? cost * holdingIdrRate(inv, usdIdrRate) : cost;
+                      const resultIdr = idrEquivalent - costIdr;
+                      const resultPercent = costIdr > 0 ? (resultIdr / costIdr) * 100 : 0;
 
                       return (
                         <tr
@@ -566,11 +597,28 @@ export const InvestmentsView: React.FC = () => {
                                 ({pnlPercent >= 0 ? '+' : ''}
                                 {pnlPercent.toFixed(1)}%)
                               </span>
+                              {isForeign && (
+                                <div className={`text-xs font-normal ${resultIdr >= 0 ? 'text-income' : 'text-expense'}`}>
+                                  ≈ {resultIdr >= 0 ? '+' : '-'}
+                                  {hideDigits(formatMasked(Math.abs(resultIdr), 'IDR', isPrivacyMode), isPrivacyMode)} (
+                                  {resultPercent >= 0 ? '+' : ''}
+                                  {resultPercent.toFixed(1)}% in rupiah)
+                                </div>
+                              )}
                             </div>
                           </td>
 
                           <td className="py-2 px-3">
                             <div className="flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setHistoryId(inv.id)}
+                                aria-label={`History of ${inv.name}`}
+                                title="History"
+                                className="w-8 h-8 rounded-full hover:bg-ink/[0.08] text-ink-soft hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
+                              >
+                                <History className="w-3.5 h-3.5" />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => setSellingId(inv.id)}
@@ -613,6 +661,7 @@ export const InvestmentsView: React.FC = () => {
       </div>
 
       {sellingAsset && <SellAssetPopup asset={sellingAsset} onClose={() => setSellingId(null)} />}
+      {historyAsset && <AssetHistoryPopup asset={historyAsset} onClose={() => setHistoryId(null)} />}
 
       {/* DELETE POPUP: refund choice shown right away. Rendered on <body>: this page animates in
           with a transform, which would pin a fixed overlay to the page instead of the screen. */}

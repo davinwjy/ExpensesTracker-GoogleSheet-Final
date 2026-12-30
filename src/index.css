@@ -24,6 +24,18 @@
   --on-amber: #ffffff;
   --hero: #d1fae5;
   --on-hero: #0f2742;
+
+  /* Gradasi: dipasang di atas warna dasar yang sama, jadi teks dan kontras tidak berubah */
+  --grad-page: linear-gradient(165deg, #d3f8e5 0%, #dbeeff 48%, #e6e0ff 100%);
+  --grad-hero: linear-gradient(135deg, #86e8bd 0%, #9fdcf8 52%, #b9bffb 100%);
+  --grad-hero-shine: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 62%);
+  --grad-ink: linear-gradient(135deg, #0f2742 0%, #0f6b7a 100%);
+  --grad-accent: linear-gradient(135deg, #0f2742 0%, #0f6b7a 100%);
+  --grad-income: linear-gradient(135deg, #047857 0%, #0369a1 100%);
+  --grad-expense: linear-gradient(135deg, #b42318 0%, #9d174d 100%);
+  --grad-warn: linear-gradient(135deg, #b45309 0%, #c2410c 100%);
+  --grad-sheet: linear-gradient(170deg, #ffffff 0%, #f1fcf7 60%, #eef6ff 100%);
+  --glow: 15 39 66;
 }
 
 html.dark {
@@ -41,6 +53,17 @@ html.dark {
   --on-amber: #062a1e;
   --hero: #0f4f3c;
   --on-hero: #ecfdf5;
+
+  --grad-page: linear-gradient(165deg, #06111e 0%, #0a1d38 50%, #1a1848 100%);
+  --grad-hero: linear-gradient(135deg, #0b6a4c 0%, #0b5d82 52%, #3340a0 100%);
+  --grad-hero-shine: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 62%);
+  --grad-ink: linear-gradient(135deg, #f0f7f3 0%, #8ff0c8 100%);
+  --grad-accent: linear-gradient(135deg, #6ee7b7 0%, #38bdf8 100%);
+  --grad-income: linear-gradient(135deg, #4ade80 0%, #22d3ee 100%);
+  --grad-expense: linear-gradient(135deg, #f87171 0%, #f472b6 100%);
+  --grad-warn: linear-gradient(135deg, #fbbf24 0%, #fb923c 100%);
+  --grad-sheet: linear-gradient(170deg, #182c4a 0%, #101d31 60%, #141a3a 100%);
+  --glow: 110 231 183;
 }
 
 @theme inline {
@@ -110,6 +133,59 @@ html.dark {
   ::selection {
     background-color: color-mix(in srgb, var(--accent) 30%, transparent);
   }
+}
+
+/* =============================================================
+   Gradasi. Hanya menambah background-image di atas warna dasar
+   utilitas yang sama (bg-hero, bg-ink, ...), jadi tidak ada markup
+   atau perilaku yang berubah. Varian transparan seperti bg-ink/5
+   adalah kelas lain dan tidak ikut terkena.
+   ============================================================= */
+
+/* Latar halaman: mint ke biru langit ke lembayung tipis */
+.min-h-screen.bg-paper {
+  background-image: var(--grad-page);
+}
+
+/* Kartu utama (net worth, total, dsb.) */
+.bg-hero {
+  background-image: var(--grad-hero-shine), var(--grad-hero);
+}
+
+/* Tombol utama dan elemen berisi penuh */
+.bg-ink {
+  background-image: var(--grad-ink);
+}
+.bg-accent {
+  background-image: var(--grad-accent);
+}
+.bg-income,
+.bg-amber {
+  background-image: var(--grad-income);
+}
+.bg-expense {
+  background-image: var(--grad-expense);
+}
+.bg-warn {
+  background-image: var(--grad-warn);
+}
+
+/* Kartu konten: putih yang turun sedikit ke mint, plus bayangan halus */
+.rounded-panel.bg-sheet {
+  background-image: var(--grad-sheet);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 10px 30px -22px rgb(var(--glow) / 0.45);
+}
+html.dark .rounded-panel.bg-sheet {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -24px rgb(0 0 0 / 0.8);
+}
+.rounded-panel.bg-hero {
+  box-shadow: 0 16px 36px -26px rgb(var(--glow) / 0.55);
+}
+
+/* Tombol bulat berisi penuh: bayangan berwarna supaya terasa terangkat */
+.rounded-full.bg-ink,
+.rounded-full.bg-accent {
+  box-shadow: 0 8px 18px -10px rgb(var(--glow) / 0.6);
 }
 
 /* Scrollbar tipis, mengikuti tema */

@@ -515,6 +515,7 @@ export const api = {
     id?: string;
     label: string;
     defaultCurrency: string;
+    multiCurrency?: boolean;
     example?: string;
     badgeColor?: string;
   }): Promise<{ holdingType: HoldingType }> {

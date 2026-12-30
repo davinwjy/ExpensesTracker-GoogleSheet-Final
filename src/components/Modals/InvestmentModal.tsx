@@ -17,17 +17,15 @@ import { formatIdr } from '../../lib/formatters';
 import { currencySymbol, formatMoney, getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../../lib/currency';
 import { symbolPad } from '../../lib/ui';
 import { isSaleTransaction } from '../../lib/investmentSale';
+import { isMultiCurrencyClass } from '../../lib/holdingTypes';
 import { SheetGrabber } from '../SheetGrabber';
 
-// Built-in classes show their short code on the picker; classes the user added show their name
-const SYSTEM_CLASS_IDS = ['Saham', 'RDPU', 'Bitcoin', 'ETF USA', 'USD'];
-
-const DEFAULT_INVESTMENT_CATEGORIES: { id: InvestmentCategory; label: string; defaultCurrency: string; example: string }[] = [
+const DEFAULT_INVESTMENT_CATEGORIES: { id: InvestmentCategory; label: string; defaultCurrency: string; multiCurrency?: boolean; example: string }[] = [
   { id: 'Saham', label: 'Indonesian Stocks (Saham)', defaultCurrency: 'IDR', example: 'e.g. BBCA, BBRI, ASII' },
   { id: 'RDPU', label: 'Money Market (RDPU)', defaultCurrency: 'IDR', example: 'e.g. Sucorinvest Stable Fund' },
   { id: 'Bitcoin', label: 'Crypto (Bitcoin)', defaultCurrency: 'IDR', example: 'e.g. Cold storage, Indodax, Pintu' },
   { id: 'ETF USA', label: 'US Stocks & ETFs', defaultCurrency: 'USD', example: 'e.g. VOO, QQQ, SCHD, SPY' },
-  { id: 'USD', label: 'USD Holdings & Cash', defaultCurrency: 'USD', example: 'e.g. Wise USD balance, Broker cash' },
+  { id: 'USD', label: 'Forex Holdings & Cash', defaultCurrency: 'USD', multiCurrency: true, example: 'e.g. USD, SGD, EUR cash' },
 ];
 
 export const InvestmentModal: React.FC = () => {
@@ -73,6 +71,7 @@ export const InvestmentModal: React.FC = () => {
             id: h.id,
             label: h.label,
             defaultCurrency: h.defaultCurrency,
+            multiCurrency: isMultiCurrencyClass(h),
             example: h.example || `e.g. ${h.label}`,
           }))
         : DEFAULT_INVESTMENT_CATEGORIES,
@@ -89,8 +88,6 @@ export const InvestmentModal: React.FC = () => {
   const symbol = currencySymbol(currency);
   // Market rate of the holding's currency in IDR
   const spotRate = getIdrRate(currency, usdIdrRate);
-  // The IDR preview shows what the holding is worth today, so it uses the market rate
-  const effectiveRate = isForeign ? spotRate : usdIdrRate;
 
   const wasOpenRef = React.useRef(false);
   const lastEditingInvestmentIdRef = React.useRef<string | null | undefined>(undefined);
@@ -109,7 +106,12 @@ export const InvestmentModal: React.FC = () => {
         if (editingInvestment) {
           setCategory(editingInvestment.category);
           const matched = categoriesList.find((c) => c.id === editingInvestment.category);
-          const resolvedCurrency = matched ? normalizeCurrency(matched.defaultCurrency) : normalizeCurrency(editingInvestment.currency || ((editingInvestment.category === 'ETF USA' || editingInvestment.category === 'USD') ? 'USD' : 'IDR'));
+          // An existing asset keeps the currency its amounts were recorded in
+          const resolvedCurrency = normalizeCurrency(
+            editingInvestment.currency ||
+              matched?.defaultCurrency ||
+              (editingInvestment.category === 'ETF USA' || editingInvestment.category === 'USD' ? 'USD' : 'IDR')
+          );
           setCurrency(resolvedCurrency);
           setCustomExchangeRate(editingInvestment.customExchangeRate ? editingInvestment.customExchangeRate.toString() : '');
           setName(editingInvestment.name);
@@ -150,9 +152,19 @@ export const InvestmentModal: React.FC = () => {
     setIsAddInvestmentOpen(false);
   };
 
+  // A class can take this asset when it holds any currency, or exactly the asset's currency.
+  // Moving it anywhere else would turn its amounts into another currency.
+  const canMoveToClass = (cat: { defaultCurrency: string; multiCurrency?: boolean }) =>
+    !!cat.multiCurrency || normalizeCurrency(cat.defaultCurrency) === normalizeCurrency(currency);
+
   const handleCategoryChange = (newCat: InvestmentCategory) => {
-    setCategory(newCat);
     const matched = categoriesList.find((c) => c.id === newCat);
+    if (editingInvestment) {
+      if (matched && !canMoveToClass(matched)) return;
+      setCategory(newCat);
+      return;
+    }
+    setCategory(newCat);
     const resolvedCurrency = matched ? normalizeCurrency(matched.defaultCurrency) : ((newCat === 'ETF USA' || newCat === 'USD') ? 'USD' : 'IDR');
     setCurrency(resolvedCurrency);
   };
@@ -183,7 +195,7 @@ export const InvestmentModal: React.FC = () => {
       : undefined;
 
     const matched = categoriesList.find((c) => c.id === category);
-    const resolvedCurrency: string = matched ? normalizeCurrency(matched.defaultCurrency) : ((category === 'ETF USA' || category === 'USD') ? 'USD' : 'IDR');
+    const resolvedCurrency: string = normalizeCurrency(currency);
 
     setIsSubmitting(true);
     try {
@@ -302,6 +314,16 @@ export const InvestmentModal: React.FC = () => {
   const curNumber = currentValue !== '' ? Number(currentValue) : invNumber;
   const pnl = curNumber - invNumber;
   const pnlPercent = invNumber > 0 ? (pnl / invNumber) * 100 : 0;
+  // The same amounts in rupiah: cost at the rate it was bought, value at today's rate
+  const purchaseRate = isForeign ? (Number(customExchangeRate) > 0 ? Number(customExchangeRate) : spotRate) : 1;
+  const costIdr = invNumber * purchaseRate;
+  const valueIdr = curNumber * (isForeign ? spotRate : 1);
+  const resultIdr = valueIdr - costIdr;
+  const resultPercent = costIdr > 0 ? (resultIdr / costIdr) * 100 : 0;
+  // Classes offered in the picker: every class for a new asset, only compatible ones for an existing asset
+  const classOptions = editingInvestment
+    ? categoriesList.filter((cat) => cat.id === category || canMoveToClass(cat))
+    : categoriesList;
 
   if (!isAddInvestmentOpen || !editingInvestment) return null;
 
@@ -367,42 +389,41 @@ export const InvestmentModal: React.FC = () => {
             </div>
           )}
 
-          {/* Category Selector */}
+          {/* Asset class: only the classes this asset can belong to, by name */}
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <label className="font-medium text-ink flex items-center gap-1">
+              <label htmlFor="holding-class" className="font-medium text-ink flex items-center gap-1">
                 <Layers className="w-3 h-3 text-ink-soft" />
                 <span>Asset Class</span>
               </label>
               <button
                 type="button"
                 onClick={() => setIsHoldingTypesModalOpen(true)}
-                className="text-xs font-medium text-ink hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-xs font-medium text-ink-soft hover:text-ink hover:underline cursor-pointer"
               >
-                <Layers className="w-3 h-3" />
-                <span>Manage</span>
+                Manage classes
               </button>
             </div>
-
-            <div className="flex flex-wrap gap-1 p-0.5 bg-ink/5 rounded-full">
-              {categoriesList.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => handleCategoryChange(cat.id)}
-                  className={`py-1 px-3 rounded-full text-center whitespace-nowrap transition-all cursor-pointer flex-1 min-w-[68px] ${
-                    category === cat.id
-                      ? 'bg-sheet text-ink border border-rule font-semibold'
-                      : 'text-ink-soft hover:text-ink border border-transparent'
-                  }`}
-                >
-                  <span className="block text-xs leading-tight">{SYSTEM_CLASS_IDS.includes(cat.id) ? cat.id : cat.label}</span>
-                  <span className="block text-xs opacity-70 leading-tight">
-                    {cat.defaultCurrency}
-                  </span>
-                </button>
+            <select
+              id="holding-class"
+              value={category}
+              onChange={(e) => handleCategoryChange(e.target.value)}
+              className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink focus:outline-none"
+            >
+              {classOptions.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.label} · {cat.multiCurrency ? 'any currency' : cat.defaultCurrency}
+                </option>
               ))}
-            </div>
+            </select>
+            {editingInvestment && (
+              <p className="text-xs text-ink-soft">
+                Held in {currency}.{' '}
+                {classOptions.length > 1
+                  ? 'Only classes that can hold this currency are listed.'
+                  : 'No other class can hold this currency.'}
+              </p>
+            )}
           </div>
 
           {/* Asset Name / Ticker */}
@@ -418,15 +439,14 @@ export const InvestmentModal: React.FC = () => {
               placeholder={selectedCategoryMeta.example}
               className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink placeholder:text-ink-soft focus:outline-none"
               required
-              autoFocus
             />
           </div>
 
-          {/* Hero Principal & Market Valuation Card */}
-          <div className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-2">
+          {/* Amounts in the asset's own currency, with what they mean in rupiah */}
+          <div className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-ink">
+                <label htmlFor="holding-cost" className="text-xs font-medium text-ink">
                   Cost Basis ({currency})
                 </label>
                 <div className="relative">
@@ -434,19 +454,21 @@ export const InvestmentModal: React.FC = () => {
                     {symbol}
                   </span>
                   <input
+                    id="holding-cost"
                     type="number"
+                    inputMode="decimal"
                     step="any"
                     value={amountInvested}
                     onChange={(e) => setAmountInvested(e.target.value)}
                     placeholder={isForeign ? '100.00' : '1,000,000'}
-                    className={`w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pr-2 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums ${symbolPad(symbol)}`}
+                    className={`w-full h-11 bg-sheet border border-transparent focus:border-accent rounded-[14px] pr-2 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums ${symbolPad(symbol)}`}
                     required
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-ink">
+                <label htmlFor="holding-value" className="text-xs font-medium text-ink">
                   Market Value ({currency})
                 </label>
                 <div className="relative">
@@ -454,75 +476,80 @@ export const InvestmentModal: React.FC = () => {
                     {symbol}
                   </span>
                   <input
+                    id="holding-value"
                     type="number"
+                    inputMode="decimal"
                     step="any"
                     value={currentValue}
                     onChange={(e) => setCurrentValue(e.target.value)}
                     placeholder={amountInvested || (isForeign ? '100.00' : '1,000,000')}
-                    className={`w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pr-2 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums ${symbolPad(symbol)}`}
+                    className={`w-full h-11 bg-sheet border border-transparent focus:border-accent rounded-[14px] pr-2 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums ${symbolPad(symbol)}`}
                   />
                 </div>
               </div>
             </div>
 
-            {/* Live PnL Preview */}
+            {/* Rate the asset was bought at (other currencies only) */}
+            {isForeign && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <label htmlFor="holding-rate" className="font-medium text-ink">
+                    Purchase rate (IDR per {currency})
+                  </label>
+                  <span className="text-ink-soft tabular-nums shrink-0">Today: {formatIdr(spotRate)}</span>
+                </div>
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-soft">Rp</span>
+                  <input
+                    id="holding-rate"
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    value={customExchangeRate}
+                    onChange={(e) => setCustomExchangeRate(e.target.value)}
+                    placeholder={spotRate.toString()}
+                    className={`w-full h-11 bg-sheet border border-transparent focus:border-accent rounded-[14px] pr-2 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums ${symbolPad('Rp')}`}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* What it adds up to in rupiah */}
             {invNumber > 0 && (
-              <div className="px-2.5 py-1.5 bg-sheet rounded-control border border-rule flex flex-wrap items-center justify-between text-xs gap-1.5">
-                <div>
-                  <span className="text-ink-soft">PnL: </span>
-                  <span
-                    className={`font-semibold tabular-nums ${
-                      pnl >= 0
-                        ? 'text-income '
-                        : 'text-expense '
-                    }`}
-                  >
-                    {pnl >= 0 ? '+' : ''}
-                    {isForeign ? formatMoney(pnl, currency) : formatIdr(pnl)} ({pnlPercent >= 0 ? '+' : ''}
-                    {pnlPercent.toFixed(2)}%)
-                  </span>
+              <div className="px-3 py-2.5 bg-sheet rounded-[14px] space-y-1 text-xs">
+                {isForeign && (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-soft">Cost at purchase rate</span>
+                      <span className="font-semibold text-ink tabular-nums">{formatIdr(costIdr)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-soft">Value at today's rate</span>
+                      <span className="font-semibold text-ink tabular-nums">{formatIdr(valueIdr)}</span>
+                    </div>
+                  </>
+                )}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-ink-soft">{isForeign ? 'Result in rupiah' : 'Result'}</span>
+                  <strong className={`tabular-nums ${resultIdr >= 0 ? 'text-income' : 'text-expense'}`}>
+                    {resultIdr >= 0 ? '+' : '-'}
+                    {formatIdr(Math.abs(resultIdr))} ({resultPercent >= 0 ? '+' : ''}
+                    {resultPercent.toFixed(2)}%)
+                  </strong>
                 </div>
                 {isForeign && (
-                  <div className="text-ink-soft">
-                    IDR:{' '}
-                    <strong className="text-ink tabular-nums">
-                      {formatIdr(curNumber * effectiveRate)}
-                    </strong>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-ink-soft">Of which price change</span>
+                    <span className={`font-medium tabular-nums ${pnl >= 0 ? 'text-income' : 'text-expense'}`}>
+                      {pnl >= 0 ? '+' : ''}
+                      {formatMoney(pnl, currency)} ({pnlPercent >= 0 ? '+' : ''}
+                      {pnlPercent.toFixed(2)}%)
+                    </span>
                   </div>
                 )}
               </div>
             )}
           </div>
-
-          {/* Custom Broker Exchange Rate (Only shown when the currency is not IDR) */}
-          {isForeign && (
-            <div className="p-2.5 rounded-[18px] bg-ink/[0.04] space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <label className="font-medium text-ink">
-                  Purchase FX Rate (IDR/{currency})
-                </label>
-                <span className="text-xs text-ink-soft ">
-                  Spot: {formatIdr(spotRate)}
-                </span>
-              </div>
-              <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-soft">
-                  Rp
-                </span>
-                <input
-                  type="number"
-                  step="any"
-                  value={customExchangeRate}
-                  onChange={(e) => setCustomExchangeRate(e.target.value)}
-                  placeholder={spotRate.toString()}
-                  className="w-full h-8.5 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] pl-7.5 pr-2.5 text-sm font-semibold text-ink placeholder:text-ink-soft focus:outline-none tabular-nums"
-                />
-              </div>
-              <p className="text-xs text-ink-soft">
-                Used for the cost basis only. The value in IDR follows today's rate.
-              </p>
-            </div>
-          )}
 
           {/* Units & Platform */}
           <div className="grid grid-cols-2 gap-2">

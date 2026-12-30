@@ -17,6 +17,7 @@ import { HoldingType } from '../../types';
 import { SheetGrabber } from '../SheetGrabber';
 import { CURRENCIES, getIdrRate, hasLiveRate, isForeignCurrency, normalizeCurrency } from '../../lib/currency';
 import { formatIdr } from '../../lib/formatters';
+import { isMultiCurrencyClass } from '../../lib/holdingTypes';
 
 const COLOR_OPTIONS: { id: string; label: string; class: string; border: string }[] = [
   { id: 'emerald', label: 'Emerald', class: 'bg-[#5e8c61]/15 text-[#3e6f43] dark:text-[#8fc293]', border: 'border-[#5e8c61]/50' },
@@ -27,6 +28,9 @@ const COLOR_OPTIONS: { id: string; label: string; class: string; border: string 
   { id: 'rose', label: 'Rose', class: 'bg-[#b5607a]/15 text-[#8f3f58] dark:text-[#e0a0b3]', border: 'border-[#b5607a]/50' },
   { id: 'indigo', label: 'Indigo', class: 'bg-[#5b6fa8]/15 text-[#42538a] dark:text-[#a3b1de]', border: 'border-[#5b6fa8]/50' },
 ];
+
+/** Select value standing for "any currency" (not a currency code). */
+const MULTI_VALUE = '__multi__';
 
 export const HoldingTypesModal: React.FC = () => {
   const {
@@ -44,6 +48,8 @@ export const HoldingTypesModal: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [label, setLabel] = useState('');
   const [defaultCurrency, setDefaultCurrency] = useState<string>('IDR');
+  // True when the class holds several currencies and each asset picks its own
+  const [isMulti, setIsMulti] = useState(false);
   const [example, setExample] = useState('');
   const [badgeColor, setBadgeColor] = useState('blue');
   const [error, setError] = useState('');
@@ -62,6 +68,7 @@ export const HoldingTypesModal: React.FC = () => {
     setEditingId(null);
     setLabel('');
     setDefaultCurrency('IDR');
+    setIsMulti(false);
     setExample('');
     setBadgeColor('blue');
     setError('');
@@ -78,6 +85,7 @@ export const HoldingTypesModal: React.FC = () => {
     setEditingId(ht.id);
     setLabel(ht.label);
     setDefaultCurrency(normalizeCurrency(ht.defaultCurrency));
+    setIsMulti(isMultiCurrencyClass(ht));
     setExample(ht.example || '');
     setBadgeColor(ht.badgeColor || (isForeignCurrency(ht.defaultCurrency) ? 'purple' : 'blue'));
     setError('');
@@ -105,8 +113,10 @@ export const HoldingTypesModal: React.FC = () => {
       if (editingId) {
         await updateHoldingType(editingId, {
           label: trimmedLabel,
-          defaultCurrency,
-          example: example.trim() || undefined,
+          defaultCurrency: isMulti ? 'USD' : defaultCurrency,
+          multiCurrency: isMulti,
+          // Sent even when empty, so clearing the field really clears it
+          example: example.trim(),
           badgeColor,
         });
         showNotification({
@@ -119,7 +129,8 @@ export const HoldingTypesModal: React.FC = () => {
       } else {
         await addHoldingType({
           label: trimmedLabel,
-          defaultCurrency,
+          defaultCurrency: isMulti ? 'USD' : defaultCurrency,
+          multiCurrency: isMulti,
           example: example.trim() || undefined,
           badgeColor,
         });
@@ -277,12 +288,17 @@ export const HoldingTypesModal: React.FC = () => {
               </label>
               <select
                 id="holding-type-currency"
-                value={defaultCurrency}
-                onChange={(e) => setDefaultCurrency(e.target.value)}
+                value={isMulti ? MULTI_VALUE : defaultCurrency}
+                onChange={(e) => {
+                  const multi = e.target.value === MULTI_VALUE;
+                  setIsMulti(multi);
+                  if (!multi) setDefaultCurrency(e.target.value);
+                }}
                 disabled={isCurrencyLocked}
                 aria-describedby={isCurrencyLocked ? 'holding-type-currency-locked' : undefined}
                 className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
               >
+                <option value={MULTI_VALUE}>Any currency · chosen for each asset</option>
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.code} · {c.name} ({c.symbol})
@@ -294,11 +310,14 @@ export const HoldingTypesModal: React.FC = () => {
                   <Lock className="w-3 h-3 mt-0.5 shrink-0" />
                   <span>
                     Locked: {editingAssetCount} {editingAssetCount === 1 ? 'asset uses' : 'assets use'} this class, and
-                    {' '}their amounts are recorded in {defaultCurrency}. Make a new class for another currency.
+                    {' '}{isMulti ? 'each keeps its own currency.' : `their amounts are recorded in ${defaultCurrency}. Make a new class for another currency.`}
                   </span>
                 </p>
               )}
-              {isForeignCurrency(defaultCurrency) && (
+              {isMulti && !isCurrencyLocked && (
+                <p className="text-xs text-ink-soft">You pick the currency when you add an asset to this class.</p>
+              )}
+              {!isMulti && isForeignCurrency(defaultCurrency) && (
                 <p className="text-xs text-ink-soft tabular-nums">
                   1 {defaultCurrency} ≈ {formatIdr(getIdrRate(defaultCurrency, usdIdrRate))}
                   {hasLiveRate(defaultCurrency) ? '' : ' (estimate, updates when rates refresh)'}
@@ -361,7 +380,7 @@ export const HoldingTypesModal: React.FC = () => {
 
             <div className="divide-y divide-rule rounded-panel border border-rule bg-ink/[0.04] max-h-72 overflow-y-auto overscroll-contain">
               {holdingTypes.map((ht) => {
-                const isForeign = isForeignCurrency(ht.defaultCurrency);
+                const isForeign = isMultiCurrencyClass(ht) || isForeignCurrency(ht.defaultCurrency);
                 const taggedCount = investments.filter((i) => i.category === ht.id).length;
                 const isBeingEdited = editingId === ht.id;
 
@@ -386,7 +405,7 @@ export const HoldingTypesModal: React.FC = () => {
                               : 'bg-income/10 text-income '
                           }`}
                         >
-                          {ht.defaultCurrency}
+                          {isMultiCurrencyClass(ht) ? 'Multi' : ht.defaultCurrency}
                         </span>
                         {ht.isSystem && (
                           <span className="text-xs px-2 py-0.5 rounded-full bg-ink/10 text-ink-soft flex items-center gap-0.5">

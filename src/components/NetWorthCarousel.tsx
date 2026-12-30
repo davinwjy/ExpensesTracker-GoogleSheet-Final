@@ -1,6 +1,8 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
-import type { Account, DashboardStats, HoldingType, Investment } from '../types';
+import type { Account, DashboardStats, HoldingType, Investment, Transaction } from '../types';
+import type { NetWorthPoint } from '../lib/netWorthHistory';
+import { NetWorthTrend } from './NetWorthTrend';
 import { formatIdr, formatUsd, hideDigits } from '../lib/formatters';
 import { marketIdrRate } from '../lib/currency';
 
@@ -24,6 +26,8 @@ interface Props {
   stats: DashboardStats | null | undefined;
   accounts: Account[];
   investments: Investment[];
+  transactions: Transaction[];
+  netWorthHistory: NetWorthPoint[];
   holdingTypes: HoldingType[];
   usdIdrRate: number;
   isPrivacyMode: boolean;
@@ -32,11 +36,13 @@ interface Props {
   onOpenInvestments: () => void;
 }
 
-/** Swipeable hero cards on the Dashboard: Net Worth, Cash Flow, Bills & Debt, Investments, Account Balances. */
+/** Swipeable hero cards on the Dashboard: Net Worth, Net Worth Trend, Cash Flow, Bills & Debt, Investments, Account Balances. */
 export const NetWorthCarousel: React.FC<Props> = ({
   stats,
   accounts,
   investments,
+  transactions,
+  netWorthHistory,
   holdingTypes,
   usdIdrRate,
   isPrivacyMode,
@@ -160,7 +166,20 @@ export const NetWorthCarousel: React.FC<Props> = ({
     ),
   });
 
-  // 2. Cash Flow (this month)
+  // 2. Net worth over time
+  cards.push({
+    key: 'trend',
+    node: (
+      <NetWorthTrend
+        history={netWorthHistory}
+        transactions={transactions}
+        accounts={accounts}
+        isPrivacyMode={isPrivacyMode}
+      />
+    ),
+  });
+
+  // 3. Cash Flow (this month)
   if (monthlyIncomes > 0 || monthlyExpenses > 0) {
     const net = monthlyIncomes - monthlyExpenses;
     const savingsRate = monthlyIncomes > 0 ? Math.round((net / monthlyIncomes) * 100) : null;

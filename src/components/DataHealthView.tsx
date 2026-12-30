@@ -574,7 +574,7 @@ export const DataHealthView: React.FC = () => {
                 </button>
               </div>
             </div>
-            {/* Other currencies held in the portfolio; refreshed together with USD */}
+            {/* Other currencies held in the portfolio: same source, time and sync as USD */}
             {portfolioCurrencies(investments)
               .filter((code) => code !== 'USD')
               .map((code) => (
@@ -582,12 +582,25 @@ export const DataHealthView: React.FC = () => {
                   <div className="min-w-0">
                     <div className="text-ink-soft">{code}/IDR rate</div>
                     <div className="text-xs text-ink-soft truncate">
-                      {hasLiveRate(code) ? 'Follows the USD rate' : 'Estimate until rates sync'}
+                      {hasLiveRate(code)
+                        ? `${rateSource} · ${timeAgo(rateLastUpdated)}${isRateAutoUpdate ? ' · auto' : ''}`
+                        : 'Estimate until rates sync'}
                     </div>
                   </div>
-                  <span className="text-ink font-medium tabular-nums shrink-0 pr-[34px]">
-                    {formatIdr(getIdrRate(code, usdIdrRate))}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-ink font-medium tabular-nums">{formatIdr(getIdrRate(code, usdIdrRate))}</span>
+                    {/* One sync refreshes every currency, so each row offers it */}
+                    <button
+                      type="button"
+                      onClick={() => fetchLatestRate()}
+                      disabled={isRateFetching || !isOnline}
+                      className="p-1.5 rounded-full text-ink-soft hover:bg-ink/[0.06] disabled:opacity-40 cursor-pointer"
+                      aria-label={`Update ${code} rate`}
+                      title="Update rate"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isRateFetching ? 'animate-spin' : ''}`} />
+                    </button>
+                  </div>
                 </div>
               ))}
           </div>

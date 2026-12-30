@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { SlidersHorizontal, Check, RefreshCw, Clock, Sparkles, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { SlidersHorizontal, RefreshCw, Clock, Sparkles, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { computeMonthStats, monthsWithTransactions } from '../lib/statsHelper';
 import { useFinance } from '../context/FinanceContext';
 import { formatIdr, formatUsd, formatMasked, CATEGORY_COLORS, isMasterCategory, hideDigits } from '../lib/formatters';
@@ -12,7 +12,7 @@ const ASSET_SLICES = [
   { key: 'RDPU', label: 'Money Market (RDPU)', color: '#5e8c61' },
   { key: 'Bitcoin', label: 'Bitcoin', color: '#c9a227' },
   { key: 'ETF USA', label: 'ETF USA', color: '#7d6ba8' },
-  { key: 'USD', label: 'USD Cash', color: '#3e9099' },
+  { key: 'USD', label: 'Forex & Cash', color: '#3e9099' },
 ];
 const CASH_COLOR = '#c27c3e';
 const OTHER_COLOR = '#9a9f94';
@@ -36,13 +36,10 @@ export const StatsView: React.FC = () => {
     setIsRateAutoUpdate,
     isRateFetching,
     fetchLatestRate,
-    updateRate,
   } = useFinance();
 
-  const [rateInput, setRateInput] = useState(usdIdrRate.toString());
-  // Non-USD currencies held in the portfolio; their IDR rates are listed next to USD
-  const otherRateCurrencies = portfolioCurrencies(investments).filter((code) => code !== 'USD');
-  const [rateSaved, setRateSaved] = useState(false);
+  // Every currency the portfolio uses (USD is always there as the app's reference), listed as equals
+  const rateCurrencies = portfolioCurrencies(investments);
   const [fetchToast, setFetchToast] = useState<string | null>(null);
   const [categoryTab, setCategoryTab] = useState<'expense' | 'income'>('expense');
 
@@ -56,29 +53,10 @@ export const StatsView: React.FC = () => {
   const isCurrentMonth = month === currentMonth;
   const monthStats = useMemo(() => computeMonthStats(accounts, transactions, month), [accounts, transactions, month]);
 
-  useEffect(() => {
-    setRateInput(usdIdrRate.toString());
-  }, [usdIdrRate]);
-
-  const handleUpdateRate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const val = Number(rateInput);
-    if (!isNaN(val) && val > 0) {
-      await updateRate(val, 'Manual Custom');
-      setRateSaved(true);
-      setTimeout(() => setRateSaved(false), 2000);
-    }
-  };
-
   const handleFetchNow = async () => {
     const res = await fetchLatestRate();
-    if (res.success && res.rate) {
-      setFetchToast(`Live Google rate: Rp ${Math.round(res.rate).toLocaleString('id-ID')}`);
-      setTimeout(() => setFetchToast(null), 3500);
-    } else {
-      setFetchToast('Failed to fetch from Google');
-      setTimeout(() => setFetchToast(null), 3500);
-    }
+    setFetchToast(res.success ? 'Rates updated' : 'Could not update rates');
+    setTimeout(() => setFetchToast(null), 3500);
   };
 
   const formatLastUpdated = (iso?: string | null) => {
@@ -343,91 +321,71 @@ export const StatsView: React.FC = () => {
         <summary className="list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-2 p-4 sm:p-5 cursor-pointer select-none">
           <span className="flex items-center gap-1.5 text-ink font-semibold text-sm min-w-0">
             <SlidersHorizontal className="w-3.5 h-3.5 text-ink-soft shrink-0" />
-            <span className="truncate">{otherRateCurrencies.length > 0 ? 'Exchange Rates' : 'USD / IDR Exchange Rate'}</span>
+            <span className="truncate">Exchange Rates</span>
           </span>
           <span className="flex items-center gap-2 shrink-0">
-            <span className="text-xs font-semibold text-ink tabular-nums">
-              {otherRateCurrencies.length > 0
-                ? ['USD', ...otherRateCurrencies].join(' · ')
-                : `Rp ${Math.round(usdIdrRate).toLocaleString('id-ID')}`}
-            </span>
+            <span className="text-xs font-semibold text-ink tabular-nums">{rateCurrencies.join(' · ')}</span>
             <ChevronDown className="w-4 h-4 text-ink-soft transition-transform group-open:rotate-180" />
           </span>
         </summary>
         <div className="px-4 sm:px-5 pb-4 sm:pb-5 space-y-2.5 max-w-xl">
-          <div className="flex items-center gap-1.5 text-xs text-ink-soft">
-            <span className="w-1.5 h-1.5 rounded-full bg-income" />
-            <span>Source: {rateSource || 'Google Finance'}</span>
-          </div>
-
-          {/* Rate Highlight Card */}
-          <div className="p-2.5 sm:p-3 rounded-[16px] bg-ink/[0.04] space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <span className="text-xs font-medium text-ink-soft">Benchmark Rate</span>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-base sm:text-lg font-semibold tabular-nums text-ink">
-                    Rp {Math.round(usdIdrRate).toLocaleString('id-ID')}
-                  </span>
-                  <span className="text-xs text-ink-soft ">/ USD</span>
-                </div>
+          {/* One sync covers every currency, so source, time and the button sit above the list */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 text-xs text-ink-soft">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-income shrink-0" />
+                <span className="truncate">Source: {rateSource || 'Google Finance'}</span>
               </div>
-
-              {/* Refresh Button */}
-              <button
-                type="button"
-                onClick={handleFetchNow}
-                disabled={isRateFetching}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sheet hover:bg-ink/[0.06] border border-rule text-ink font-semibold text-xs transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <RefreshCw className={`w-3 h-3 ${isRateFetching ? 'animate-spin' : ''}`} />
-                <span>{isRateFetching ? 'Syncing...' : 'Sync Rate'}</span>
-              </button>
-            </div>
-
-            {/* Status & Timestamp */}
-            <div className="pt-1.5 border-t border-rule flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
-              <div className="flex items-center gap-1">
-                <Clock className="w-3 h-3 text-ink-soft" />
-                <span>Updated: <strong className="text-ink ">{formatLastUpdated(rateLastUpdated)}</strong></span>
-              </div>
-              {fetchToast && (
-                <span className="text-income font-medium animate-in fade-in">
-                  ✓ {fetchToast}
+              <div className="flex items-center gap-1 mt-0.5 min-w-0">
+                <Clock className="w-3 h-3 shrink-0" />
+                <span className="truncate">
+                  Updated: <strong className="text-ink">{formatLastUpdated(rateLastUpdated)}</strong>
                 </span>
-              )}
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={handleFetchNow}
+              disabled={isRateFetching}
+              className="flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-ink/[0.04] hover:bg-ink/[0.08] border border-rule text-ink font-semibold text-xs transition-all disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              <RefreshCw className={`w-3 h-3 ${isRateFetching ? 'animate-spin' : ''}`} />
+              <span>{isRateFetching ? 'Syncing...' : 'Sync rates'}</span>
+            </button>
           </div>
-
-          {/* Rates of the other currencies held in the portfolio */}
-          {otherRateCurrencies.length > 0 && (
-            <div className="rounded-[16px] bg-ink/[0.04] px-3 divide-y divide-rule">
-              {otherRateCurrencies.map((code) => (
-                <div key={code} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <span className="block text-sm font-semibold text-ink">{code} / IDR</span>
-                    <span className="block text-xs text-ink-soft truncate">
-                      {currencyInfo(code).name}
-                      {hasLiveRate(code) ? '' : ' · estimate until rates sync'}
-                    </span>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="block text-sm font-semibold text-ink tabular-nums">
-                      {formatIdr(getIdrRate(code, usdIdrRate))}
-                    </span>
-                    <span className="block text-xs text-ink-soft">/ {code}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
+          {fetchToast && (
+            <p role="status" className="text-xs text-income font-medium animate-in fade-in">
+              {fetchToast}
+            </p>
           )}
+
+          {/* Every portfolio currency, each with its IDR rate */}
+          <div className="rounded-[16px] bg-ink/[0.04] px-3 divide-y divide-rule">
+            {rateCurrencies.map((code) => (
+              <div key={code} className="flex items-center justify-between gap-3 py-2.5">
+                <div className="min-w-0">
+                  <span className="block text-sm font-semibold text-ink">{code} / IDR</span>
+                  <span className="block text-xs text-ink-soft truncate">
+                    {currencyInfo(code).name}
+                    {hasLiveRate(code) ? '' : ' · estimate until rates sync'}
+                  </span>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="block text-sm font-semibold text-ink tabular-nums">
+                    {formatIdr(getIdrRate(code, usdIdrRate))}
+                  </span>
+                  <span className="block text-xs text-ink-soft">/ {code}</span>
+                </div>
+              </div>
+            ))}
+          </div>
 
           {/* Auto-Update Every 12 Hours Toggle */}
           <div className="p-2.5 sm:p-3 rounded-[16px] bg-ink/[0.04] flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                 <Sparkles className="w-3.5 h-3.5 text-warn shrink-0" />
-                <span className="truncate">Auto 12h spot sync</span>
+                <span className="truncate">Auto sync every 12 hours</span>
               </div>
             </div>
 
@@ -446,32 +404,6 @@ export const StatsView: React.FC = () => {
                 }`}
               />
             </button>
-          </div>
-
-          {/* Manual Rate Override Form */}
-          <div className="pt-1">
-            <div className="flex items-center justify-between text-xs font-medium text-ink-soft mb-1.5">
-              <span>Manual Rate Override{otherRateCurrencies.length > 0 ? ' (USD)' : ''}</span>
-            </div>
-            <form onSubmit={handleUpdateRate} className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-soft ">1 USD = Rp</span>
-                <input
-                  type="number"
-                  value={rateInput}
-                  onChange={(e) => setRateInput(e.target.value)}
-                  className="w-full bg-ink/[0.04] border border-rule rounded-control pl-24 pr-3 py-2 text-xs text-ink focus:outline-none focus:border-accent"
-                  required
-                />
-              </div>
-              <button
-                type="submit"
-                className="px-3.5 py-2 bg-ink/[0.04] hover:bg-ink/10 text-ink border border-rule text-xs font-semibold rounded-full flex items-center gap-1.5 cursor-pointer transition-all shrink-0 whitespace-nowrap"
-              >
-                {rateSaved ? <Check className="w-3.5 h-3.5 text-income stroke-[2.5]" /> : null}
-                <span>{rateSaved ? 'Saved' : 'Save Rate'}</span>
-              </button>
-            </form>
           </div>
         </div>
       </details>

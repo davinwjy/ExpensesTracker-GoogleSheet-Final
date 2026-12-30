@@ -42,6 +42,7 @@ export const DashboardView: React.FC = () => {
     accounts,
     transactions,
     investments,
+    netWorthHistory,
     isPrivacyMode,
     togglePrivacyMode,
     usdIdrRate,
@@ -174,6 +175,8 @@ export const DashboardView: React.FC = () => {
           stats={stats}
           accounts={accounts}
           investments={investments}
+          transactions={transactions}
+          netWorthHistory={netWorthHistory}
           holdingTypes={holdingTypes}
           usdIdrRate={usdIdrRate}
           isPrivacyMode={isPrivacyMode}

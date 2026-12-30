@@ -22,6 +22,7 @@ import {
   Unsubscribe,
 } from 'firebase/firestore';
 import { firebaseAuth, firestoreDb } from './firebase';
+import type { NetWorthPoint } from './netWorthHistory';
 import { User, Account, Transaction, Investment, UserSettings, CategoryBudget, CustomTransactionCategory, HoldingType } from '../types';
 import { isUserAdmin } from './admin';
 import { isEmailExplicitlyDisconnected } from './appsScriptService';
@@ -621,6 +622,27 @@ export const firestoreService = {
     await setDoc(
       doc(firestoreDb, 'settings', userId),
       sanitizeForFirestore({ userId, holdingTypes: list }),
+      { merge: true }
+    );
+  },
+
+  /** Daily net worth saved on the account, so the trend chart is the same on every device. */
+  async getUserNetWorthHistory(userId: string): Promise<NetWorthPoint[]> {
+    if (!firestoreDb || !userId) return [];
+    try {
+      const snap = await getDoc(doc(firestoreDb, 'settings', userId));
+      const list = snap.exists() ? (snap.data() as any)?.netWorthHistory : undefined;
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async saveUserNetWorthHistory(userId: string, list: NetWorthPoint[]): Promise<void> {
+    if (!firestoreDb || !userId) return;
+    await setDoc(
+      doc(firestoreDb, 'settings', userId),
+      sanitizeForFirestore({ userId, netWorthHistory: list }),
       { merge: true }
     );
   },

@@ -8,6 +8,8 @@ export interface HoldingType {
   id: string;
   label: string;
   defaultCurrency: string;
+  /** True when each asset of the class picks its own currency (the Forex class). */
+  multiCurrency?: boolean;
   badgeColor?: string;
   example?: string;
   isSystem?: boolean;

@@ -26,7 +26,9 @@ import { firestoreService } from '../lib/firestoreService';
 import { computeStats } from '../lib/statsHelper';
 import { exchangeRateService } from '../lib/exchangeRateService';
 import { currencyInfo, formatMoney, getIdrRate, holdingIdrRate, isForeignCurrency, normalizeCurrency } from '../lib/currency';
-import { buildSaleKey, parseSale, planSale } from '../lib/investmentSale';
+import { buildFundingKey, buildSaleKey, parseFunding, parseSale, planSale } from '../lib/investmentSale';
+import { upgradeHoldingTypes } from '../lib/holdingTypes';
+import { loadNetWorthHistory, mergeNetWorthHistory, recordToday, saveNetWorthHistory, type NetWorthPoint } from '../lib/netWorthHistory';
 import { closeTopPopup, useBackClose } from '../lib/backStack';
 import { offlineSyncManager } from '../lib/offlineSync';
 import {
@@ -103,6 +105,8 @@ interface FinanceContextType {
   transactions: Transaction[];
   investments: Investment[];
   stats: DashboardStats | null;
+  /** Net worth at the end of each recorded day, oldest first. */
+  netWorthHistory: NetWorthPoint[];
   settings: UserSettings | null;
   usdIdrRate: number;
   rateSource: string;
@@ -223,6 +227,7 @@ interface FinanceContextType {
     id?: string;
     label: string;
     defaultCurrency: string;
+    multiCurrency?: boolean;
     example?: string;
     badgeColor?: string;
   }) => Promise<void>;
@@ -867,7 +872,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         isSystem: false,
       });
     }
-    return extra.length > 0 ? [...holdingTypes, ...extra] : holdingTypes;
+    // Saved lists are brought up to date here, in one place, whatever source they came from
+    return upgradeHoldingTypes(extra.length > 0 ? [...holdingTypes, ...extra] : holdingTypes);
   }, [holdingTypes, investments]);
   const [isHoldingTypesModalOpen, setIsHoldingTypesModalOpen] = useState(false);
 
@@ -1656,6 +1662,59 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }, 400);
     return () => window.clearTimeout(id);
   }, [isAuthLoading, isAuthenticated, accounts, transactions, investments, stats]);
+
+  // ---- Net worth history: one entry per day, for the trend chart ----
+  const [netWorthHistory, setNetWorthHistory] = useState<NetWorthPoint[]>([]);
+  const historyUserId = user?.id || '';
+
+  // This device's list first, then joined with the account's, so every device shows the same trend
+  useEffect(() => {
+    if (!isAuthenticated || !historyUserId) {
+      setNetWorthHistory([]);
+      return;
+    }
+    const local = loadNetWorthHistory(historyUserId);
+    setNetWorthHistory(local);
+    if (!isFirebase) return;
+    let cancelled = false;
+    firestoreService.getUserNetWorthHistory(historyUserId).then((remote) => {
+      if (cancelled || remote.length === 0) return;
+      // A day recorded on this device is kept; days it has never seen come from the account
+      setNetWorthHistory((current) => {
+        const merged = mergeNetWorthHistory(remote, current);
+        saveNetWorthHistory(historyUserId, merged);
+        return merged;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, isFirebase, historyUserId]);
+
+  // Records today's totals once the data has settled. Waiting a few seconds skips the numbers
+  // shown from the cache while the Sheet is still loading; a later change today replaces the entry.
+  useEffect(() => {
+    if (isAuthLoading || !isAuthenticated || !historyUserId || isLoading || !stats) return;
+    if (accounts.length === 0 && investments.length === 0) return;
+    const id = window.setTimeout(() => {
+      setNetWorthHistory((current) => {
+        const next = recordToday(current, {
+          netWorth: stats.totalNetWorthIdr,
+          cash: stats.totalLiquidCashIdr,
+          investments: stats.totalInvestmentValueIdr,
+        });
+        if (next === current) return current;
+        saveNetWorthHistory(historyUserId, next);
+        if (isFirebase) {
+          firestoreService
+            .saveUserNetWorthHistory(historyUserId, next)
+            .catch((err) => console.warn('Saving net worth history to the account failed:', err));
+        }
+        return next;
+      });
+    }, 4000);
+    return () => window.clearTimeout(id);
+  }, [isAuthLoading, isAuthenticated, historyUserId, isFirebase, isLoading, stats, accounts.length, investments.length]);
 
   // ---------------- OPERATIONS ----------------
 
@@ -2450,11 +2509,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const targetInv = updatedInvestments.find((inv) => inv.id === target.toInvestmentId);
       if (targetInv) {
         const isForeign = isForeignCurrency(targetInv.currency);
-        const effectiveRate = target.exchangeRate || holdingIdrRate(targetInv, usdIdrRate);
+        // The record itself says how much was bought when it can; otherwise it is worked out from the rate
+        const funded = parseFunding(target);
+        const effectiveRate = target.exchangeRate || funded?.rate || holdingIdrRate(targetInv, usdIdrRate);
         const deductAmount = isForeign
           ? (target.amountUsd && target.amountUsd > 0
               ? target.amountUsd
-              : Number((target.amount / effectiveRate).toFixed(2)))
+              : funded?.amount ?? Number((target.amount / effectiveRate).toFixed(2)))
           : target.amount;
         const decimals = isForeign ? currencyInfo(targetInv.currency).decimals : 0;
         modInv = {
@@ -2758,6 +2819,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           toInvestmentId: targetInvId,
           amountUsd: isForeign ? amountUsd : undefined,
           exchangeRate: isForeign ? rate : undefined,
+          // Kept in the record so the asset's history can show the amount and rate later
+          idempotencyKey: isForeign && amountUsd ? buildFundingKey({ amount: amountUsd, rate }, Date.now()) : undefined,
           category: `Funded ${targetInv.name}`,
           date: data.date || getLocalDateString(),
           notes: data.notes || `Initial funding for ${targetInv.name} from ${fromAcc.name}`,
@@ -2777,7 +2840,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           updatedFrom.id, updatedFrom.name, updatedFrom.type, updatedFrom.balance, 'IDR', updatedFrom.accountNumber || '', updatedFrom.creditLimit || 0, updatedFrom.billingDate || '', updatedFrom.dueDate || '', updatedFrom.cardNetwork || '', updatedFrom.last4Digits || '', updatedFrom.createdAt, updatedFrom.updatedAt
         ]);
         syncToSheets(SHEET_TAB_NAMES.EXPENSES, 'CREATE', tx.id, [
-          tx.id, tx.date, tx.amount, tx.category, tx.notes || '', tx.accountId, tx.type, tx.toAccountId || '', tx.toInvestmentId || '', tx.createdAt, now
+          tx.id, tx.date, tx.amount, tx.category, tx.notes || '', tx.accountId, tx.type, tx.toAccountId || '', tx.toInvestmentId || '', tx.createdAt, now, tx.idempotencyKey || ''
         ]);
 
         if (appsScriptUrl || spreadsheetId) {
@@ -2831,6 +2894,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           toInvestmentId: data.toInvestmentId,
           amountUsd: isForeign ? amountUsd : undefined,
           exchangeRate: isForeign ? rate : undefined,
+          // Kept in the record so the asset's history can show the amount and rate later
+          idempotencyKey: isForeign && amountUsd ? buildFundingKey({ amount: amountUsd, rate }, Date.now()) : undefined,
           category: `Funded ${targetInv.name}`,
           date: data.date || getLocalDateString(),
           notes: data.notes,
@@ -2850,7 +2915,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           updatedFrom.id, updatedFrom.name, updatedFrom.type, updatedFrom.balance, 'IDR', updatedFrom.accountNumber || '', updatedFrom.creditLimit || 0, updatedFrom.billingDate || '', updatedFrom.dueDate || '', updatedFrom.cardNetwork || '', updatedFrom.last4Digits || '', updatedFrom.createdAt, updatedFrom.updatedAt
         ]);
         syncToSheets(SHEET_TAB_NAMES.EXPENSES, 'CREATE', tx.id, [
-          tx.id, tx.date, tx.amount, tx.category, tx.notes || '', tx.accountId, tx.type, tx.toAccountId || '', tx.toInvestmentId || '', tx.createdAt, now
+          tx.id, tx.date, tx.amount, tx.category, tx.notes || '', tx.accountId, tx.type, tx.toAccountId || '', tx.toInvestmentId || '', tx.createdAt, now, tx.idempotencyKey || ''
         ]);
 
         if (appsScriptUrl || spreadsheetId) {
@@ -3260,6 +3325,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     id?: string;
     label: string;
     defaultCurrency: string;
+    multiCurrency?: boolean;
     example?: string;
     badgeColor?: string;
   }) => {
@@ -4118,6 +4184,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         transactions,
         investments,
         stats,
+        netWorthHistory,
         settings,
         usdIdrRate,
         rateSource,

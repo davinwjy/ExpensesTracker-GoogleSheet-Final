@@ -18,7 +18,8 @@ import {
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import { formatIdr, formatSameAccountTransferError, getLocalDateString } from '../../lib/formatters';
-import { currencySymbol, formatMoney, getIdrRate, isForeignCurrency, normalizeCurrency } from '../../lib/currency';
+import { CURRENCIES, currencySymbol, formatMoney, getIdrRate, isForeignCurrency, normalizeCurrency } from '../../lib/currency';
+import { isMultiCurrencyClass } from '../../lib/holdingTypes';
 import { InvestmentCategory } from '../../types';
 import { SheetGrabber } from '../SheetGrabber';
 import { symbolPad } from '../../lib/ui';
@@ -69,6 +70,8 @@ export const TransferModal: React.FC = () => {
   const [newInvCategory, setNewInvCategory] = useState<InvestmentCategory>('Saham');
   const [newInvPlatform, setNewInvPlatform] = useState<string>('');
   const [newInvUnits, setNewInvUnits] = useState<string>('');
+  // Currency of a new asset in a multi-currency class (Forex), where each asset picks its own
+  const [newInvCurrency, setNewInvCurrency] = useState<string>('USD');
 
   // Amount & Editable Conversion
   const [amountIdr, setAmountIdr] = useState<string>('');
@@ -156,6 +159,7 @@ export const TransferModal: React.FC = () => {
     setNewInvCategory('Saham');
     setNewInvPlatform('');
     setNewInvUnits('');
+    setNewInvCurrency('USD');
     setAmountIdr('');
     setAmountUsd('');
 
@@ -205,10 +209,20 @@ export const TransferModal: React.FC = () => {
   const numericAmount = Number(amountIdr) || 0;
   // Currency the target asset is held in. Older records without one fall back to their class.
   const legacyCurrency = (category?: string) => (category === 'ETF USA' || category === 'USD' ? 'USD' : 'IDR');
-  const currencyOfClass = (category: InvestmentCategory) => {
+  const isMultiClass = (category: InvestmentCategory) => isMultiCurrencyClass(holdingTypes.find((h) => h.id === category));
+  // `picked` is the currency chosen for a new asset; it only counts in a multi-currency class
+  const currencyOfClass = (category: InvestmentCategory, picked: string = newInvCurrency) => {
     const type = holdingTypes.find((h) => h.id === category);
+    if (isMultiCurrencyClass(type)) return normalizeCurrency(picked);
     return type ? normalizeCurrency(type.defaultCurrency) : legacyCurrency(category);
   };
+  const newClassIsMulti = isMultiClass(newInvCategory);
+  // An asset of the same class and currency that could be topped up instead of making a new one
+  const existingInCurrency = newClassIsMulti
+    ? investments.find(
+        (i) => i.category === newInvCategory && normalizeCurrency(i.currency) === normalizeCurrency(newInvCurrency)
+      )
+    : undefined;
   const targetCurrency =
     targetType === 'existing'
       ? selectedInvestment
@@ -231,7 +245,9 @@ export const TransferModal: React.FC = () => {
       ? holdingTypes.map((h) => ({
           id: h.id,
           label: h.label,
-          badge: isForeignCurrency(h.defaultCurrency)
+          badge: isMultiCurrencyClass(h)
+            ? 'Any currency'
+            : isForeignCurrency(h.defaultCurrency)
             ? `${normalizeCurrency(h.defaultCurrency)} (${currencySymbol(h.defaultCurrency)})`
             : 'IDR',
           currency: normalizeCurrency(h.defaultCurrency),
@@ -302,6 +318,11 @@ export const TransferModal: React.FC = () => {
     setNewInvCategory(cat);
     // A different class can mean a different currency: start from that currency's market rate
     applyRate(getIdrRate(currencyOfClass(cat), usdIdrRate));
+  };
+
+  const handleSelectNewCurrency = (code: string) => {
+    setNewInvCurrency(code);
+    applyRate(getIdrRate(code, usdIdrRate));
   };
 
   const handleQuickAdd = (inc: number) => {
@@ -678,14 +699,14 @@ export const TransferModal: React.FC = () => {
                       >
                         {investments.map((inv) => (
                           <option key={inv.id} value={inv.id}>
-                            [{inv.category}] {inv.name} ({inv.currency})
+                            [{holdingTypes.find((h) => h.id === inv.category)?.label || inv.category}] {inv.name} ({inv.currency})
                           </option>
                         ))}
                       </select>
                       {selectedInvestment && (
                         <div className="px-2.5 py-1.5 rounded-[16px] bg-ink/[0.04] text-xs text-ink-soft flex items-center justify-between">
                           <span>
-                            Class: <strong className="text-ink">{selectedInvestment.category}</strong>
+                            Class: <strong className="text-ink">{holdingTypes.find((h) => h.id === selectedInvestment.category)?.label || selectedInvestment.category}</strong>
                           </span>
                           <strong className={isForeignTarget ? 'text-ink' : 'text-income'}>
                             {isForeignTarget ? `${targetCurrency} (${targetSymbol}) · Live FX` : 'IDR (Rupiah)'}
@@ -756,6 +777,33 @@ export const TransferModal: React.FC = () => {
                       })}
                     </div>
                   </div>
+
+                  {/* Currency of the new asset, for classes that hold several currencies */}
+                  {newClassIsMulti && (
+                    <div className="space-y-1">
+                      <label htmlFor="new-asset-currency" className="text-xs font-medium text-ink">
+                        Currency
+                      </label>
+                      <select
+                        id="new-asset-currency"
+                        value={normalizeCurrency(newInvCurrency)}
+                        onChange={(e) => handleSelectNewCurrency(e.target.value)}
+                        className="w-full h-11 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[14px] px-3 text-sm font-medium text-ink focus:outline-none"
+                      >
+                        {CURRENCIES.filter((c) => c.code !== 'IDR').map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.code} · {c.name} ({c.symbol})
+                          </option>
+                        ))}
+                      </select>
+                      {existingInCurrency && (
+                        <p className="text-xs text-ink-soft">
+                          You already hold {existingInCurrency.name} in {normalizeCurrency(newInvCurrency)}. To add to it, pick it under
+                          "Existing" instead.
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   {/* Platform / Broker & Units */}
                   <div className="grid grid-cols-2 gap-2">
