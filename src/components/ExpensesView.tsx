@@ -39,6 +39,14 @@ const FILTER_FIELD =
   'w-full h-10 bg-ink/[0.04] border border-transparent focus:border-accent rounded-[12px] text-[13px] text-ink placeholder:text-ink-soft focus:outline-none transition-colors';
 const FILTER_LABEL = 'block text-[11px] font-medium text-ink-soft px-0.5';
 
+// "Expenses" means everything spent, so it also covers card and PayLater purchases
+function matchesTypeFilter(tx: Transaction, filter: string): boolean {
+  if (filter === 'expense') {
+    return tx.type === 'expense' || (tx.type === 'cc_debt' && isSpendingTransaction(tx));
+  }
+  return tx.type === filter;
+}
+
 export const ExpensesView: React.FC = () => {
   const {
     transactions,
@@ -114,7 +122,7 @@ export const ExpensesView: React.FC = () => {
     };
     transactions.forEach((t) => {
       if (!t.category) return;
-      if (selectedTypeFilter !== 'all' && t.type !== selectedTypeFilter) return;
+      if (selectedTypeFilter !== 'all' && !matchesTypeFilter(t, selectedTypeFilter)) return;
       const lock = isTransactionLocked(t, accounts);
       const key =
         t.type === 'income'
@@ -208,7 +216,7 @@ export const ExpensesView: React.FC = () => {
 
   const TYPE_FILTER_LABELS: Record<string, string> = {
     expense: 'Expenses',
-    cc_debt: 'CC Debt',
+    cc_debt: 'Card & PayLater',
     income: 'Income',
     transfer: 'Transfers',
     bank_to_investment: 'Investment funding',
@@ -298,7 +306,7 @@ export const ExpensesView: React.FC = () => {
 
       // Type filter
       if (selectedTypeFilter !== 'all') {
-        if (tx.type !== selectedTypeFilter) return false;
+        if (!matchesTypeFilter(tx, selectedTypeFilter)) return false;
       }
 
       // Category filter
@@ -339,6 +347,11 @@ export const ExpensesView: React.FC = () => {
     .reduce((sum, t) => sum + t.amount, 0);
 
   const netCashFlow = totalFilteredIncome - totalFilteredExpense;
+
+  // Money moved into assets; sales are shown on their own rows and are not subtracted here
+  const totalFilteredInvested = filteredTransactions
+    .filter((t) => t.type === 'bank_to_investment')
+    .reduce((sum, t) => sum + t.amount, 0);
 
   const handleDelete = async (id: string) => {
     try {
@@ -510,8 +523,8 @@ export const ExpensesView: React.FC = () => {
                 className={`${FILTER_FIELD} px-3 cursor-pointer`}
               >
                 <option value="all">All Types</option>
-                <option value="expense">Expenses (-)</option>
-                <option value="cc_debt">Credit Card Debt (CC DEBT)</option>
+                <option value="expense">Expenses (-), incl. card purchases</option>
+                <option value="cc_debt">Card & PayLater only</option>
                 <option value="income">Income (+)</option>
                 <option value="transfer">Account Transfers</option>
                 <option value="bank_to_investment">Investment Funding</option>
@@ -645,22 +658,23 @@ export const ExpensesView: React.FC = () => {
 
         {/* Filtered Summary Figures (Compact Strip) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 text-[13px] min-w-0">
-          <div className={`grid ${totalFilteredIncome > 0 ? 'grid-cols-3' : 'grid-cols-2'} sm:flex sm:flex-wrap items-stretch gap-2 min-w-0`}>
-            <div className="min-w-0 rounded-[16px] bg-sheet px-3 py-2.5 sm:px-4">
-              <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Expenses</span>
-              <span className={`text-[13px] font-medium text-expense tabular-nums truncate block sm:inline`}>
-                {formatIdr(totalFilteredExpense)}
-              </span>
-            </div>
-
-            {totalFilteredIncome > 0 && (
-              <div className="min-w-0 rounded-[16px] bg-sheet px-3 py-2.5 sm:px-4">
-                <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Inflows</span>
-                <span className={`text-[13px] font-medium text-income tabular-nums truncate block sm:inline`}>
-                  {formatIdr(totalFilteredIncome)}
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2 min-w-0">
+            {[
+              { label: 'Expenses', value: totalFilteredExpense, tone: 'text-expense' },
+              { label: 'Inflows', value: totalFilteredIncome, tone: 'text-income' },
+              { label: 'Invested', value: totalFilteredInvested, tone: 'text-accent' },
+            ].map((card) => (
+              <div key={card.label} className="min-w-0 rounded-[16px] bg-sheet px-3 py-2.5 sm:px-4">
+                <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">{card.label}</span>
+                <span
+                  className={`text-[13px] font-medium tabular-nums truncate block sm:inline ${
+                    card.value > 0 ? card.tone : 'text-ink-soft'
+                  }`}
+                >
+                  {card.value > 0 ? formatIdr(card.value) : '–'}
                 </span>
               </div>
-            )}
+            ))}
 
             <div className="min-w-0 rounded-[16px] bg-sheet px-3 py-2.5 sm:px-4">
               <span className="text-xs text-ink-soft block sm:inline sm:mr-1.5">Net Flow</span>
@@ -669,8 +683,7 @@ export const ExpensesView: React.FC = () => {
                   netCashFlow === 0 ? 'text-ink-soft' : netCashFlow > 0 ? 'text-income' : 'text-expense'
                 }`}
               >
-                {netCashFlow >= 0 ? '+' : ''}
-                {formatIdr(netCashFlow)}
+                {netCashFlow === 0 ? '–' : `${netCashFlow > 0 ? '+' : ''}${formatIdr(netCashFlow)}`}
               </span>
             </div>
           </div>
